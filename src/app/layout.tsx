@@ -12,6 +12,9 @@ const martianMono = Martian_Mono({
 })
 const antonio = Antonio({ subsets: ['latin'], weight: '700', variable: '--font-antonio' })
 
+/** The one markup written as a string (docs/SECURITY.md): constants, run before the first paint. */
+const headScript = `${themeScript};${storedScript}`
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://salip.piloo.site'),
   title: { default: 'Salip | Live Scoreboard', template: '%s | Salip' },
@@ -35,8 +38,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <script dangerouslySetInnerHTML={{ __html: storedScript }} />
+        <script dangerouslySetInnerHTML={{ __html: headScript }} />
       </head>
       <body>{children}</body>
     </html>

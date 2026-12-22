@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { startTransition, useEffect, useState, useSyncExternalStore } from 'react'
 import { CHANNEL_NAME, createStore, type MatchStore, newId, type StoreState } from './store'
 
 /** A browser that blocks storage throws on the word itself. */
@@ -35,15 +35,12 @@ const firstVisit = createStore({
 })
 
 let store: MatchStore | undefined
-const never = () => () => {}
 
 /** The one store of this page, or a preview of a first visit until the browser has taken over. */
 export function useStore(): { store: MatchStore; preview: boolean } {
-  const current = useSyncExternalStore(
-    never,
-    () => (store ??= open()),
-    () => firstVisit,
-  )
+  const [current, setCurrent] = useState(firstVisit)
+  // A transition, so that drawing the match of this browser does not block it in one long task.
+  useEffect(() => startTransition(() => setCurrent((store ??= open()))), [])
   return { store: current, preview: current === firstVisit }
 }
 
