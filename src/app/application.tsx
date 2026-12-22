@@ -12,6 +12,7 @@ import { PanelSwitch } from '@/ui/panel-switch'
 import { MatchMenu } from './match-menu'
 import { MatchName } from './match-name'
 import type { Panel } from './panel'
+import { ShareControl } from './share-control'
 import { usePanel } from './use-panel'
 
 /** The operator's Scoreboard: the shared component, given the snapshot of this browser's match. */
@@ -86,6 +87,7 @@ export function Application() {
           </div>
         </div>
         <PanelSwitch panel={panel} onChoose={choose} className="max-md:hidden" />
+        <ShareControl store={store} preview={preview} />
         <MatchMenu store={preview ? null : store} />
       </header>
       <div className="panels">

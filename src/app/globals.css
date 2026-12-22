@@ -12,6 +12,8 @@
   --color-action: oklch(0.7 0.2 45);
   --color-action-text: light-dark(oklch(0.5 0.15 42), oklch(0.7 0.2 45));
   --color-leader: oklch(0.88 0.18 98);
+  /* The white under a QR code, in both theme modes. */
+  --color-paper: oklch(0.93 0.012 85);
   /* The black that stands on orange and yellow in both theme modes. */
   --color-ink: oklch(0.17 0.008 50);
   --color-action-hover: oklch(0.74 0.2 45);
@@ -299,7 +301,8 @@
 
   .on-surface,
   .dialog,
-  .menu {
+  .menu,
+  .message {
     --under: var(--color-surface);
   }
 
@@ -457,6 +460,179 @@
 
     @variant lg {
       inset-inline-end: 3rem;
+    }
+  }
+}
+
+/* Sharing (DESIGN.md, Interface Components). */
+@layer components {
+  /* An icon on a phone and a tablet, and a plain button with its word on a laptop. While a share
+     runs it says so itself: filled like the chosen half of the panel switch while it is live, and
+     dashed while the server cannot be reached. */
+  .share-control {
+    display: inline-flex;
+    flex-shrink: 0;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    font-size: var(--text-sm);
+    transition: background-color var(--transition-duration-quick) var(--ease-quick);
+
+    & span {
+      display: none;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: oklch(from var(--under) calc(l + 0.04) c h);
+      }
+    }
+
+    &:active {
+      background-color: oklch(from var(--under) calc(l - 0.04) c h);
+    }
+
+    @variant lg {
+      padding-inline: 0.875rem;
+      border-color: var(--color-line);
+
+      & span {
+        display: inline;
+      }
+    }
+
+    &[data-state="live"] {
+      --under: var(--color-text);
+      padding-inline: 0.75rem;
+      border-color: var(--color-text);
+      background-color: var(--color-text);
+      color: var(--color-background);
+
+      & span {
+        display: inline;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background-color: oklch(from var(--under) calc(l + 0.04) c h);
+        }
+      }
+
+      &:active {
+        background-color: oklch(from var(--under) calc(l - 0.04) c h);
+      }
+    }
+
+    &:is([data-state="reconnecting"], [data-state="stopping"]) {
+      border-style: dashed;
+      border-color: var(--color-text);
+
+      @variant md {
+        padding-inline: 0.75rem;
+
+        & span {
+          display: inline;
+        }
+      }
+    }
+  }
+
+  /* The panel: under its control, and on a phone a sheet from the bottom, as the menu is. */
+  .share-sheet {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    &:popover-open {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    @variant md {
+      width: 22rem;
+      max-height: calc(100dvh - 5rem);
+    }
+
+    /* A message lies over the sheet's lower end, which makes room for it. */
+    @media (max-width: 47.99rem) {
+      &:has(.message) {
+        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+      }
+
+      & .message {
+        bottom: calc(1rem + env(safe-area-inset-bottom));
+      }
+    }
+  }
+
+  .share-state {
+    padding: 0 0.5rem;
+    border: 1px dashed var(--color-text);
+
+    &[data-state="live"] {
+      border-style: solid;
+      background-color: var(--color-text);
+      color: var(--color-background);
+    }
+  }
+
+  .qr-code {
+    width: min(100%, 16rem);
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    align-self: center;
+  }
+
+  /* One tap selects the whole link, for who cannot use the button. */
+  .share-link {
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    font-stretch: 87%;
+    font-weight: 500;
+    text-align: center;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  /* A slab at the bottom, above the phone's bottom bar. It wipes in. */
+  .message {
+    position: fixed;
+    inset: auto 1rem calc(4.5rem + env(safe-area-inset-bottom)) 1rem;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin: 0 auto;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    align-items: center;
+    gap: 0.75rem;
+    clip-path: inset(0);
+    transition: clip-path var(--transition-duration-cut) var(--ease-cut);
+
+    @starting-style {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    &:popover-open {
+      display: flex;
+      min-height: 3.5rem;
+    }
+
+    &[data-failed] p {
+      color: var(--color-action-text);
+    }
+
+    @variant md {
+      bottom: 1rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
 }
@@ -620,6 +796,12 @@
     padding: 0 0.5rem;
     border: 1px solid var(--color-line);
     color: var(--color-text);
+
+    /* Dashed, as on the Share control: not only the word says that the connection is gone. */
+    &[data-reconnecting] {
+      border-style: dashed;
+      border-color: var(--color-text);
+    }
   }
 
   /* The lanes fill the rest of the height. They scroll only when zoomed past what fits. */
@@ -952,5 +1134,24 @@
   .lane-ghost {
     position: absolute;
     margin: 0;
+  }
+
+  /* What the shared page says where there are no standings to show. */
+  .notice {
+    display: flex;
+    min-height: 0;
+    width: 100%;
+    max-width: 40rem;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    margin-inline: auto;
+    padding: 1rem;
+    overflow-y: auto;
+
+    @variant md {
+      padding: 2rem;
+    }
   }
 }
