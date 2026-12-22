@@ -69,7 +69,7 @@ Black and white are the workspace's two. Contrast against the background each to
 
 - Hover raises the lightness of a token by 0.04, active lowers it by 0.04, disabled halves its chroma and uses `muted` for text.
 - In light mode yellow and white are close, so the leader's lane has a black rank slab and a black front edge there.
-- The browser's own bars take `background`.
+- The browser's own bars take `background`. The web app manifest holds one colour only, the dark mode's `background`.
 
 ## Typography
 

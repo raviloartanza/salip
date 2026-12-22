@@ -13,6 +13,7 @@ The operator's browser holds the match and does all the scoring. The server serv
 | QR code | `uqr` | FR-11. MIT, no dependencies, returns the matrix that the interface draws as SVG. Runs in the browser, so no link is sent to a QR service |
 | Animation engine | GSAP with its Flip plugin, and `@gsap/react` | Every effect of `DESIGN.md`. A settle and the finale are each one sequence across many elements, which is GSAP's work; Flip moves rows between two layouts and returns a timeline that fits into that sequence. Motion animates each component on its own state, which makes one sequence across all lanes harder to hold together. About 38 KB compressed for the core and Flip |
 | Icons | Lucide | Interface icons of `DESIGN.md` |
+| Icon generator | `sharp`, for development only | Draws the icon set from the logo files; Next.js already ships it |
 | Typefaces | Saira (variable, with its width axis), Martian Mono, and Antonio for the name, through `next/font/google` | `DESIGN.md`, Typography. Self-hosted at build time, so no visitor's address reaches Google |
 
 No service worker: the application needs a connection to open (PRD, Non-Goals). No environment variables: the scoreboard link is built from the address the page was opened at.
@@ -148,6 +149,7 @@ A deploy restarts the server and drops every stream; Data Flow (Update) says how
 | `src/store/`, `src/share/` | The match on the device, and the browser's side of a share |
 | `src/relay/` | The server's side of a share, with every limit in `limits.ts` |
 | `src/table/`, `src/scoreboard/`, `src/motion/`, `src/ui/` | The two panels, their motion, and the shared controls |
-| `scripts/` | The icon generator and the load script |
+| `scripts/` | The icon generator, the server that the end-to-end and performance tests run the build on, and the load script |
+| `public/` | The application's copies of the two logo files (`logo/`) and the install icons (`icons/`) |
 | `e2e/` | Playwright tests |
 | `docs/` | These documents, and the research they rest on |

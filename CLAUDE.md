@@ -18,6 +18,9 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | Lint | `npm run lint` |
 | Typecheck | `npm run typecheck` |
 | Build | `npm run build` |
+| Renew the icons, after replacing a logo file in `public/logo/` | `npm run icons` |
+
+`test:e2e` and `test:perf` serve the standalone build on port 3210 (`scripts/serve-build.mjs`), so run `npm run build` first.
 
 ## Code conventions
 
