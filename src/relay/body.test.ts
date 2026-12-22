@@ -73,6 +73,24 @@ describe('reading a snapshot from a request', () => {
     await expect(readSnapshot(put(padded(8193)))).resolves.toEqual({ ok: false, error: 'size' })
   })
 
+  it('takes the largest snapshot a match can produce', async () => {
+    // A lone surrogate is the character that JSON writes longest: 6 bytes.
+    const name = (length: number) => '\ud800'.repeat(length)
+    const largest = {
+      ...snapshot,
+      name: name(60),
+      standings: Array.from({ length: 16 }, (_, index) => ({
+        id: String(index).padStart(16, '0'),
+        name: name(24),
+        total: -9_999_900,
+        rank: 16,
+        change: -9_999_900,
+      })),
+    }
+
+    await expect(readSnapshot(put(JSON.stringify(largest)))).resolves.toMatchObject({ ok: true })
+  })
+
   it('reads nothing of a body whose named length is too great', async () => {
     const { pull, stream } = pieces('x'.repeat(100))
 
