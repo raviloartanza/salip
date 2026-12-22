@@ -20,6 +20,8 @@ export type View =
   | { play: 'settle'; from: Snapshot }
   | { play: 'finale' }
   | { play: 'reopen' }
+  /** An ended match has taken its place: its last picture, and whatever still plays stops. */
+  | { play: 'replaced' }
 
 /** From the snapshot the Scoreboard last showed to the current one, however much lies between. */
 export function viewOf(shown: Snapshot | null, current: Snapshot): View {
@@ -30,7 +32,7 @@ export function viewOf(shown: Snapshot | null, current: Snapshot): View {
   // Another match has taken its place: its players are all new.
   const before = new Set(shown.standings.map((row) => row.id))
   if (!current.standings.some((row) => before.has(row.id))) {
-    return ended ? { play: 'nothing' } : { play: 'grid-start' }
+    return ended ? { play: 'replaced' } : { play: 'grid-start' }
   }
   if (shown.status === 'ended') return ended ? { play: 'nothing' } : { play: 'reopen' }
   return ended ? { play: 'finale' } : { play: 'settle', from: shown }

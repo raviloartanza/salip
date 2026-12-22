@@ -12,6 +12,7 @@ import { FinalPicture } from './final-picture'
 import { fitChampion, fitNames } from './fit'
 import { behind, finaleOrder, roundLabel, settled, viewOf } from './lanes'
 import { createMemory, type Memory } from './memory'
+import { useWakeLock } from './wake-lock'
 
 /** What plays besides the lanes: the finale over them, or the way back from its last picture. */
 type Scene = { play: 'finale' } | { play: 'reopen'; from: Snapshot }
@@ -49,6 +50,7 @@ export function Scoreboard({
   /** What the operator is offered once the match has ended. */
   offer?: ReactNode
 }) {
+  useWakeLock()
   const [own] = useState(createMemory)
   const memory = kept ?? own
   const [firstView] = useState(() => viewOf(memory.get(), snapshot).play === 'grid-start')
@@ -79,7 +81,7 @@ export function Scoreboard({
     const view = viewOf(memory.get(), snapshot)
     memory.set(snapshot)
     // A finale that is still running ends at once when the match is reopened or replaced.
-    if (view.play === 'reopen' || view.play === 'grid-start') board.current?.finish()
+    if (['reopen', 'grid-start', 'replaced'].includes(view.play)) board.current?.finish()
     if (view.play === 'settle' && board.current) {
       // Measured while the old standings are still on the screen.
       const before = board.current.capture()
@@ -96,6 +98,7 @@ export function Scoreboard({
     if (view.play === 'reopen') {
       setScene(board.current && drawn !== snapshot ? { play: 'reopen', from: drawn } : null)
     }
+    if (view.play === 'replaced') setScene(null)
     if (view.play === 'grid-start') {
       setScene(null)
       if (drawn === snapshot) gridStart(root.current!)

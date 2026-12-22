@@ -119,9 +119,13 @@ describe('when a finale plays', () => {
 
     expect(viewOf(ended, next)).toEqual({ play: 'grid-start' })
     expect(viewOf(live, next)).toEqual({ play: 'grid-start' })
-    expect(viewOf(live, snapshotOf({ Bimo: [1], Sari: [2] }, { status: 'ended' }))).toEqual({
-      play: 'nothing',
-    })
+  })
+
+  it('shows the last picture of an ended match that takes its place, with no finale', () => {
+    const imported = snapshotOf({ Bimo: [1], Sari: [2] }, { status: 'ended' })
+
+    expect(viewOf(live, imported)).toEqual({ play: 'replaced' })
+    expect(viewOf(ended, imported)).toEqual({ play: 'replaced' })
   })
 })
 
