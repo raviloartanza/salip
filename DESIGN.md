@@ -84,7 +84,7 @@ Black and white are the workspace's two. Contrast against the background each to
 
 Sizes: 12, 14, 16, 20, 28, 40 px for the interface. Names and totals on the Scoreboard take their size from the height of their lane: totals 68% of it, names 46%. Line height is 1.4 for text and 1 for everything on a lane. Input text is never below 16 px, because Safari on the iPhone zooms into smaller fields.
 
-A name that is too long for its lane first narrows to width 50, then shrinks to no less than 60% of its size, and only then ends in an ellipsis; the total never shrinks for it. On a phone the totals are 56% of the lane, so that a name of eight letters is whole even in the shortest lane beside a total of three digits and a sign. Letters outside Latin fall back to the system's sans serif.
+A name that is too long for its lane first narrows to width 50, then shrinks to no less than 60% of its size, and only then ends in an ellipsis; the total never shrinks for it. On a phone the totals are 56% of the lane, so that a name of eight letters of ordinary width is whole even in the shortest lane beside a total of three digits and a sign. On a tablet held upright, the widest of such names end in an ellipsis there. Letters outside Latin fall back to the system's sans serif.
 
 ## Layout and Spacing
 
@@ -127,7 +127,7 @@ The score pad follows the input, not the width: it appears for a touch and stays
 
 End match and, once the match has ended, Reopen are one control, and Reopen is a plain button. New match is also offered under the last picture and under the ended Table, on the operator's device only. While the score pad is out, End match is a plain button, so that Next is the one orange action.
 
-In fullscreen and in the clean view the bars leave. Moving the pointer or tapping brings a small Exit control back for 3 seconds. The shared Scoreboard has no bars, only fullscreen and theme at the end of its header.
+In fullscreen and in the clean view the bars leave. Moving the pointer or tapping brings a small Exit control back for 3 seconds. The shared Scoreboard has no bars, only fullscreen and theme at the end of its header. Opened from the home screen, where the browser has no back button, it also has a way back: an arrow, "Back to Salip", at the start of the header, and a button of the same words under the message where there are no standings.
 
 ## Interface Components
 

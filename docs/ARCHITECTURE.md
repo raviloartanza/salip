@@ -104,7 +104,7 @@ Rank,Player,Round 1,Round 2,Total
 2,Raka,10,20,30
 ```
 
-The separator on export is a comma, or a semicolon when the browser's locale writes decimals with a comma, because a spreadsheet in such a locale expects it. Import accepts comma, semicolon, and tab, and also a file whose empty line is filled with separators. Rank and Total are for the reader: import ignores them and computes both again. Rows become the order in which players were added. The safety rules for names are in [SECURITY.md](SECURITY.md) (Input Validation).
+The separator on export is a comma, or a semicolon when the browser's locale writes decimals with a comma, because a spreadsheet in such a locale expects it. Import accepts comma, semicolon, and tab, and also a file whose empty line is filled with separators. It reads UTF-8, UTF-16 with a byte order mark, and Windows-1252, which spreadsheets save in. Rank and Total are for the reader: import ignores them and computes both again. Rows become the order in which players were added. The safety rules for names are in [SECURITY.md](SECURITY.md) (Input Validation).
 
 ## API Contracts
 
@@ -135,7 +135,7 @@ The relay lives on `globalThis`, because Next.js may load a module once per rout
 
 As in `STACK.md`, with nothing different. Production is `https://salip.piloo.site`, staging is `https://staging-salip.piloo.site`. There is no variable to set in either. Staging and production are separate processes, so they share no shares.
 
-A deploy restarts the server and drops every stream; Data Flow (Update) says how shares come back.
+A deploy restarts the server. Asked to stop, the server closes every stream at once, so that it exits without waiting for the viewers; Data Flow (Update) says how shares come back.
 
 ## Testing Strategy
 
