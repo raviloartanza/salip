@@ -290,3 +290,142 @@ describe('the score pad', () => {
     expect(store.getState().match.players[0].scores[0]).toBe(99_999)
   })
 })
+
+/** jsdom has the dialog element, but cannot open it as a modal one. */
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true
+}
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.open = false
+}
+
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const asked = () => screen.queryByRole('dialog')
+
+describe('rounds', () => {
+  const count = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Number of rounds' })
+  const typeCount = (value: string) => {
+    enter(count(), value)
+    blur()
+  }
+
+  it('are added by the column and the stepper, and removed by the stepper', () => {
+    const store = open()
+
+    click('Add round')
+    click('More rounds')
+    expect(store.getState().match.roundCount).toBe(22)
+
+    click('Fewer rounds')
+    expect(store.getState().match.roundCount).toBe(21)
+    expect(asked()).toBeNull()
+  })
+
+  it('take a typed number when the field is left, within 1 to 100', () => {
+    const store = open()
+
+    enter(count(), '1')
+    // Nothing happens while the number is being typed.
+    expect(store.getState().match.roundCount).toBe(20)
+    fireEvent.change(count(), { target: { value: '12' } })
+    key('Enter')
+    expect(store.getState().match.roundCount).toBe(12)
+
+    typeCount('500')
+    expect(count().value).toBe('100')
+    expect(screen.queryByRole('button', { name: 'Add round' })).toBeNull()
+
+    typeCount('many')
+    expect(count().value).toBe('100')
+  })
+
+  it.each([
+    ['19', 'Remove round 20 and 1 score?', 'Remove round 20'],
+    ['18', 'Remove rounds 19 to 20 and 1 score?', 'Remove 2 rounds'],
+  ])('ask before a score is lost, down to %s', (wanted, sentence, action) => {
+    const store = open()
+    enter(score('Player 1', 20), '4')
+    blur()
+
+    typeCount(wanted)
+
+    expect(asked()!.textContent).toContain(sentence)
+    expect(document.activeElement!.textContent).toBe('Keep')
+    click('Keep')
+    expect(store.getState().match.roundCount).toBe(20)
+    expect(count().value).toBe('20')
+
+    typeCount(wanted)
+    click(action)
+    expect(store.getState().match.roundCount).toBe(Number(wanted))
+    expect(rows()).toEqual(UNSETTLED)
+  })
+})
+
+describe('players', () => {
+  const add = () => screen.queryByRole('button', { name: 'Add player' })
+
+  it('are added up to 16', () => {
+    open()
+
+    for (let i = 2; i < 16; i++) fireEvent.click(add()!)
+
+    expect(rows()).toHaveLength(16)
+    expect(add()).toBeNull()
+  })
+
+  it('are removed at once while they have no score, but never the last one', () => {
+    open()
+
+    click('Remove Player 1')
+
+    expect(asked()).toBeNull()
+    expect(rows()).toEqual(['–No rank Player 1 0'])
+    expect(document.activeElement).toBe(add())
+    expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()
+  })
+
+  it('are removed after a question when they have scores', () => {
+    open()
+    enter(score('Player 2', 1), '9')
+    enter(score('Player 2', 2), '1')
+    blur()
+
+    click('Remove Player 2')
+    expect(asked()!.textContent).toContain('Remove Player 2 and 2 scores?')
+    click('Keep')
+    expect(rows()).toHaveLength(2)
+
+    click('Remove Player 2')
+    fireEvent.click(within(asked()!).getByRole('button', { name: 'Remove Player 2' }))
+    expect(rows()).toEqual(['–No rank Player 1 0'])
+  })
+
+  it('keep the name from before the edit with Escape', () => {
+    const store = open()
+    const name = screen.getByRole('textbox', { name: 'Name of player 1' })
+    enter(name, 'Raka')
+    blur()
+    enter(name, 'Rak')
+
+    key('Escape')
+
+    expect(store.getState().match.players[0].name).toBe('Raka')
+  })
+})
+
+describe('a browser that does not save', () => {
+  it('is named, and scoring goes on', () => {
+    const storage = memoryStorage()
+    storage.setItem = () => {
+      throw new Error('QuotaExceededError')
+    }
+    open(storage)
+
+    enter(score('Player 1', 1), '5')
+    blur()
+
+    expect(screen.getByRole('alert').textContent).toContain('not saving the match')
+    expect(rows()[0]).toBe('1Leader Player 1 5')
+  })
+})
