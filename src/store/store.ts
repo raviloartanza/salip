@@ -1,0 +1,158 @@
+// The one current match of this browser: applies the changes of `@/match`, saves each, and tells
+// the interface. It holds no scoring rules.
+import { createMatch, setScore } from '@/match/match'
+import type { Match, Snapshot } from '@/match/model'
+import { sameSnapshot, takeSnapshot } from '@/match/standings'
+import { parseMatch } from '@/match/validate'
+
+export const MATCH_KEY = 'salip.match'
+export const BROKEN_KEY = 'salip.match.broken'
+export const CHANNEL_NAME = 'salip.match'
+
+/** The part of `BroadcastChannel` that the store uses. */
+export type Channel = {
+  postMessage(message: unknown): void
+  onmessage: ((event: { data: unknown }) => void) | null
+}
+
+export type StoreState = {
+  match: Match
+  /** As of the last settle or the last change that takes effect at once. */
+  snapshot: Snapshot
+  /** The one before, for the motion from one to the other. */
+  previous: Snapshot | null
+  /** How often scores have settled since the page opened. */
+  settles: number
+  /** A new match, because none was stored. */
+  fresh: boolean
+  /** False when the browser refuses to save. */
+  saved: boolean
+}
+
+export type MatchStore = {
+  getState(): StoreState
+  subscribe(listener: () => void): () => void
+  /** A change that takes effect at once: a name, the players, the rounds, the win rule. */
+  change(change: (match: Match) => Match): void
+  /** Saved at once, and in the totals at the next settle. */
+  setScore(playerId: string, round: number, score: number | null): void
+  settle(): void
+}
+
+/**
+ * What one tab tells the others. The browser's `storage` event cannot say that a settle happened,
+ * because a settle stores nothing, so the tabs talk over a channel of their own.
+ */
+type Kind = 'score' | 'change' | 'settle'
+
+export function createStore({
+  storage,
+  channel,
+  newId,
+}: {
+  storage: Storage
+  channel: Channel | null
+  newId: () => string
+}): MatchStore {
+  const listeners = new Set<() => void>()
+  let state = load()
+
+  function load(): StoreState {
+    const stored = read()
+    const match = stored ?? createMatch([newId(), newId()])
+    return {
+      match,
+      snapshot: takeSnapshot(match, null),
+      previous: null,
+      settles: 0,
+      fresh: !stored,
+      saved: true,
+    }
+  }
+
+  function read(): Match | null {
+    try {
+      const raw = storage.getItem(MATCH_KEY)
+      if (raw === null) return null
+      const match = parse(raw)
+      if (!match) {
+        storage.setItem(BROKEN_KEY, raw)
+        storage.removeItem(MATCH_KEY)
+      }
+      return match
+    } catch {
+      // Storage is blocked. The new match lives as long as the page.
+      return null
+    }
+  }
+
+  function parse(raw: string): Match | null {
+    try {
+      return parseMatch(JSON.parse(raw))
+    } catch {
+      return null
+    }
+  }
+
+  function save(match: Match): boolean {
+    try {
+      storage.setItem(MATCH_KEY, JSON.stringify(match))
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** `next` with a new snapshot, or `next` itself when nothing the panels show has moved. */
+  function renewed(next: StoreState, settled: boolean): StoreState {
+    const snapshot = takeSnapshot(next.match, next.snapshot)
+    if (sameSnapshot(snapshot, next.snapshot)) return next
+    return {
+      ...next,
+      snapshot,
+      previous: next.snapshot,
+      settles: next.settles + (settled ? 1 : 0),
+    }
+  }
+
+  function publish(next: StoreState) {
+    if (next === state) return false
+    state = next
+    listeners.forEach((listener) => listener())
+    return true
+  }
+
+  function apply(kind: Exclude<Kind, 'settle'>, match: Match) {
+    if (match === state.match) return
+    const next = { ...state, match, saved: save(match) }
+    publish(kind === 'change' ? renewed(next, false) : next)
+    channel?.postMessage({ kind, match })
+  }
+
+  if (channel) {
+    channel.onmessage = ({ data }) => {
+      const { kind, match: sent } = (data ?? {}) as { kind?: unknown; match?: unknown }
+      const match = parseMatch(sent)
+      if (!match) return
+      // The sender has saved it already.
+      const next = { ...state, match }
+      publish(kind === 'score' ? next : renewed(next, kind === 'settle'))
+    }
+  }
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    change: (change) => apply('change', change(state.match)),
+    setScore: (playerId, round, score) =>
+      apply('score', setScore(state.match, playerId, round, score)),
+    settle() {
+      if (publish(renewed(state, true))) {
+        channel?.postMessage({ kind: 'settle', match: state.match })
+      }
+    },
+  }
+}
