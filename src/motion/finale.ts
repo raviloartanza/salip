@@ -74,12 +74,12 @@ export function finale(
     skippers.forEach((event) => window.removeEventListener(event, skip, true))
     stage.style.clipPath = ''
     gsap.set([stage, foot, ...labels, ...names, ...totals, ...rows], {
-      clearProps: 'transform,opacity',
+      clearProps: 'transform,transformOrigin,opacity',
     })
     for (const lane of lanes.values()) {
       delete lane.dataset.struck
       gsap.set([lane, lane.querySelector('.lane-strike')], {
-        clearProps: 'transform,opacity,visibility',
+        clearProps: 'transform,transformOrigin,opacity,visibility',
       })
     }
     totals.forEach((total, index) => {
