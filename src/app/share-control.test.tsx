@@ -105,6 +105,26 @@ describe('the Share control', () => {
     expect(server.log()).toEqual(['PUT Friday', 'DELETE'])
   })
 
+  it('announces what becomes of the share, also with the panel closed', async () => {
+    await open()
+    const spoken = () => screen.getByTestId('share-announcement').textContent
+    await control('Share')
+    expect(spoken()).toBe('')
+
+    press('Start sharing')
+    await control('Share: live')
+    expect(spoken()).toBe('Sharing is live.')
+
+    act(() => void window.dispatchEvent(new Event('offline')))
+    expect(spoken()).toBe('Sharing is reconnecting.')
+    act(() => void window.dispatchEvent(new Event('online')))
+    await control('Share: live')
+
+    press('Stop sharing')
+    await control('Share')
+    expect(spoken()).toBe('Sharing stopped.')
+  })
+
   it('says that the link was copied, or why it was not', async () => {
     const link = vi.fn()
     written = async (text) => link(text)

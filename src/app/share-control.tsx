@@ -19,11 +19,24 @@ const SAYS: Record<ShareState['status'], [icon: typeof Share2, word: string]> = 
   stopping: [WifiOff, 'Stopping'],
 }
 
+/** What a screen reader hears when the state of the share changes, panel open or not. */
+const ANNOUNCED: Partial<Record<ShareState['status'], string>> = {
+  live: 'Sharing is live.',
+  reconnecting: 'Sharing is reconnecting.',
+  stopping: 'Sharing is stopping.',
+}
+
 /** The Share control of the top bar, its panel, and what is said after a copy. */
 export function ShareControl({ store, preview }: { store: MatchStore; preview: boolean }) {
   const { state, start, stop } = useShare(store, preview)
   const [said, setSaid] = useState<Said | null>(null)
   const dismiss = useCallback(() => setSaid(null), [])
+  const [spoken, setSpoken] = useState({ status: state.status, words: '' })
+  if (spoken.status !== state.status) {
+    // A share that had said something and is off now has stopped.
+    const words = ANNOUNCED[state.status] ?? (ANNOUNCED[spoken.status] && 'Sharing stopped.')
+    setSpoken({ status: state.status, words: words ?? '' })
+  }
   const [Icon, word] = SAYS[state.status]
   const name = word === 'Share' ? word : `Share: ${word.toLowerCase()}`
 
@@ -49,6 +62,9 @@ export function ShareControl({ store, preview }: { store: MatchStore; preview: b
         <Icon aria-hidden size={20} />
         <span>{word}</span>
       </button>
+      <p data-testid="share-announcement" role="status" className="sr-only">
+        {spoken.words}
+      </p>
       <div id="share" popover="auto" role="dialog" aria-label="Share" className="menu share-sheet">
         <div className="flex items-center justify-between gap-3">
           <h2 className="caps text-lg">Share</h2>

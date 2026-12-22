@@ -47,19 +47,22 @@ export function SharedBoard({ id }: { id: string }) {
       </p>
       {notice ? (
         <main className="notice">
-          <p className="mb-4 flex items-center gap-3 font-name text-lg font-bold uppercase">
-            <Image src="/logo/salip_black.svg" alt="" width={32} height={32} className="dark:hidden" />
+          {/* Where the Scoreboard has its header. */}
+          <p className="notice-brand">
+            <Image src="/logo/salip_black.svg" alt="" width={28} height={28} className="dark:hidden" />
             <Image
               src="/logo/salip_white.svg"
               alt=""
-              width={32}
-              height={32}
+              width={28}
+              height={28}
               className="hidden dark:block"
             />
             Salip
           </p>
-          <h2 className="caps text-2xl">{notice[0]}</h2>
-          <p className="text-lg text-muted">{notice[1]}</p>
+          <div className="notice-body">
+            <h2 className="caps text-2xl">{notice[0]}</h2>
+            <p className="text-lg text-muted">{notice[1]}</p>
+          </div>
         </main>
       ) : (
         snapshot && <Scoreboard snapshot={snapshot} reconnecting={status === 'reconnecting'} />

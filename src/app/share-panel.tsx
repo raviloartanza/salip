@@ -43,9 +43,7 @@ export function SharePanel({ state, onStart, onStop, onCopy }: Actions & { state
       )
     }
     case 'stopping':
-      return (
-        <p role="status">Stopping. The link dies as soon as this device reaches the server again.</p>
-      )
+      return <p>Stopping. The link dies as soon as this device reaches the server again.</p>
     case 'live':
     case 'reconnecting':
       return <Running {...state} onStop={onStop} onCopy={onCopy} />
@@ -73,7 +71,7 @@ function Running({
   useEffect(() => copy.current?.focus({ preventScroll: true }), [])
   return (
     <>
-      <div role="status" className="flex flex-col items-start gap-2">
+      <div className="flex flex-col items-start gap-2">
         <p className="share-state label" data-state={status}>
           {live ? 'Live' : 'Reconnecting'}
         </p>
