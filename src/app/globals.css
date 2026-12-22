@@ -227,7 +227,6 @@
         var(--bracket) bottom right / 10px 2px,
         var(--bracket) bottom right / 2px 10px;
       background-repeat: no-repeat;
-      animation: brackets-snap var(--transition-duration-quick) var(--ease-quick);
     }
   }
 
@@ -413,17 +412,5 @@
     @variant lg {
       inset-inline-end: 3rem;
     }
-  }
-}
-
-@keyframes brackets-snap {
-  from {
-    transform: scale(1.15);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .score-cell::after {
-    animation: none !important;
   }
 }
