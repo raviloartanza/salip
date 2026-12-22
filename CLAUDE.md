@@ -21,7 +21,7 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | Renew the icons, after replacing a logo file in `public/logo/` | `npm run icons` |
 | Load test of the relay (NFR-05), after `npm run build` | `node scripts/load-shares.mjs` |
 
-`test:e2e` and `test:perf` serve the standalone build on port 3210 (`scripts/serve-build.mjs`), so run `npm run build` first.
+`test:e2e` and `test:perf` serve the standalone build on port 3210 (`scripts/serve-build.mjs`; `test:perf` through `scripts/serve-shared.mjs`, which also starts one share to measure), so run `npm run build` first.
 
 ## Code conventions
 

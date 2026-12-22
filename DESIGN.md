@@ -141,9 +141,9 @@ In fullscreen and in the clean view the bars leave. Moving the pointer or tappin
 | Remove player | An icon button at the end of the name cell, shown while the name has the focus and, with a mouse, while the pointer is on the row. The only player of a match has none |
 | Stepper for rounds | Minus, the number, plus; the number can be typed |
 | Dialog | Says what will happen and what is lost, in one sentence. Its buttons name the action ("Remove Raka", "Keep"), never "OK". Destructive dialogs start with the focus on the safe button |
-| Share panel | Before: one sentence and "Start sharing". Live: the QR code, black on white in both theme modes, the link, Copy, the state (Live or Reconnecting), and "Stop sharing" |
-| Shared Scoreboard states | Connecting, live, reconnecting (the last standings stay, with a label in the header), sharing ended, not live, full |
-| Message | A slab at the bottom for 5 seconds, for what succeeded; errors stay until dismissed |
+| Share panel | Before: one sentence and "Start sharing". Starting: the button reads "Starting…", with "Cancel". Refused: the reason in words, and "Start sharing" again. Live: the QR code, black on white in both theme modes, the link, "Copy link", the state (Live or Reconnecting), and "Stop sharing", with the line "Stopping ends this link for good." Stopping, while the server has not heard of it: one sentence that says so. While the panel is closed, the Share control says the state: Live, Reconnecting, or Stopping |
+| Shared Scoreboard states | Connecting, live, reconnecting (the last standings stay, with a label in the header), sharing ended, not live, full. Where there are no standings, the logo and the name stand where the header is, and a heading and one sentence in the middle of the screen |
+| Message | A slab at the bottom for 5 seconds, for what succeeded; errors stay until dismissed. After a copy on a phone it sits at the foot of the share sheet, and covers none of its controls |
 
 **First visit.** The Table with "Player 1" and "Player 2", the match name in edit mode, and one line under the grid that names the next step and disappears after the first settle.
 

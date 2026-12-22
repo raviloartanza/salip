@@ -85,7 +85,7 @@ On the server a share is `{ id, keyHash, snapshot, changedAt, viewers }`.
 
 **Update.** Each new snapshot is a `PUT`. One request runs at a time; when several snapshots wait, only the latest is sent. While the page is visible the operator's browser also repeats the current snapshot every 60 seconds and whenever the page becomes visible again. An unknown identifier with the right key creates the share anew, so a restart of the server is repaired by the next `PUT` and the link stays the same. Only the holder of the key can do that. The operator's browser ends the share itself after 6 hours without a change, because this repetition would otherwise create an expired share anew.
 
-**Watch.** The viewer's page opens the event stream, gets the current snapshot at once, then every new one. `EventSource` hides status codes from the page, so the stream itself says when a link is not live or a share is full. After a drop the browser reconnects; a link that was live and is now unknown is retried for 2 minutes, because the operator's next `PUT` may bring it back, and then shown as not live. A viewer who had the standings and is told `full` retries for the same 2 minutes, because its own dropped connection may still hold a place.
+**Watch.** The viewer's page opens the event stream, gets the current snapshot at once, then every new one. `EventSource` hides status codes from the page, so the stream itself says when a link is not live or a share is full. After a drop the browser reconnects; a link that was live and is now unknown is retried for 2 minutes, because the operator's next `PUT` may bring it back, and then shown as not live. A viewer who had the standings and is told `full` retries for the same 2 minutes, because its own dropped connection may still hold a place. A link typed with or without its hyphen, in either case, works: `next.config.ts` rewrites `/S/<id>` to `/s/<id>`, and the identifier is normalised.
 
 **Stop.** `DELETE` removes the share and sends `ended` to every viewer. The browser forgets the operator key, so the link cannot come back. A stop that does not reach the server is kept and sent again, also after a reload.
 
@@ -150,12 +150,12 @@ A deploy restarts the server and drops every stream; Data Flow (Update) says how
 
 | Folder | Holds |
 | --- | --- |
-| `src/app/` | Routes: `/` (the application), `/s/[id]` (the shared Scoreboard, not indexed), `/api/shares/[id]`, the manifest, and the metadata |
+| `src/app/` | Routes: `/` (the application), `/s/[id]` (the shared Scoreboard, not indexed), `/api/shares/[id]`, the manifest, and the metadata; and the application's shell, with the Share control and its panel |
 | `src/match/`, `src/csv/` | Pure scoring rules and the CSV format |
 | `src/store/`, `src/share/` | The match on the device, and the browser's side of a share |
 | `src/relay/` | The server's side of a share, with every limit in `limits.ts` |
 | `src/table/`, `src/scoreboard/`, `src/motion/`, `src/ui/` | The two panels, their motion, and the shared controls |
-| `scripts/` | The icon generator, the server that the end-to-end and performance tests run the build on, and the load script |
+| `scripts/` | The icon generator, the servers that the end-to-end and performance tests run the build on (`serve-shared.mjs` adds one running share for Lighthouse), and the load script |
 | `public/` | The application's copies of the two logo files (`logo/`) and the install icons (`icons/`) |
 | `e2e/` | Playwright tests |
 | `docs/` | These documents, and the research they rest on |
