@@ -22,12 +22,12 @@ export type Relay = {
     read: () => Promise<SnapshotRead>,
   ): Promise<{ ok: true; created: boolean } | Refused<RelayError>>
   remove(id: string, authorization: string | null): { ok: true } | Refused<'key' | 'rate'>
-  /** `connection` aborts when the viewer is gone. */
+  /** `connection` aborts when the viewer is gone. A limit on open streams is told in the stream. */
   watch(
     id: string,
     visitor: string,
     connection: AbortSignal,
-  ): { ok: true; stream: ReadableStream<Uint8Array> } | Refused<'rate' | 'full'>
+  ): { ok: true; stream: ReadableStream<Uint8Array> } | Refused<'rate'>
 }
 
 type Viewer = { send(chunk: Uint8Array): void; end(): void }
@@ -223,17 +223,17 @@ export function createRelay(): Relay {
 
     watch(id, visitor, connection) {
       if (!streamsOpened(visitor)) return refuse('streamsOpened', 'rate')
-      if ((openBy.get(visitor) ?? 0) >= LIMITS.streamsPerVisitor) {
-        return refuse('streamsPerVisitor', 'rate')
+      // A page cannot read the status of a stream, so this is said in one (PRD, FR-14).
+      const full = (limit: keyof typeof LIMITS) => {
+        count(limit)
+        return { ok: true as const, stream: only('full') }
       }
-      if (open >= LIMITS.streams) return refuse('streams', 'full')
+      if ((openBy.get(visitor) ?? 0) >= LIMITS.streamsPerVisitor) return full('streamsPerVisitor')
+      if (open >= LIMITS.streams) return full('streams')
       const share = shares.get(id)
       // A connection that is gone already would never be released.
       if (!share || connection.aborted) return { ok: true, stream: only('unknown') }
-      if (share.viewers.size >= LIMITS.viewersPerShare) {
-        count('viewersPerShare')
-        return { ok: true, stream: only('full') }
-      }
+      if (share.viewers.size >= LIMITS.viewersPerShare) return full('viewersPerShare')
       return { ok: true, stream: join(share, visitor, connection) }
     },
   }

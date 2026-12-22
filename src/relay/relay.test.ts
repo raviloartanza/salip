@@ -374,33 +374,38 @@ describe('the limits of viewers', () => {
     expect(open().ok).toBe(true)
   })
 
-  it('lets a visitor hold 60 streams open at once', async () => {
+  it('tells the 61st stream a visitor holds open at once that it is full', async () => {
     const relay = createRelay()
     await put(relay, 1)
     await put(relay, 2)
+    await put(relay, 3)
     const held = Array.from({ length: 60 }, (_, i) => watch(relay, i < 30 ? 1 : 2, 'a'))
     await vi.advanceTimersByTimeAsync(60_000)
-    const more = () => relay.watch(operator(3).id, 'a', new AbortController().signal)
 
-    expect(more()).toEqual(refusedWith('rate'))
+    const late = watch(relay, 3, 'a')
+
+    await expect(late.chunk()).resolves.toBe('event: full\ndata:\n\n')
+    await expect(late.next()).resolves.toBeNull()
+    await expect(heard(watch(relay, 3, 'b'))).resolves.toBe('Friday final')
     held[0].abort()
-    expect(more().ok).toBe(true)
+    await expect(heard(watch(relay, 3, 'a'))).resolves.toBe('Friday final')
     await held[1].reader.cancel()
-    expect(more().ok).toBe(true)
+    await expect(heard(watch(relay, 3, 'a'))).resolves.toBe('Friday final')
   })
 
-  it('holds 2,000 streams open in all', async () => {
+  it('tells the stream after the 2,000th that it is full', async () => {
     const relay = createRelay()
-    for (let n = 1; n <= 67; n++) await put(relay, n)
+    for (let n = 1; n <= 68; n++) await put(relay, n)
     const held = Array.from({ length: LIMITS.streams }, (_, i) =>
       watch(relay, Math.floor(i / 30) + 1, `viewer-${Math.floor(i / 50)}`),
     )
-    const more = () => relay.watch(operator(67).id, 'last', new AbortController().signal)
 
     expect(held).toHaveLength(2000)
-    expect(more()).toEqual(refusedWith('full'))
+    const late = watch(relay, 68, 'last')
+    await expect(late.chunk()).resolves.toBe('event: full\ndata:\n\n')
+    await expect(late.next()).resolves.toBeNull()
     held[0].abort()
-    expect(more().ok).toBe(true)
+    await expect(heard(watch(relay, 68, 'last'))).resolves.toBe('Friday final')
   })
 
   it('counts no stream for a connection that is gone before it opens', async () => {
@@ -452,6 +457,22 @@ describe('a viewer that does not read', () => {
 })
 
 describe('the log', () => {
+  it('counts a viewer who is told that it is full', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const relay = createRelay()
+    await put(relay, 1)
+    await put(relay, 2)
+    for (let i = 0; i < 60; i++) watch(relay, i < 30 ? 1 : 2, 'a')
+    await vi.advanceTimersByTimeAsync(60_000)
+    watch(relay, 1, 'a')
+
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(log.mock.calls).toEqual([
+      ['relay: refused in the last minute: streamsPerVisitor 1'],
+    ])
+  })
+
   it('counts the refusals once a minute, and names nobody', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const relay = createRelay()
