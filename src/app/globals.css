@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* The design tokens of DESIGN.md. Only these exist: Tailwind's own palette and scales are off. */
+@theme static {
+  --color-*: initial;
+  --color-background: light-dark(oklch(0.93 0.012 85), oklch(0.17 0.008 50));
+  --color-text: light-dark(oklch(0.17 0.008 50), oklch(0.93 0.012 85));
+  --color-muted: light-dark(oklch(0.44 0.03 215), oklch(0.74 0.02 215));
+  --color-lane: light-dark(oklch(0.86 0.05 215), oklch(0.38 0.07 215));
+  --color-surface: light-dark(oklch(0.9 0.03 215), oklch(0.27 0.045 215));
+  --color-line: light-dark(oklch(0.58 0.03 215), oklch(0.6 0.03 215));
+  --color-action: oklch(0.7 0.2 45);
+  --color-action-text: light-dark(oklch(0.5 0.15 42), oklch(0.7 0.2 45));
+  --color-leader: oklch(0.88 0.18 98);
+
+  --ease-*: initial;
+  --ease-quick: cubic-bezier(0.2, 0, 0, 1);
+  --ease-cut: cubic-bezier(0.7, 0, 0.1, 1);
+  --ease-surge: cubic-bezier(0.6, 0, 0, 1);
+  --transition-duration-quick: 120ms;
+  --transition-duration-cut: 320ms;
+  --transition-duration-surge: 620ms;
+
+  /* 12, 14, 16, 20, 28, 40 px */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1rem;
+  --text-base--line-height: 1.4;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 2.5rem;
+  --text-2xl--line-height: 1.4;
+
+  /* Corners are square and there are no shadows. */
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+/* The typefaces come from the root layout, so they are read where they are used. */
+@theme inline {
+  --font-sans: var(--font-saira), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian-mono), ui-monospace, monospace;
+  --font-name: var(--font-antonio), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* `dark:` follows the theme mode: the stored one, and otherwise the system's. */
+@custom-variant dark {
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-stretch: 100%;
+    font-weight: 450;
+    line-height: 1.4;
+  }
+}
