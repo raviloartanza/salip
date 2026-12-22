@@ -15,15 +15,19 @@
 
 ### Logo
 
-Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones.
+Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones. Four bars that shift past one another, their ends cut at 45 degrees, form an S: the lanes of the Scoreboard in the middle of an overtake.
 
 Icon background: Signal orange, `oklch(0.70 0.20 45)`, with `salip_black.svg` on it, in both theme modes.
+
+### Page titles
+
+The category is "Live Scoreboard": the application's page is titled `Salip | Live Scoreboard`. The shared page is `Scoreboard | Salip` until it knows the match, then `<match name> | Salip`.
 
 ## Theme and Art Direction
 
 ### Theme
 
-**Esports Broadcast leads.** The Scoreboard, the panel switch, and the finale behave like the graphics of a live final: slanted slabs, hard wipes, names set wide and heavy, and a pace that is quick in and firm at the stop.
+**Esports Broadcast leads.** The Scoreboard, the panel switch, and the finale behave like the graphics of a live final: cut slabs, hard wipes, names set wide and heavy, and a pace that is quick in and firm at the stop.
 
 **Swiss Grid with a Cyber-Brutalist hand carries the Table.** Square cells, thin rules, one strict grid, no rounded corners, no shadows. It is the workbench: quiet, so that typing six numbers is easy.
 
@@ -33,7 +37,7 @@ Icon background: Signal orange, `oklch(0.70 0.20 45)`, with `salip_black.svg` on
 
 **The match is a race, seen from the side.** Every player drives a lane. The front edge of the lane shows how far that player is behind the leader, so the gap is seen before the number is read. A round settles, the lanes surge or fall back, and whoever passes cuts across the lanes in between. The leader's lane breaks out of the layout: it opens to both edges of the screen, turns yellow, and its letters widen.
 
-One slant, 12 degrees, always leaning forward to the right, is the signature. It belongs to what moves or acts: lanes, wipes, the main button. What is typed into stays upright and square.
+One cut is the signature, and it is the logo's: 45 degrees, falling to the right, so that the foot of a shape runs ahead of its head. It belongs to what moves or acts: the front edge of lanes, wipes, the main button. The back edge of a lane, and everything that is typed into, stays upright and square.
 
 What it looks to: the forward momentum and the flexible grid of [BUCK's identity for VALORANT Champions](https://buck.co/work/valorant-champions), and the discipline of the posters in [The Swiss Grid](https://swissgrid.posterhouse.org/). It borrows their attitude, not their shapes.
 
@@ -90,7 +94,7 @@ Spacing in steps of 4 px. Corners are square everywhere. No shadows: layers are 
 
 - **Header:** the match name at the left; at the right `ROUND 07/20`, the win rule, and `LIVE` or `FINAL`.
 - **Lanes** fill the rest of the height. The leader's lane is 1.6 times as tall as the others. Up to 16 lanes fit without scrolling on every device; no lane is taller than 140 px, the leader's 220 px.
-- **A lane** holds, from the left, the rank on a slab of its own, the name, and at its front edge the total. Its length runs from 58% of the width for the last player to 100% for the leader, in proportion to the gap between their totals. When everyone is equal, all lanes are full length.
+- **A lane** holds, from the left, the rank on a slab of its own, the name, and at its front edge, clear of the cut, the total. Its length runs from 58% of the width for the last player to 100% for the leader, in proportion to the gap between their totals. When everyone is equal, all lanes are full length.
 - **The leader's lane** goes past the margins to both edges of the screen.
 
 | | Laptop | Tablet | Phone |
@@ -127,7 +131,7 @@ In fullscreen and in the clean view the bars leave. Moving the pointer or tappin
 
 | Component | States and behaviour |
 | --- | --- |
-| Main button | Orange, slanted ends, black text. One per view. Hover and focus as in Color; while working it shows its verb in progress, such as "Starting…" |
+| Main button | Orange, its right end cut like a lane, black text. One per view. Hover and focus as in Color; while working it shows its verb in progress, such as "Starting…" |
 | Plain button | Square, bordered with `line`, text in `text` |
 | Icon button | 44 px target, a Lucide icon of 20 px, always with an accessible name; a tooltip on hover |
 | Panel switch | Two halves, TABLE and SCOREBOARD. The chosen half is filled with `text` and set in `background` |
@@ -165,12 +169,12 @@ In fullscreen and in the clean view the bars leave. Moving the pointer or tappin
 | Leader takeover | A new leader's lane is cut open by a yellow wipe, breaks out to both edges of the screen, and its letters widen; the old leader's lane drains back to petrol and its letters narrow | Scoreboard, after the crossing | Wipe `cut`, opening and letters 400 ms, overlapping by half | The same; on the phone the letters switch width in one step under the wipe |
 | Row settle | Rows slide to their new order, and the leader's rank slab turns yellow | Table, at every settle | `cut`, no numbers running, no crossing edge | The same |
 | Target brackets | Four corner brackets snap on to the active cell and travel to the next one | Table | `quick`, orange, 2 px | The same, following the score pad |
-| Shutter | Three slanted slabs, orange, petrol, then the new panel, cross the screen from left to right | Switching panels, and entering fullscreen | `cut`, 60 ms apart | The same, two slabs on the phone |
+| Shutter | Three cut slabs, orange, petrol, then the new panel, cross the screen from left to right | Switching panels, and entering fullscreen | `cut`, 60 ms apart | The same, two slabs on the phone |
 | Grid start | The lanes shoot in from the left edge, one after another, and stop in place | First view of the Scoreboard, and a viewer opening a link | `surge`, 50 ms apart. The header and the text are painted before it, so it delays nothing | The same |
 | Lane in, lane out | A new player's lane drives in from the left; a removed one leaves to the right and the others close up | Both panels | `cut` | The same |
-| Speed stripes | Faint slanted stripes drift forward inside the leader's lane | Scoreboard, while the match is live | Black at 6%, one stripe width in 4 seconds, stopped while the page is hidden | The same on the tablet, still on the phone |
+| Speed stripes | Faint stripes at the angle of the cut drift forward inside the leader's lane | Scoreboard, while the match is live | Black at 6%, one stripe width in 4 seconds, stopped while the page is hidden | The same on the tablet, still on the phone |
 | Finale | The header turns to `FINAL`. From the last rank up, each lane is struck by an orange cut and falls off the screen, faster and faster. The last two hold for a moment. Then the champion's yellow lane grows until it fills the screen, the name set as wide and large as fits, the total running up from zero. The final standings slide in along the bottom | Scoreboard, when a match ends | 4 seconds with 6 players, never over 7. The hold is 700 ms. Joint champions share the yellow screen in equal bands. Any key or tap skips to the last picture | The same; on the phone the standings take the lower half |
-| Slab fill | The slanted end of a button slides across it and fills it | Buttons | `quick` | Not on touch: a press darkens the button at once |
+| Slab fill | The cut end of a button slides across it and fills it | Buttons | `quick` | Not on touch: a press darkens the button at once |
 
 ## Accessibility
 
