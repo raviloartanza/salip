@@ -84,7 +84,7 @@ Black and white are the workspace's two. Contrast against the background each to
 
 Sizes: 12, 14, 16, 20, 28, 40 px for the interface. Names and totals on the Scoreboard take their size from the height of their lane: totals 68% of it, names 46%. Line height is 1.4 for text and 1 for everything on a lane. Input text is never below 16 px, because Safari on the iPhone zooms into smaller fields.
 
-A name that is too long for its lane first narrows to width 50 and then ends in an ellipsis; the total never shrinks for it. Letters outside Latin fall back to the system's sans serif.
+A name that is too long for its lane first narrows to width 50, then shrinks to no less than 60% of its size, and only then ends in an ellipsis; the total never shrinks for it. On a phone the totals are 56% of the lane, so that a name of eight letters is whole even in the shortest lane beside a total of three digits and a sign. Letters outside Latin fall back to the system's sans serif.
 
 ## Layout and Spacing
 
@@ -101,7 +101,7 @@ Spacing in steps of 4 px. Corners are square everywhere. No shadows: layers are 
 | --- | --- | --- | --- |
 | Margins | 48 px | 32 px | 16 px |
 | Header | One line, 72 px | One line, 64 px | Two lines, 72 px |
-| Shortest lane | 58% | 62% | 70% |
+| Shortest lane | 58% | 62% | 78% |
 
 ### The Table
 
@@ -125,13 +125,15 @@ The score pad follows the input, not the width: it appears for a touch and stays
 | Bottom bar | None | None | Panel switch, End match |
 | Menu | Win rule, New match, Export CSV, Import CSV, Theme | The same | The same, and fullscreen, in a sheet from the bottom |
 
+End match and, once the match has ended, Reopen are one control, and Reopen is a plain button. New match is also offered under the last picture and under the ended Table, on the operator's device only. While the score pad is out, End match is a plain button, so that Next is the one orange action.
+
 In fullscreen and in the clean view the bars leave. Moving the pointer or tapping brings a small Exit control back for 3 seconds. The shared Scoreboard has no bars, only fullscreen and theme at the end of its header.
 
 ## Interface Components
 
 | Component | States and behaviour |
 | --- | --- |
-| Main button | Orange, its right end cut like a lane, black text. One per view. Hover and focus as in Color; while working it shows its verb in progress, such as "Starting…" |
+| Main button | Orange, its right end cut like a lane, black text. One per view. Hover and focus as in Color; while working it shows its verb in progress, such as "Starting…". Disabled: its orange at half chroma, as a 40% wash over what it stands on, with muted text |
 | Plain button | Square, bordered with `line`, text in `text` |
 | Icon button | 44 px target, a Lucide icon of 20 px, always with an accessible name; a tooltip on hover |
 | Panel switch | Two halves, TABLE and SCOREBOARD. The chosen half is filled with `text` and set in `background` |
@@ -170,11 +172,11 @@ In fullscreen and in the clean view the bars leave. Moving the pointer or tappin
 | Leader takeover | A new leader's lane is cut open by a yellow wipe, breaks out to both edges of the screen, and its letters widen; the old leader's lane drains back to petrol and its letters narrow | Scoreboard, after the crossing | Wipe `cut`, opening and letters 400 ms, overlapping by half | The same; on the phone the letters switch width in one step under the wipe |
 | Row settle | Rows slide to their new order, and the leader's rank slab turns yellow | Table, at every settle | `cut`, no numbers running, no crossing edge | The same |
 | Target brackets | Four corner brackets snap on to the active cell and travel to the next one | Table | `quick`, `action-text`, 2 px | The same, following the score pad |
-| Shutter | Three cut slabs, orange, petrol, then the new panel, cross the screen from left to right | Switching panels, and entering fullscreen | `cut`, 60 ms apart | The same, two slabs on the phone |
+| Shutter | Three cut slabs, orange, petrol, then the new panel, cross the screen from left to right | Switching panels, reopening a match, and entering fullscreen | `cut`, 60 ms apart | The same, two slabs on the phone |
 | Grid start | The lanes shoot in from the left edge, one after another, and stop in place | First view of the Scoreboard, and a viewer opening a link | `surge`, 50 ms apart. The header and the text are painted before it, so it delays nothing | The same |
 | Lane in, lane out | A new player's lane drives in from the left; a removed one leaves to the right and the others close up | Both panels | `cut` | The same |
 | Speed stripes | Faint stripes at the angle of the cut drift forward inside the leader's lane | Scoreboard, while the match is live | Black at 6%, one stripe width in 4 seconds, stopped while the page is hidden | The same on the tablet, still on the phone |
-| Finale | The header turns to `FINAL`. From the last rank up, each lane is struck by an orange cut and falls off the screen, faster and faster. The last two hold for a moment. Then the champion's yellow lane grows until it fills the screen, the name set as wide and large as fits, the total running up from zero. The final standings slide in along the bottom | Scoreboard, when a match ends | 4 seconds with 6 players, never over 7. The hold is 700 ms. Joint champions share the yellow screen in equal bands. Any key or tap skips to the last picture | The same; on the phone the standings take the lower half |
+| Finale | The header turns to `FINAL`. From the last rank up, each lane is struck by an orange cut and falls off the screen, faster and faster. The last two hold for a moment. Then the champion's yellow lane grows until it fills the screen, the name set as wide and large as fits, the total running up from zero. The final standings slide in along the bottom | Scoreboard, when a match ends | 4 seconds with 6 players, never over 7. The hold is 700 ms. Joint champions share the yellow screen in equal bands. Any key or tap skips to the last picture. Players level on a rank drop together, and the champions never drop. The last picture stays until the match is reopened or replaced; where everyone is a champion the bands are the standings, and where a screen is too low for it, such as a phone held sideways, it scrolls | The same; on the phone the standings take the lower half |
 | Slab fill | The cut end of a button slides across it and fills it | Buttons | `quick` | Not on touch: a press darkens the button at once |
 
 ## Accessibility
@@ -197,6 +199,7 @@ A good commentator: short, certain, and on everybody's side. Labels are nouns or
 | Next step on a first visit | "Name your players, then enter round 1." | "Welcome to Salip! Let's get started!" |
 | Removing a player | "Remove Raka and 6 scores?" | "Are you sure?" |
 | Ending the match | "End the match? Scores are locked, and you can reopen it." | "This action will finalize the session." |
+| Starting a new match | "Start a new match? The scores of this one are lost." With no score yet: "The name and players of this one are lost." | "Reset all data?" |
 | Sharing | "Anyone with this link can watch. Only you can edit." | "Broadcast room created successfully" |
 | Limit reached | "Sharing is full right now. Your match keeps going here; try again in a few minutes." | "Error 503" |
 | Link that ended | "Sharing ended. Ask the scorekeeper for a new link." | "Room not found" |

@@ -14,6 +14,7 @@
 | Leader | Every player at rank 1 while the match is live, once a score exists. | Winner, first, top player |
 | Champion | Every player at rank 1 when the match has ended. | Winner, leader |
 | Finale | The closing sequence the Scoreboard plays when a match ends. | Outro, ending, celebration |
+| Last picture | What the Scoreboard shows once the finale is over, until the match is reopened or replaced: the champion and the final standings. | End screen, result screen |
 | Table | The panel where the match is edited. | Grid, editor, spreadsheet |
 | Scoreboard | The panel that only shows ranks, names, and totals. | Leaderboard, standings, display |
 | Standings | The players in rank order with their totals. | Leaderboard, ranking |

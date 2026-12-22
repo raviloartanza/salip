@@ -89,6 +89,8 @@ On the server a share is `{ id, keyHash, snapshot, changedAt, viewers }`.
 
 **Stop.** `DELETE` removes the share and sends `ended` to every viewer. The browser forgets the operator key, so the link cannot come back. A stop that does not reach the server is kept and sent again, also after a reload.
 
+**End, reopen, new match.** The change runs once the press has been painted, after the dialog has closed: each redraws a whole board, which on a phone takes longer than a press may go unanswered.
+
 **CSV.** The file is UTF-8 with a byte order mark, so spreadsheets read names correctly:
 
 ```
