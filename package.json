@@ -13,7 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:perf": "LHCI_PRESET=mobile lhci autorun && LHCI_PRESET=desktop lhci autorun",
+    "test:perf": "LIGHTHOUSE_PRESET=mobile lhci autorun && LIGHTHOUSE_PRESET=desktop lhci autorun",
     "icons": "node scripts/make-icons.ts"
   },
   "dependencies": {

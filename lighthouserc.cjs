@@ -8,8 +8,9 @@ module.exports = {
       startServerReadyPattern: 'Ready',
       url: ['http://127.0.0.1:3210/'],
       numberOfRuns: 3,
-      // Lighthouse's own default is the mobile preset.
-      settings: process.env.LHCI_PRESET === 'desktop' ? { preset: 'desktop' } : {},
+      // Lighthouse's own default is the mobile preset. The variable must not start with `LHCI_`:
+      // Lighthouse CI reads every such variable as an option of its own.
+      settings: process.env.LIGHTHOUSE_PRESET === 'desktop' ? { preset: 'desktop' } : {},
     },
     assert: {
       includePassedAssertions: true,
