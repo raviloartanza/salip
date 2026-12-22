@@ -49,6 +49,9 @@ const cellOf = (input: HTMLElement): Cell => ({
 
 const scores = (count: number) => (count === 1 ? '1 score' : `${count} scores`)
 
+const never = () => () => {}
+const coarsePointer = () => window.matchMedia?.('(pointer: coarse)').matches ?? false
+
 const ARROWS: Record<string, [rows: number, rounds: number]> = {
   ArrowUp: [-1, 0],
   ArrowDown: [1, 0],
@@ -58,12 +61,17 @@ const ARROWS: Record<string, [rows: number, rounds: number]> = {
 
 /** The panel where the match is edited, and the one that decides when scores settle. */
 export function TablePanel({ store }: { store: MatchStore }) {
-  const { match, snapshot, settles, saved } = useSyncExternalStore(store.subscribe, store.getState)
+  const { match, snapshot, settles, saved } = useSyncExternalStore(
+    store.subscribe,
+    store.getState,
+    store.getState,
+  )
   const [cursor, setCursor] = useState<Cursor | null>(null)
   const [last, setLast] = useState<Cell | null>(null)
-  const [touch, setTouch] = useState(
-    () => window.matchMedia?.('(pointer: coarse)').matches ?? false,
-  )
+  // The screen's main pointer, until a pointer or a key says which one is in use.
+  const coarse = useSyncExternalStore(never, coarsePointer, () => false)
+  const [used, setTouch] = useState<boolean | null>(null)
+  const touch = used ?? coarse
   const [question, setQuestion] = useState<Question | null>(null)
   const [said, setSaid] = useState({ settles, sentence: '' })
   const grid = useRef<HTMLDivElement>(null)

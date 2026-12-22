@@ -125,6 +125,11 @@
   text-transform: uppercase;
 }
 
+/* A browser that holds a match shows the frame alone until the match is there (stored-script.ts). */
+:root[data-stored] [data-preview] {
+  visibility: hidden;
+}
+
 @layer components {
   /* The sizes of DESIGN.md, Layout, The Table: phone, tablet, laptop. */
   .table-sizes {

@@ -44,6 +44,14 @@ const rows = (page: Page) =>
     }),
   )
 
+/** The prerendered first visit takes no input until the application has taken its place. */
+const ready = (page: Page) => expect(page.locator('[data-preview]')).toHaveCount(0)
+
+async function visit(page: Page) {
+  await page.goto('/')
+  await ready(page)
+}
+
 function errorsOf(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -56,7 +64,7 @@ function errorsOf(page: Page) {
 test('a first visit opens an empty match and points to the next step', async ({ page }) => {
   const errors = errorsOf(page)
 
-  await page.goto('/')
+  await visit(page)
 
   await expect(page.getByRole('textbox', { name: 'Match name' })).toBeFocused()
   await expect(page.getByRole('textbox', { name: 'Match name' })).toHaveAttribute(
@@ -71,7 +79,7 @@ test('a first visit opens an empty match and points to the next step', async ({ 
 
 test('keeps the score of a match and finds it again', async ({ page }) => {
   const errors = errorsOf(page)
-  await page.goto('/')
+  await visit(page)
 
   await page.getByRole('textbox', { name: 'Match name' }).fill('Friday final')
   await act(page, 'button', 'Add player')
@@ -114,6 +122,7 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
   expect(await rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
 
   await page.reload()
+  await ready(page)
 
   await expect(page.getByRole('textbox', { name: 'Match name' })).toHaveValue('Friday final')
   expect(await rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
@@ -126,7 +135,7 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
 test('goes from the last player to the first row of the next round in the new order', async ({
   page,
 }) => {
-  await page.goto('/')
+  await visit(page)
   const next = () =>
     isTouch()
       ? pad(page).getByRole('button', { name: 'Next' }).tap()
@@ -162,7 +171,7 @@ test('keeps the active score in view, above the score pad and between the fixed 
   page,
 }) => {
   await page.addInitScript((match) => localStorage.setItem('salip.match', match), sixteen)
-  await page.goto('/')
+  await visit(page)
 
   /** Whether all of the active score can be seen: nothing lies over any of its corners. */
   const seen = () =>
@@ -194,9 +203,9 @@ test('keeps the active score in view, above the score pad and between the fixed 
 })
 
 test('follows what another tab does', async ({ page, context }) => {
-  await page.goto('/')
+  await visit(page)
   const other = await context.newPage()
-  await other.goto('/')
+  await visit(other)
 
   await page.getByRole('textbox', { name: 'Name of player 2' }).fill('Dina')
   await expect(other.getByRole('textbox', { name: 'Name of player 2' })).toHaveValue('Dina')
@@ -208,4 +217,22 @@ test('follows what another tab does', async ({ page, context }) => {
 
   await leaveScores(page)
   await expect.poll(() => rows(other)).toEqual(['1 Dina 7', '2 Player 1 0'])
+})
+
+test('draws a first visit before the application has loaded, but not over a stored match', async ({
+  page,
+}) => {
+  await page.route('**/_next/static/**/*.js', (route) => route.abort())
+  const nextStep = page.getByText('Name the match and players, then enter round 1.')
+  const matchName = page.getByRole('textbox', { name: 'Match name' })
+
+  await page.goto('/')
+  await expect(nextStep).toBeVisible()
+  await expect(matchName).toBeVisible()
+
+  await page.evaluate(() => localStorage.setItem('salip.match', '{}'))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Salip' })).toBeAttached()
+  await expect(nextStep).toBeHidden()
+  await expect(matchName).toBeHidden()
 })

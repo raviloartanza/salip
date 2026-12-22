@@ -6,9 +6,12 @@ import { TablePanel } from '@/table/table-panel'
 import { MatchMenu } from './match-menu'
 import { MatchName } from './match-name'
 
-/** The bars and the panel. The match lives in this browser, so the server draws only the frame. */
+/**
+ * The bars and the panel. The match lives in this browser, so the server draws a first visit, which
+ * takes no input until the match of this browser has taken its place.
+ */
 export function Application() {
-  const store = useStore()
+  const { store, preview } = useStore()
   return (
     <div className="table-sizes flex h-dvh flex-col">
       <header className="on-surface flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-4 md:h-16 md:gap-4 md:px-8 lg:px-12">
@@ -35,11 +38,19 @@ export function Application() {
           </span>
         </h1>
         <div className="min-w-0 flex-1">
-          <div className="max-w-2xl">{store && <MatchName store={store} />}</div>
+          <div className="max-w-2xl" data-preview={preview || undefined} inert={preview}>
+            <MatchName store={store} />
+          </div>
         </div>
-        <MatchMenu store={store} />
+        <MatchMenu store={preview ? null : store} />
       </header>
-      {store ? <TablePanel store={store} /> : <main className="flex-1" />}
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        data-preview={preview || undefined}
+        inert={preview}
+      >
+        <TablePanel store={store} />
+      </div>
     </div>
   )
 }

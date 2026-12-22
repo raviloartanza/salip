@@ -23,16 +23,29 @@ function open(): MatchStore {
   return createStore({ storage, channel, newId })
 }
 
+let made = 0
+/**
+ * A first visit that keeps nothing: what the server draws, and what the browser draws while it takes
+ * the page over. Its identifiers are fixed, so that both draw the same.
+ */
+const firstVisit = createStore({
+  storage: blocked,
+  channel: null,
+  newId: () => `preview-${++made}`,
+})
+
 let store: MatchStore | undefined
 const never = () => () => {}
 
-/** The one store of this page. Null on the server and while the page is being taken over. */
-export const useStore = (): MatchStore | null =>
-  useSyncExternalStore(
+/** The one store of this page, or a preview of a first visit until the browser has taken over. */
+export function useStore(): { store: MatchStore; preview: boolean } {
+  const current = useSyncExternalStore(
     never,
     () => (store ??= open()),
-    () => null,
+    () => firstVisit,
   )
+  return { store: current, preview: current === firstVisit }
+}
 
 export const useStoreState = ({ subscribe, getState }: MatchStore): StoreState =>
-  useSyncExternalStore(subscribe, getState)
+  useSyncExternalStore(subscribe, getState, getState)

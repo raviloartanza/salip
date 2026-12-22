@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Antonio, Martian_Mono, Saira } from 'next/font/google'
 import { BACKGROUND, themeScript } from './theme'
 import './globals.css'
+import { storedScript } from './stored-script'
 
 const saira = Saira({ subsets: ['latin'], axes: ['wdth'], variable: '--font-saira' })
 const martianMono = Martian_Mono({
@@ -27,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    // The theme script sets an attribute here before React reads the page.
+    // The scripts in the head set attributes here before React reads the page.
     <html
       lang="en"
       className={`${saira.variable} ${martianMono.variable} ${antonio.variable} antialiased`}
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: storedScript }} />
       </head>
       <body>{children}</body>
     </html>
