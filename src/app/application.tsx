@@ -12,6 +12,7 @@ export function Application() {
   return (
     <div className="table-sizes flex h-dvh flex-col">
       <header className="on-surface flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-4 md:h-16 md:gap-4 md:px-8 lg:px-12">
+        {/* The phone's bar has no logo (DESIGN.md), and its name is for screen readers alone. */}
         <h1 className="sr-only md:not-sr-only md:flex md:shrink-0 md:items-center md:gap-3">
           <Image
             src="/logo/salip_black.svg"
@@ -19,7 +20,7 @@ export function Application() {
             width={28}
             height={28}
             loading="eager"
-            className="dark:hidden"
+            className="max-md:hidden dark:hidden"
           />
           <Image
             src="/logo/salip_white.svg"
@@ -27,7 +28,7 @@ export function Application() {
             width={28}
             height={28}
             loading="eager"
-            className="hidden dark:block"
+            className="hidden md:dark:block"
           />
           <span className="font-name text-lg font-bold uppercase md:sr-only lg:not-sr-only">
             Salip
