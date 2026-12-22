@@ -209,6 +209,11 @@
       background-image: radial-gradient(circle, var(--color-muted) 0 2px, transparent 2.5px);
     }
 
+    /* Locked: the match has ended. */
+    &[readonly] {
+      color: var(--color-muted);
+    }
+
     /* The brackets on the cell are its focus ring. */
     &:focus-visible {
       outline: none;
@@ -390,6 +395,48 @@
       &::after {
         transition: none;
       }
+    }
+  }
+
+  /* Disabled: the token at half its chroma, as a wash, with muted words that can still be read. */
+  .main-button:disabled {
+    color: var(--color-muted);
+
+    &::before {
+      /* Mixed in oklab: across the hues, a mix of orange and petrol turns green. */
+      background-color: color-mix(
+        in oklab,
+        oklch(from var(--color-action) l calc(c / 2) h) 40%,
+        var(--under)
+      );
+    }
+
+    &::after {
+      display: none;
+    }
+  }
+
+  /* One orange button at a time: while the score pad is out, its Next is the main action, and End
+     match stands by as a plain button. */
+  .app:has([data-score-pad]) .end-control.main-button:not(:disabled) {
+    padding-inline: 1rem;
+    border: 1px solid var(--color-line);
+    color: var(--color-text);
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  /* The narrowest phones: the switch and the button beside it give up some of their air. */
+  @media (width < 22.5rem) {
+    .app footer .panel-switch button {
+      padding-inline: 0.5rem;
+    }
+
+    .app footer .end-control.main-button {
+      padding-left: 0.75rem;
     }
   }
 

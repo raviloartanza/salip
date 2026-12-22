@@ -21,6 +21,7 @@ export function PlayerRow({
   tabRound,
   refused,
   inputMode,
+  locked,
   addColumn,
   handlers,
   onRename,
@@ -39,6 +40,8 @@ export function PlayerRow({
   tabRound: number | null
   refused: boolean
   inputMode: 'none' | 'numeric'
+  /** The match has ended: the name and the scores are read, not written. */
+  locked: boolean
   addColumn: boolean
   handlers: CellHandlers
   onRename: (name: string) => void
@@ -80,6 +83,7 @@ export function PlayerRow({
             maxLength={24}
             value={player.name}
             onRename={onRename}
+            readOnly={locked}
             className={`size-full min-w-0 truncate bg-transparent px-2 text-base placeholder:text-muted ${onRemove ? 'group-focus-within/name:pr-11 pointer-fine:group-hover/row:pr-11' : ''}`}
           />
           {onRemove && (
@@ -113,6 +117,7 @@ export function PlayerRow({
               aria-describedby={cursor && refused ? 'refused' : undefined}
               type="text"
               inputMode={inputMode}
+              readOnly={locked}
               autoComplete="off"
               enterKeyHint="next"
               placeholder=" "

@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { endMatch } from '@/match/match'
 import { createStore } from '@/store/store'
 import { memoryStorage } from '@/store/testing'
 import { TablePanel } from './table-panel'
 
 afterEach(cleanup)
 
-function open(storage = memoryStorage()) {
+function open(storage = memoryStorage(), onNewMatch = () => {}) {
   let next = 0
   const store = createStore({ storage, channel: null, newId: () => `id${next++}` })
-  render(<TablePanel store={store} />)
+  render(<TablePanel store={store} onNewMatch={onNewMatch} />)
   return store
 }
 
@@ -427,5 +428,55 @@ describe('a browser that does not save', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('not saving the match')
     expect(rows()[0]).toBe('1Leader Player 1 5')
+  })
+})
+
+describe('an ended match', () => {
+  const ended = () => {
+    const store = open(memoryStorage(), () => (offered += 1))
+    enter(score('Player 1', 1), '5')
+    blur()
+    act(() => store.change(endMatch))
+    return store
+  }
+  let offered = 0
+
+  it('locks the scores, the players, and the rounds', () => {
+    ended()
+
+    expect(score('Player 1', 1).readOnly).toBe(true)
+    expect(score('Player 1', 2).readOnly).toBe(true)
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of player 1' }).readOnly).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Add player' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add round' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Number of rounds' })).toBeNull()
+    focus(screen.getByRole('textbox', { name: 'Name of player 1' }))
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+  })
+
+  it('shows no score pad to a touch', () => {
+    ended()
+
+    fireEvent.pointerDown(score('Player 1', 1), { pointerType: 'touch' })
+    focus(score('Player 1', 1))
+
+    expect(screen.queryByRole('group', { name: 'Score pad' })).toBeNull()
+    expect(score('Player 1', 1).getAttribute('inputmode')).toBe('none')
+  })
+
+  it('says so, and offers a new match', () => {
+    offered = 0
+    ended()
+
+    expect(screen.getByText('The match has ended. Scores are locked.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'New match' }))
+
+    expect(offered).toBe(1)
+  })
+
+  it('offers no new match while it is live', () => {
+    open(memoryStorage(), () => {})
+
+    expect(screen.queryByRole('button', { name: 'New match' })).toBeNull()
   })
 })

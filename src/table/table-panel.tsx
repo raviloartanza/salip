@@ -25,7 +25,7 @@ import { describeStandings } from '@/match/standings'
 import { Brackets } from '@/motion/brackets'
 import { useMotion } from '@/motion/use-motion'
 import { type MatchStore, newId } from '@/store/store'
-import { IconButton } from '@/ui/button'
+import { IconButton, MainButton } from '@/ui/button'
 import { ConfirmDialog, type Question } from '@/ui/confirm-dialog'
 import { type Cell, tabStop } from './cells'
 import { type Entry, press, type PadKey } from './pad'
@@ -61,8 +61,11 @@ const ARROWS: Record<string, [rows: number, rounds: number]> = {
   ArrowRight: [0, 1],
 }
 
-/** The panel where the match is edited, and the one that decides when scores settle. */
-export function TablePanel({ store }: { store: MatchStore }) {
+/**
+ * The panel where the match is edited, and the one that decides when scores settle. An ended match is
+ * shown locked, with the offer of a new one.
+ */
+export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatch: () => void }) {
   const { match, snapshot, settles, saved } = useSyncExternalStore(
     store.subscribe,
     store.getState,
@@ -83,15 +86,16 @@ export function TablePanel({ store }: { store: MatchStore }) {
   // Set while rendering, so that it says what settled, and a later rename does not say it again.
   if (said.settles !== settles) setSaid({ settles, sentence: describeStandings(snapshot) })
 
+  const locked = match.status === 'ended'
   const players = new Map(match.players.map((player) => [player.id, player]))
   const order = snapshot.standings.map((row) => row.id)
   const rounds = Array.from({ length: match.roundCount }, (_, index) => index + 1)
-  const addColumn = match.roundCount < LIMITS.rounds
+  const addColumn = !locked && match.roundCount < LIMITS.rounds
   // Another tab may have removed the score being written.
   const active =
     cursor && players.has(cursor.playerId) && cursor.round <= match.roundCount ? cursor : null
   const stop = tabStop(match, order, active ?? last)
-  const padOpen = touch && active !== null
+  const padOpen = touch && active !== null && !locked
 
   const textOf = (player: Player, round: number): string => {
     const score = player.scores[round - 1]
@@ -253,7 +257,7 @@ export function TablePanel({ store }: { store: MatchStore }) {
   }
 
   const hint =
-    snapshot.round.last > 0
+    locked || snapshot.round.last > 0
       ? null
       : !match.name.trim()
         ? 'Name the match and players, then enter round 1.'
@@ -319,19 +323,21 @@ export function TablePanel({ store }: { store: MatchStore }) {
                     cursorRound={mine ? active.round : null}
                     tabRound={stop.playerId === player.id ? stop.round : null}
                     refused={mine && active.refused}
-                    inputMode={touch ? 'none' : 'numeric'}
+                    // A locked score asks for no keyboard.
+                    inputMode={touch || locked ? 'none' : 'numeric'}
+                    locked={locked}
                     addColumn={addColumn}
                     handlers={handlers}
                     onRename={(name) => store.change((now) => renamePlayer(now, player.id, name))}
                     onRemove={
-                      match.players.length > 1
+                      !locked && match.players.length > 1
                         ? () => askToRemove(player, standing.name)
                         : undefined
                     }
                   />
                 )
               })}
-              {match.players.length < LIMITS.players && (
+              {!locked && match.players.length < LIMITS.players && (
                 <tr>
                   <td colSpan={2} className="sticky left-0 z-10 bg-background">
                     <button
@@ -355,7 +361,14 @@ export function TablePanel({ store }: { store: MatchStore }) {
           className={`flex shrink-0 flex-col-reverse gap-3 py-3 md:flex-row-reverse md:items-center md:justify-between md:gap-6 ${padOpen ? 'max-md:py-2' : ''}`}
         >
           <div className={padOpen ? 'max-md:hidden' : ''}>
-            <RoundStepper count={match.roundCount} onCount={changeRounds} />
+            {locked ? (
+              // One orange button: what comes after an ended match.
+              <MainButton onClick={onNewMatch} className="max-md:w-full">
+                New match
+              </MainButton>
+            ) : (
+              <RoundStepper count={match.roundCount} onCount={changeRounds} />
+            )}
           </div>
           <div className="flex flex-col gap-1 text-sm">
             {!saved && (
@@ -369,6 +382,7 @@ export function TablePanel({ store }: { store: MatchStore }) {
               </p>
             )}
             {hint && <p className={`text-muted ${padOpen ? 'max-md:hidden' : ''}`}>{hint}</p>}
+            {locked && <p className="text-muted">The match has ended. Scores are locked.</p>}
           </div>
         </div>
       </div>
