@@ -143,7 +143,7 @@ A deploy restarts the server. Asked to stop, the server closes every stream at o
 | --- | --- |
 | Vitest, unit | `match` (ranks with ties, both win rules, empty scores, removed rounds), `csv` (round trip, each separator, a file saved again by a spreadsheet, every error), snapshot validation, `relay` (limits, expiry, restoring, wrong key) with a fake clock |
 | Vitest, component | The settle moment in `table`, the score pad, the empty and ended states |
-| Playwright | A whole match at the three sizes: name, players, scores, settle, end, reopen, export, import. A share across two browser contexts: open, update, stop, expiry message, reconnect. Theme modes, and the reduced-motion preference |
+| Playwright | A whole match at the three sizes: name, players, scores, settle, end, reopen, export, import. A share across two browser contexts: open, update, stop, expiry message, reconnect. Theme modes, and the reduced-motion preference. Stopping the server (`e2e/stop.spec.ts`): with a viewer connected, SIGTERM and SIGINT end the process within 2 s |
 | Lighthouse CI | `/`, and `/s/[id]` of a share the run creates first |
 | Load script `scripts/load-shares.mjs` | NFR-05, run by hand against a local production build before the first release, and again when the relay changes |
 | By hand at staging | NFR-02 over Cloudflare, and one stream left silent for longer than 125 seconds |
