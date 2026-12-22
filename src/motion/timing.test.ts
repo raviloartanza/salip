@@ -5,7 +5,7 @@ import { bezierOf, crossingStarts, secondsOf, settleSchedule } from './timing'
 /** The durations as the stylesheet defines them, the one place they are written. */
 const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
 const duration = (name: string) =>
-  secondsOf(styles.match(new RegExp(`--transition-duration-${name}: ([^;]+);`))![1])
+  secondsOf(styles.split(`--transition-duration-${name}: `)[1]!.split(';')[0]!)
 const tokens = { surge: duration('surge'), cut: duration('cut') }
 
 describe('the settle sequence', () => {
