@@ -51,3 +51,45 @@ export function errorsOf(page: Page) {
   })
   return errors
 }
+
+export const laneList = (page: Page) => page.locator('.lanes-list > [data-lane]')
+
+/** The lanes as they stand: rank, name, total. */
+export const lanes = (page: Page) =>
+  laneList(page).evaluateAll((all) =>
+    all.map((lane) => {
+      const text = (part: string) => lane.querySelector(`[data-${part}]`)!.textContent!
+      return `${text('rank').match(/\d+/)?.[0] ?? '-'} ${text('name')} ${text('total')}`
+    }),
+  )
+
+/** No motion is running: none of a settle or of Grid start, and no slab of the Shutter. */
+export const still = (page: Page) => expect(page.locator('[data-motion], [data-slab]')).toHaveCount(0)
+
+/** Keep what kinds of motion the page has played, and every lane that was moved. */
+export const record = (page: Page) =>
+  page.addInitScript(() => {
+    const seen = { played: new Set<string>(), moved: 0 }
+    Object.assign(window, { seen })
+    new MutationObserver((changes) => {
+      for (const { target, attributeName } of changes) {
+        const element = target as HTMLElement
+        if (attributeName === 'data-motion' && element.dataset.motion) {
+          seen.played.add(element.dataset.motion)
+        }
+        if (attributeName === 'style' && element.classList.contains('lane')) {
+          if (element.style.transform) seen.moved++
+        }
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-motion', 'style'],
+    })
+  })
+
+export const played = (page: Page) =>
+  page.evaluate(() => [...(window as unknown as { seen: { played: Set<string> } }).seen.played])
+
+export const moved = (page: Page) =>
+  page.evaluate(() => (window as unknown as { seen: { moved: number } }).seen.moved)

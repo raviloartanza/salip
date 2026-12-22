@@ -1,5 +1,18 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { act, enter, errorsOf, leaveScores, ready, visit } from './support'
+import {
+  act,
+  enter,
+  errorsOf,
+  laneList,
+  lanes,
+  leaveScores,
+  moved,
+  played,
+  ready,
+  record,
+  still,
+  visit,
+} from './support'
 
 /** A stored match of players named after their scores, round by round. */
 const stored = (rows: Record<string, number[]>) =>
@@ -20,48 +33,6 @@ const seed = (page: Page, rows: Record<string, number[]>) =>
   page.addInitScript((match) => {
     if (!localStorage.getItem('salip.match')) localStorage.setItem('salip.match', match)
   }, stored(rows))
-
-const laneList = (page: Page) => page.locator('.lanes-list > [data-lane]')
-
-/** The lanes as they stand: rank, name, total. */
-const lanes = (page: Page) =>
-  laneList(page).evaluateAll((all) =>
-    all.map((lane) => {
-      const text = (part: string) => lane.querySelector(`[data-${part}]`)!.textContent!
-      return `${text('rank').match(/\d+/)?.[0] ?? '-'} ${text('name')} ${text('total')}`
-    }),
-  )
-
-/** No motion is running: none of a settle or of Grid start, and no slab of the Shutter. */
-const still = (page: Page) => expect(page.locator('[data-motion], [data-slab]')).toHaveCount(0)
-
-/** Keep what kinds of motion the page has played, and every lane that was moved. */
-const record = (page: Page) =>
-  page.addInitScript(() => {
-    const seen = { played: new Set<string>(), moved: 0 }
-    Object.assign(window, { seen })
-    new MutationObserver((changes) => {
-      for (const { target, attributeName } of changes) {
-        const element = target as HTMLElement
-        if (attributeName === 'data-motion' && element.dataset.motion) {
-          seen.played.add(element.dataset.motion)
-        }
-        if (attributeName === 'style' && element.classList.contains('lane')) {
-          if (element.style.transform) seen.moved++
-        }
-      }
-    }).observe(document, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-motion', 'style'],
-    })
-  })
-
-const played = (page: Page) =>
-  page.evaluate(() => [...(window as unknown as { seen: { played: Set<string> } }).seen.played])
-
-const moved = (page: Page) =>
-  page.evaluate(() => (window as unknown as { seen: { moved: number } }).seen.moved)
 
 /** What the motion may have left on a lane. Nothing, once it has ended. */
 const leftovers = (page: Page) =>
