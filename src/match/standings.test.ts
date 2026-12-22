@@ -9,7 +9,7 @@ import {
   setWinRule,
 } from './match'
 import type { Match } from './model'
-import { describeStandings, sameSnapshot, takeSnapshot } from './standings'
+import { describeFinal, describeStandings, sameSnapshot, takeSnapshot } from './standings'
 
 /** A match of the named players, with the given scores from round 1 on. */
 function match(rows: Record<string, (number | null)[]>): Match {
@@ -139,6 +139,33 @@ describe('the sentence that announces a settle', () => {
   })
 
   it('says nothing before the first score', () => {
+    expect(sentence(createMatch(['a', 'b']))).toBe('')
+  })
+})
+
+describe('the sentence that announces the end', () => {
+  const sentence = (subject: Match) => describeFinal(takeSnapshot(subject, null))
+
+  it('names the champion and everyone after', () => {
+    expect(sentence(match({ Raka: [130], Dina: [145], Bimo: [98] }))).toBe(
+      'Final. Dina wins with 145. Raka 130. Bimo 98.',
+    )
+  })
+
+  it('names joint champions together', () => {
+    expect(sentence(match({ Dina: [145], Raka: [145] }))).toBe('Final. Dina and Raka win with 145.')
+    expect(sentence(match({ Dina: [-2], Raka: [-2], Bimo: [-2], Sari: [-9] }))).toBe(
+      'Final. Dina, Raka, and Bimo win with −2. Sari −9.',
+    )
+  })
+
+  it('names the lowest total under that win rule', () => {
+    const lowest = setWinRule(match({ Raka: [130], Dina: [145] }), 'lowest')
+
+    expect(sentence(lowest)).toBe('Final. Raka wins with 130. Dina 145.')
+  })
+
+  it('says nothing without a score', () => {
     expect(sentence(createMatch(['a', 'b']))).toBe('')
   })
 })

@@ -1,5 +1,5 @@
 // Every change to a match: a function from a match to a new one. A change that is refused, or that
-// changes nothing, gives back the match it was given.
+// changes nothing, gives back the match it was given. An ended match takes only a new name.
 import { LIMITS, type Match, type Player, type WinRule } from './model'
 
 /** Control characters, and the characters that reverse the direction of text (docs/SECURITY.md). */
@@ -49,16 +49,19 @@ export function renameMatch(match: Match, name: string): Match {
   return fitted === match.name ? match : { ...match, name: fitted }
 }
 
+const ended = (match: Match): boolean => match.status === 'ended'
+
 export function setWinRule(match: Match, winRule: WinRule): Match {
-  return winRule === match.winRule ? match : { ...match, winRule }
+  return ended(match) || winRule === match.winRule ? match : { ...match, winRule }
 }
 
 export function addPlayer(match: Match, id: string): Match {
-  if (match.players.length >= LIMITS.players) return match
+  if (ended(match) || match.players.length >= LIMITS.players) return match
   return { ...match, players: [...match.players, newPlayer(id, match.roundCount)] }
 }
 
 function changePlayer(match: Match, id: string, change: (player: Player) => Player): Match {
+  if (ended(match)) return match
   let changed = false
   const players = match.players.map((player) => {
     if (player.id !== id) return player
@@ -77,14 +80,14 @@ export function renamePlayer(match: Match, id: string, name: string): Match {
 }
 
 export function removePlayer(match: Match, id: string): Match {
-  if (match.players.length <= 1) return match
+  if (ended(match) || match.players.length <= 1) return match
   const players = match.players.filter((player) => player.id !== id)
   return players.length === match.players.length ? match : { ...match, players }
 }
 
 /** Rounds are added and removed at the end. */
 export function setRoundCount(match: Match, count: number): Match {
-  if (!Number.isInteger(count)) return match
+  if (ended(match) || !Number.isInteger(count)) return match
   const roundCount = Math.min(LIMITS.rounds, Math.max(1, count))
   if (roundCount === match.roundCount) return match
   const players = match.players.map((player) => ({
@@ -127,6 +130,38 @@ export function parseScore(text: string): ParsedScore {
   // `|| 0` turns -0 into 0.
   const score = Number(typed) || 0
   return isScore(score) ? { ok: true, score } : { ok: false }
+}
+
+/** Whether a match can be ended: a score of 0 counts, an empty one does not. */
+export const hasScore = (match: Match): boolean =>
+  match.players.some((player) => player.scores.some((score) => score !== null))
+
+export function endMatch(match: Match): Match {
+  return ended(match) || !hasScore(match) ? match : { ...match, status: 'ended' }
+}
+
+export function reopenMatch(match: Match): Match {
+  return ended(match) ? { ...match, status: 'live' } : match
+}
+
+/**
+ * The match that follows, with the same win rule: with the players of this one, in the order
+ * `order` names them, or with two new ones. New players get new identifiers, which is how a view
+ * knows that another match has begun.
+ */
+export function newMatch(match: Match, newId: () => string, order: string[] | null): Match {
+  const names = new Map(match.players.map((player) => [player.id, player.name]))
+  const players = (order?.filter((id) => names.has(id)).map((id) => names.get(id)!) ?? ['', '']).map(
+    (name) => ({ ...newPlayer(newId(), LIMITS.startRounds), name }),
+  )
+  return {
+    version: 1,
+    name: '',
+    winRule: match.winRule,
+    status: 'live',
+    roundCount: LIMITS.startRounds,
+    players,
+  }
 }
 
 export const countPlayerScores = (player: Player): number =>

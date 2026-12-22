@@ -3,8 +3,12 @@ import {
   addPlayer,
   countScoresAfter,
   createMatch,
+  endMatch,
+  hasScore,
   matchTitle,
+  newMatch,
   parseScore,
+  reopenMatch,
   removePlayer,
   renameMatch,
   renamePlayer,
@@ -13,6 +17,7 @@ import {
   setWinRule,
   shownName,
 } from './match'
+import type { Match } from './model'
 
 const match = () => createMatch(['a', 'b'])
 
@@ -184,4 +189,83 @@ describe('what was typed for a score', () => {
       expect(parseScore(text)).toEqual({ ok: false })
     },
   )
+})
+
+/** A match with a name, three players, five rounds, a score, and the lowest total winning. */
+const played = () => {
+  let now = addPlayer(match(), 'c')
+  now = renamePlayer(renamePlayer(now, 'a', 'Raka'), 'b', 'Dina')
+  now = setRoundCount(setWinRule(renameMatch(now, 'Friday final'), 'lowest'), 5)
+  return setScore(now, 'b', 1, 0)
+}
+
+describe('ending a match', () => {
+  it('needs a score, and a score of 0 is one', () => {
+    expect(hasScore(match())).toBe(false)
+    expect(endMatch(match())).toEqual(match())
+    expect(hasScore(played())).toBe(true)
+    expect(endMatch(played())).toEqual({ ...played(), status: 'ended' })
+  })
+
+  it.each([
+    ['a score', (m: Match) => setScore(m, 'a', 2, 7)],
+    ['a cleared score', (m: Match) => setScore(m, 'b', 1, null)],
+    ['a new player', (m: Match) => addPlayer(m, 'd')],
+    ['the name of a player', (m: Match) => renamePlayer(m, 'a', 'Bimo')],
+    ['the removal of a player', (m: Match) => removePlayer(m, 'a')],
+    ['the number of rounds', (m: Match) => setRoundCount(m, 9)],
+    ['the win rule', (m: Match) => setWinRule(m, 'highest')],
+  ])('locks %s', (_, change) => {
+    const ended = endMatch(played())
+
+    expect(change(ended)).toBe(ended)
+  })
+
+  it('leaves the name of the match editable', () => {
+    expect(renameMatch(endMatch(played()), 'Saturday').name).toBe('Saturday')
+  })
+
+  it('is taken back by reopening, which unlocks', () => {
+    const reopened = reopenMatch(endMatch(played()))
+
+    expect(reopened).toEqual(played())
+    expect(setScore(reopened, 'a', 1, 3).players[0].scores[0]).toBe(3)
+  })
+
+  it('leaves a live match as it is when it is reopened', () => {
+    const live = played()
+
+    expect(reopenMatch(live)).toBe(live)
+  })
+})
+
+describe('the match that follows', () => {
+  const ids = () => {
+    let next = 0
+    return () => `n${++next}`
+  }
+
+  it('can be empty: two new players, 20 rounds, no name, the same win rule', () => {
+    expect(newMatch(endMatch(played()), ids(), null)).toEqual({
+      ...createMatch(['n1', 'n2']),
+      winRule: 'lowest',
+    })
+  })
+
+  it('can keep the players, in the order in which they stand, without their scores', () => {
+    const next = newMatch(endMatch(played()), ids(), ['c', 'a', 'b'])
+
+    expect(next).toEqual({
+      version: 1,
+      name: '',
+      winRule: 'lowest',
+      status: 'live',
+      roundCount: 20,
+      players: [
+        { id: 'n1', name: '', scores: Array(20).fill(null) },
+        { id: 'n2', name: 'Raka', scores: Array(20).fill(null) },
+        { id: 'n3', name: 'Dina', scores: Array(20).fill(null) },
+      ],
+    })
+  })
 })

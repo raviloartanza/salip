@@ -57,14 +57,26 @@ function listNames(names: string[]): string {
   return `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`
 }
 
-/** The one sentence that announces a settle (DESIGN.md, Accessibility). */
-export function describeStandings({ round, standings }: Snapshot): string {
-  const leaders = standings.filter((row) => row.rank === 1)
-  if (leaders.length === 0) return ''
-  const names = listNames(leaders.map((row) => row.name))
-  const lead = `${names} ${leaders.length > 1 ? 'lead' : 'leads'} with ${formatScore(leaders[0].total)}`
+/** Whoever stands at rank 1 and what they do, and then everyone after. */
+function describe(standings: Standing[], one: string, several: string): string {
+  const first = standings.filter((row) => row.rank === 1)
+  if (first.length === 0) return ''
+  const names = listNames(first.map((row) => row.name))
+  const lead = `${names} ${first.length > 1 ? several : one} with ${formatScore(first[0].total)}`
   const others = standings
     .filter((row) => row.rank !== 1)
     .map((row) => ` ${row.name} ${formatScore(row.total)}.`)
-  return `Round ${round.last}. ${lead}.${others.join('')}`
+  return `${lead}.${others.join('')}`
+}
+
+/** The one sentence that announces a settle (DESIGN.md, Accessibility). */
+export function describeStandings({ round, standings }: Snapshot): string {
+  const said = describe(standings, 'leads', 'lead')
+  return said && `Round ${round.last}. ${said}`
+}
+
+/** The one that announces the end of the match. */
+export function describeFinal({ standings }: Snapshot): string {
+  const said = describe(standings, 'wins', 'win')
+  return said && `Final. ${said}`
 }
