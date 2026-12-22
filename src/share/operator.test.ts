@@ -335,15 +335,45 @@ describe('stopping a share', () => {
     server.goDown()
 
     share.stop()
+    expect(share.getState()).toEqual({ status: 'stopping' })
     await flush()
     share.update(snap('two'))
     await wait(1000)
-    expect(share.getState().status).toBe('reconnecting')
+    expect(share.getState()).toEqual({ status: 'stopping' })
     expect(storage.getItem(SHARE_KEY)).not.toBeNull()
     server.answer(204)
     await wait(2000)
 
     expect(server.log()).toEqual(['PUT one', 'DELETE', 'DELETE', 'DELETE'])
+    expect(share.getState()).toEqual({ status: 'off' })
+  })
+
+  it('says at once that it is stopping, also while an update is on its way', async () => {
+    const { share, server } = await live()
+    server.hold()
+    share.update(snap('two'))
+
+    share.stop()
+
+    expect(share.getState()).toEqual({ status: 'stopping' })
+    server.release()
+    await flush()
+    expect(share.getState()).toEqual({ status: 'off' })
+  })
+
+  it('can be given up while it starts with no server to reach', async () => {
+    const server = fakeServer()
+    server.goDown()
+    const { share } = setup({ server })
+    await share.start(snap('one'))
+    await flush()
+
+    share.stop()
+    await flush()
+
+    expect(share.getState()).toEqual({ status: 'stopping' })
+    server.answer(204)
+    await wait(10_000)
     expect(share.getState()).toEqual({ status: 'off' })
   })
 
@@ -356,6 +386,7 @@ describe('stopping a share', () => {
 
     const next = fakeServer()
     const again = setup({ storage, server: next })
+    expect(again.share.getState()).toEqual({ status: 'stopping' })
     again.share.update(snap('two'))
     await flush()
 

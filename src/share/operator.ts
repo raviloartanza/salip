@@ -16,6 +16,8 @@ export type ShareState =
   | { status: 'off' }
   | { status: 'starting' }
   | { status: 'live' | 'reconnecting'; id: string }
+  /** Stopped here, and the server has not heard of it: the link still opens there. */
+  | { status: 'stopping' }
   | { status: 'refused'; reason: 'rate' | 'full' }
 
 export type Share = {
@@ -164,7 +166,11 @@ export function createShare({
     share = remembered
     due = true
     stopWaiting()
-    publish({ status: 'reconnecting', id: remembered.id })
+    publish(
+      remembered.stopping
+        ? { status: 'stopping' }
+        : { status: 'reconnecting', id: remembered.id },
+    )
     beat()
     pump()
   }
@@ -227,9 +233,8 @@ export function createShare({
     if (reason && state.status === 'starting') return drop({ status: 'refused', reason })
 
     due = true
-    if (state.status !== 'starting' || method === 'DELETE') {
-      publish({ status: 'reconnecting', id })
-    }
+    if (method === 'DELETE') publish({ status: 'stopping' })
+    else if (state.status !== 'starting') publish({ status: 'reconnecting', id })
     retry = setTimeout(
       () => {
         retry = undefined
@@ -319,6 +324,7 @@ export function createShare({
       share.stopping = true
       save()
       stopWaiting()
+      publish({ status: 'stopping' })
       pump()
     },
     close() {
