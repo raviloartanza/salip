@@ -17,11 +17,15 @@ const nextConfig: NextConfig = {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },
     },
   },
+  // A link typed in capitals, as a television's keyboard may write it, opens the same page.
+  rewrites: async () => [{ source: '/S/:id', destination: '/s/:id' }],
   headers: async () => [
     {
       source: '/(.*)',
       headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }],
     },
+    // A scoreboard link leaks into no other site's logs (docs/SECURITY.md, Data Protection).
+    { source: '/s/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
   ],
 }
 

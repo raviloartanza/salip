@@ -21,11 +21,14 @@ export function Scoreboard({
   snapshot,
   memory: kept,
   hold = false,
+  reconnecting = false,
 }: {
   snapshot: Snapshot
   memory?: Memory
   /** Something lies over the panel, so what it has to play waits. */
   hold?: boolean
+  /** The connection is lost, and these are the last standings that came. */
+  reconnecting?: boolean
 }) {
   const [own] = useState(createMemory)
   const memory = kept ?? own
@@ -107,7 +110,7 @@ export function Scoreboard({
       data-few={standings.length <= 8 || undefined}
       data-waiting={(hold && firstView) || undefined}
     >
-      <BoardHead snapshot={drawn} />
+      <BoardHead snapshot={drawn} reconnecting={reconnecting} />
       <div className="lanes">
         <ol aria-label="Standings" className="lanes-list">
           {standings.map((row, index) => (
@@ -126,14 +129,22 @@ export function Scoreboard({
 }
 
 /** The match name, the round, the win rule, and the status. */
-export function BoardHead({ snapshot: { name, round, winRule, status } }: { snapshot: Snapshot }) {
+export function BoardHead({
+  snapshot: { name, round, winRule, status },
+  reconnecting = false,
+}: {
+  snapshot: Snapshot
+  reconnecting?: boolean
+}) {
   return (
     <header className="board-head">
       <h2 className="board-name">{name}</h2>
       <p className="board-facts label">
         <span>{roundLabel(round)}</span>
         <span>{WIN_RULE_NAMES[winRule]}</span>
-        <span className="board-status">{status === 'live' ? 'Live' : 'Final'}</span>
+        <span className="board-status" data-reconnecting={reconnecting || undefined}>
+          {reconnecting ? 'Reconnecting' : status === 'live' ? 'Live' : 'Final'}
+        </span>
       </p>
     </header>
   )

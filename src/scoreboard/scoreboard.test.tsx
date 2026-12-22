@@ -51,6 +51,13 @@ describe('the Scoreboard', () => {
     expect(drawn()[0]).toBe('1Champion Dina 3')
   })
 
+  it('says in its header that it is reconnecting, instead of that it is live', () => {
+    render(<Scoreboard snapshot={snapshotOf({ Raka: [1], Dina: [3] })} reconnecting />)
+
+    expect(screen.getByText('Reconnecting')).toBeTruthy()
+    expect(screen.queryByText('Live')).toBeNull()
+  })
+
   it('offers nothing to edit or press', () => {
     show(snapshotOf({ Raka: [1], Dina: [3] }))
 
