@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
-import { act, errorsOf, laneList, still, visit } from './support'
+import { act, cell, errorsOf, laneList, still, visit } from './support'
 
 /** The limits count by address, and every test of every size runs against the one server. */
 const address = () => ({
@@ -111,7 +111,7 @@ test('opens the clean view where the browser has no fullscreen for a page', asyn
     await pad.getByRole('button', { name: '7', exact: true }).tap()
     await pad.getByRole('button', { name: 'Done' }).tap()
   }
-  await expect(page.getByRole('textbox', { name: 'Player 1, round 1' })).toHaveValue('7')
+  await expect(cell(page, 'Player 1', 1)).toHaveValue('7')
 
   await button(page, 'Exit fullscreen').dispatchEvent('click')
 
