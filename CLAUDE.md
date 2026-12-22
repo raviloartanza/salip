@@ -19,13 +19,14 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 | Typecheck | `npm run typecheck` |
 | Build | `npm run build` |
 | Renew the icons, after replacing a logo file in `public/logo/` | `npm run icons` |
+| Load test of the relay (NFR-05), after `npm run build` | `node scripts/load-shares.mjs` |
 
 `test:e2e` and `test:perf` serve the standalone build on port 3210 (`scripts/serve-build.mjs`), so run `npm run build` first.
 
 ## Code conventions
 
 - **Vocabulary.** Names in code are the terms of `GLOSSARY.md`: `settle`, `standings`, `winRule`, `operator`, `viewer`. Rounds are numbered from 1 in names, labels, and messages, and indexed from 0 only inside an array.
-- **Boundaries.** The folders and what each must not do are in `docs/ARCHITECTURE.md` (Components). `src/match` and `src/csv` import nothing from React, Next.js, or another folder. `src/relay` is the only server code besides the route handlers, which stay thin: check the limits, call the relay, map the result to a status.
+- **Boundaries.** The folders and what each must not do are in `docs/ARCHITECTURE.md` (Components). `src/match` imports nothing from React, Next.js, or another folder; `src/csv` imports `src/match` only. `src/relay` is the only server code besides the route handlers, which stay thin: check the limits, call the relay, map the result to a status.
 - **One place to compute.** Totals, ranks, and standings come from `src/match` only. A component that needs one takes it from a snapshot.
 - **Changes to a match** are functions from a match to a new match, never mutations.
 - **Expected failures are values.** Validation, CSV import, and the relay return a result the caller must handle; an exception means a bug.

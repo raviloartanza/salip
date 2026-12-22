@@ -52,19 +52,23 @@ The application has no secret of its own: no variable, no vendor key. The operat
 
 **Output:** every name is rendered by React as text. `dangerouslySetInnerHTML` is used for one constant only, the script that runs before the first paint: it sets the theme mode and marks a browser that holds a match.
 
-**Limits** (all in `src/relay/limits.ts`). A visitor is the address in `CF-Connecting-IP`, an IPv6 address by its first 64 bits; the application listens on this machine only, so nobody but the tunnel sets that header. The figures are the first ones and are checked by the load script before the first release.
+**Limits** (all in `src/relay/limits.ts`). A visitor is the address in `CF-Connecting-IP`, an IPv6 address by its first 64 bits; the application listens on this machine only, so nobody but the tunnel sets that header. The figures held in the load script: 500 shares with 2,000 streams used 370 MB.
 
 | Limit | Value | When it is reached |
 | --- | --- | --- |
 | New shares per visitor | 10 per hour | `429` |
 | Updates per share | 60 per minute | `429`; the browser sends the latest snapshot later |
 | Size of a snapshot | 8 KB, read no further | `413` |
-| Streams opened per visitor | 60 per minute, and 60 open at once | `429` |
+| Streams opened per visitor | 60 per minute | `429`; the viewer's browser tries again |
+| Streams open at once per visitor | 60 | Event `full` |
 | Viewers per share | 30 | Event `full` |
 | Active shares | 500 | `503` |
-| Open streams in total | 2,000 | `503` |
+| Open streams in total | 2,000 | Event `full` |
 | Life of a share | 6 hours without a change to the snapshot | Event `ended` |
+| Visitors or shares a rate limit remembers | 10,000 | The one unused longest is forgotten |
 | A viewer that does not read | Dropped when 64 KB wait for it | It reconnects |
+
+A stop counts as an update of its share. A new share counts against its visitor when it is admitted, also if its body is then refused. A limit on streams answers with an event and not with a status, because the browser hides the status of a stream from the page (PRD, FR-14).
 
 The host adds its own protection around these (`STACK.md`, Hosting): Cloudflare in front, no open port, a sandbox, and a memory ceiling that restarts this application alone. What stays open: the processor time of one application is not capped on the host, and an attack larger than Cloudflare's free plan absorbs stops sharing. Scoring on open pages goes on in both cases.
 

@@ -93,7 +93,7 @@ Spacing in steps of 4 px. Corners are square everywhere. No shadows: layers are 
 ### The Scoreboard
 
 - **Header:** the match name at the left; at the right `ROUND 07/20`, the win rule, and `LIVE` or `FINAL`.
-- **Lanes** fill the rest of the height. The leader's lane is 1.6 times as tall as the others. Up to 16 lanes fit without scrolling on every device; no lane is taller than 140 px, the leader's 220 px.
+- **Lanes** fill the rest of the height. The leader's lane is 1.6 times as tall as the others. Up to 16 lanes fit without scrolling on every device; no lane is taller than 140 px, the leader's 220 px, and on a phone 84 px and 136 px. When the lanes do not fill the height they sit in its middle. On a screen lower than 512 px, such as a zoomed window or a phone on its side, no lane is lower than 32 px and the lanes scroll.
 - **A lane** holds, from the left, the rank on a slab of its own, the name, and at its front edge, clear of the cut, the total. Its length runs from 58% of the width for the last player to 100% for the leader, in proportion to the gap between their totals. When everyone is equal, all lanes are full length.
 - **The leader's lane** goes past the margins to both edges of the screen.
 

@@ -11,7 +11,7 @@ The operator's browser holds the match and does all the scoring. The server serv
 | Live updates to viewers | Server-Sent Events from a Next.js route handler | FR-11 needs one direction only, server to viewer; the browser reconnects by itself; route handlers stream natively, while a WebSocket would need a server of its own beside Next.js. Facts and sources: [research/live-updates.md](research/live-updates.md) |
 | Share state | A map in the memory of the one Node process | A share is worth keeping only while its match is on, and the operator's browser can restore it (Data Flow). An outside store would add a vendor and keep people's names. It holds because the host runs one process per address |
 | QR code | `uqr` | FR-11. MIT, no dependencies, returns the matrix that the interface draws as SVG. Runs in the browser, so no link is sent to a QR service |
-| Animation engine | GSAP with its Flip plugin, and `@gsap/react` | Every effect of `DESIGN.md`. A settle and the finale are each one sequence across many elements, which is GSAP's work; Flip moves rows between two layouts and returns a timeline that fits into that sequence. Motion animates each component on its own state, which makes one sequence across all lanes harder to hold together. About 38 KB compressed for the core and Flip |
+| Animation engine | GSAP with its Flip plugin, and `@gsap/react` | The settle on both panels, lanes and rows coming and going, the shutter, and the finale, with CustomEase for the curves of `DESIGN.md`. Grid start and the speed stripes use the Web Animations API, and the target brackets and the slab fill are CSS transitions, so the first view waits for no library. GSAP loads after the first paint, when the browser is idle or the Scoreboard is asked for. A settle and the finale are each one sequence across many elements, which is GSAP's work; Flip moves rows between two layouts and returns a timeline that fits into that sequence. Motion animates each component on its own state, which makes one sequence across all lanes harder to hold together. About 43 KB compressed with CustomEase, Flip, and the motion code |
 | Component tests | Testing Library on jsdom, for development only | Vitest brings no DOM, and the settle moment, the score pad, and the empty state are tested as components |
 | Icons | Lucide | Interface icons of `DESIGN.md` |
 | Icon generator | `sharp`, for development only | Draws the icon set from the logo files; Next.js already ships it |
@@ -73,7 +73,7 @@ type Snapshot = {               // what the Scoreboard draws, and all that a sha
 - The names in a snapshot are the ones shown: an unnamed match reads "Untitled match" and an unnamed player "Player N".
 - `rank` is null for everyone until the match holds a score.
 - Scores typed since the last settle are already saved in the match, but not in the snapshot, so a page closed in the middle of a round loses nothing and settles when it opens again.
-- `localStorage` keys: `salip.match`, `salip.theme`, and `salip.share` (the operator key of the running share). A stored match that fails validation is set aside under `salip.match.broken` and a new one starts, so a bad value never blocks the page.
+- `localStorage` keys: `salip.match`, `salip.theme`, and `salip.share`, which holds the running share: the operator key, its identifier, the last snapshot given to the share, when that last changed, and whether a stop is still on its way to the server. A stored match that fails validation is set aside under `salip.match.broken` and a new one starts, so a bad value never blocks the page.
 
 On the server a share is `{ id, keyHash, snapshot, changedAt, viewers }`.
 
@@ -83,11 +83,11 @@ On the server a share is `{ id, keyHash, snapshot, changedAt, viewers }`.
 
 **Start a share.** The browser makes an operator key of 32 random bytes and derives the share's identifier from it: the first 10 characters of the SHA-256 hash of the key, written with 32 lower-case letters and digits that cannot be mistaken for one another, shown in the link as two groups of five. It sends the first snapshot with `PUT`. The server derives the identifier from the key again, and creates the share only when both match.
 
-**Update.** Each new snapshot is a `PUT`. One request runs at a time; when several snapshots wait, only the latest is sent. While the page is visible the operator's browser also repeats the current snapshot every 60 seconds and whenever the page becomes visible again. An unknown identifier with the right key creates the share anew, so a restart of the server is repaired by the next `PUT` and the link stays the same. Only the holder of the key can do that.
+**Update.** Each new snapshot is a `PUT`. One request runs at a time; when several snapshots wait, only the latest is sent. While the page is visible the operator's browser also repeats the current snapshot every 60 seconds and whenever the page becomes visible again. An unknown identifier with the right key creates the share anew, so a restart of the server is repaired by the next `PUT` and the link stays the same. Only the holder of the key can do that. The operator's browser ends the share itself after 6 hours without a change, because this repetition would otherwise create an expired share anew.
 
-**Watch.** The viewer's page opens the event stream, gets the current snapshot at once, then every new one. `EventSource` hides status codes from the page, so the stream itself says when a link is not live or a share is full. After a drop the browser reconnects; a link that was live and is now unknown is retried for 2 minutes, because the operator's next `PUT` may bring it back, and then shown as not live.
+**Watch.** The viewer's page opens the event stream, gets the current snapshot at once, then every new one. `EventSource` hides status codes from the page, so the stream itself says when a link is not live or a share is full. After a drop the browser reconnects; a link that was live and is now unknown is retried for 2 minutes, because the operator's next `PUT` may bring it back, and then shown as not live. A viewer who had the standings and is told `full` retries for the same 2 minutes, because its own dropped connection may still hold a place.
 
-**Stop.** `DELETE` removes the share and sends `ended` to every viewer. The browser forgets the operator key, so the link cannot come back.
+**Stop.** `DELETE` removes the share and sends `ended` to every viewer. The browser forgets the operator key, so the link cannot come back. A stop that does not reach the server is kept and sent again, also after a reload.
 
 **CSV.** The file is UTF-8 with a byte order mark, so spreadsheets read names correctly:
 
@@ -108,6 +108,8 @@ The separator on export is a comma, or a semicolon when the browser's locale wri
 
 One resource, `/api/shares/[id]`. The operator key travels as `Authorization: Bearer <key>`. Errors are JSON, `{ "error": "<code>" }`. Limits and their values are in [SECURITY.md](SECURITY.md).
 
+The operator key is written as 64 lower-case hex digits. The identifier is the first 50 bits of the SHA-256 hash of the 32 key bytes, in the alphabet `0123456789abcdefghjkmnpqrstvwxyz`. The API path takes it without the hyphen.
+
 | Method | Input | Output | Errors |
 | --- | --- | --- | --- |
 | `PUT` | Operator key, a snapshot as JSON | `201` when the share was created, `204` when updated | `400 invalid`, `401 key`, `413 size`, `429 rate`, `503 full` |
@@ -121,7 +123,7 @@ Events of the stream:
 | `snapshot` | The current snapshot, whole | The stream stays open |
 | `ended` | None: the operator stopped the share, or it expired | The server closes it |
 | `unknown` | None: no such share | The server closes it |
-| `full` | None: the share has its most viewers | The server closes it |
+| `full` | None: the share has its most viewers, or the visitor or the server its most open streams | The server closes it |
 
 A comment line every 25 seconds keeps the stream alive: Cloudflare ends a response that is silent for 125 seconds. `no-transform` keeps Caddy from compressing the stream.
 
