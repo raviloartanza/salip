@@ -1,4 +1,4 @@
-# App Three
+# Salip
 
 This repository is one project of the Piloo workspace. The workflow, commits and branches, checks, and file ownership are defined in the workspace `CLAUDE.md` two folders up and apply here unchanged. This file holds only what is specific to this codebase.
 
@@ -21,7 +21,15 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 
 ## Code conventions
 
-Conventions a reader cannot infer from the code or the tooling: naming, module boundaries, error handling, patterns to prefer. Anything a linter enforces stays out. The Tech Lead seeds this before the build starts; it grows from the Engineer's `DOCS:` lines.
+- **Vocabulary.** Names in code are the terms of `GLOSSARY.md`: `settle`, `standings`, `winRule`, `operator`, `viewer`. Rounds are numbered from 1 in names, labels, and messages, and indexed from 0 only inside an array.
+- **Boundaries.** The folders and what each must not do are in `docs/ARCHITECTURE.md` (Components). `src/match` and `src/csv` import nothing from React, Next.js, or another folder. `src/relay` is the only server code besides the route handlers, which stay thin: check the limits, call the relay, map the result to a status.
+- **One place to compute.** Totals, ranks, and standings come from `src/match` only. A component that needs one takes it from a snapshot.
+- **Changes to a match** are functions from a match to a new match, never mutations.
+- **Expected failures are values.** Validation, CSV import, and the relay return a result the caller must handle; an exception means a bug.
+- **Time and randomness** are passed in where a test needs to control them.
+- **Motion** is started only in `src/motion`, from a snapshot before and after, inside `useGSAP`. A component never animates by itself beyond a CSS transition with a token of `DESIGN.md` (Motion).
+- **Styling** uses the tokens of `DESIGN.md`, defined once in `src/app/globals.css`. No colour, duration, or easing is written in a component.
+- **Comments** say why, not what.
 
 ## Agent skills
 

@@ -1,39 +1,153 @@
-# Architecture — App Three
+# Architecture — Salip
 
-<!-- ARCHITECTURE owns the "how". Every decision is written with its reason; when a decision changes, its section is overwritten. Security controls live in SECURITY.md. -->
+The operator's browser holds the match and does all the scoring. The server serves the pages and, while a match is shared, relays its standings from memory to the viewers. Nothing is stored on it.
 
 ## Technology Stack
 
-<!-- Start from the workspace's STACK.md. One row per choice this application uses. For a standard choice the reason is "workspace standard". For a choice beyond the standard: the PRD requirement that needs it, why it won over the alternatives, and the free-tier limits that could stop the application. For a tool that builds an effect: the effects in DESIGN.md that bring it, as the workspace's TOOLKIT.md names them. For a deviation: why the standard could not meet the requirement. -->
-
 | Layer | Technology | Reason |
 | --- | --- | --- |
-|  |  |  |
+| Language, framework, styling, tests, checks, CI, hosting | As in the workspace's `STACK.md` | Workspace standard |
+| Match storage | `localStorage` in the operator's browser | FR-20 without an account or a database. A match of 16 players and 100 rounds is a few kilobytes, so the simplest browser store is enough. The PO chose it over a database with permanent links (would hold people's data and depend on a vendor's quota) and over accounts (a sign-up before the first score) |
+| Live updates to viewers | Server-Sent Events from a Next.js route handler | FR-11 needs one direction only, server to viewer; the browser reconnects by itself; route handlers stream natively, while a WebSocket would need a server of its own beside Next.js. Facts and sources: [research/live-updates.md](research/live-updates.md) |
+| Share state | A map in the memory of the one Node process | A share is worth keeping only while its match is on, and the operator's browser can restore it (Data Flow). An outside store would add a vendor and keep people's names. It holds because the host runs one process per address |
+| QR code | `uqr` | FR-11. MIT, no dependencies, returns the matrix that the interface draws as SVG. Runs in the browser, so no link is sent to a QR service |
+| Animation engine | GSAP with its Flip plugin, and `@gsap/react` | Every effect of `DESIGN.md`. A settle and the finale are each one sequence across many elements, which is GSAP's work; Flip moves rows between two layouts and returns a timeline that fits into that sequence. Motion animates each component on its own state, which makes one sequence across all lanes harder to hold together. About 38 KB compressed for the core and Flip |
+| Icons | Lucide | Interface icons of `DESIGN.md` |
+| Typefaces | Saira (variable, with its width axis), Martian Mono, and Antonio for the name, through `next/font/google` | `DESIGN.md`, Typography. Self-hosted at build time, so no visitor's address reaches Google |
+
+No service worker: the application needs a connection to open (PRD, Non-Goals). No environment variables: the scoreboard link is built from the address the page was opened at.
 
 ## Components
 
-<!-- The parts of the system, what each is responsible for, and the boundaries between them. Add a diagram where it helps. -->
+```
+ Operator's browser                      Server (one Node process)             Viewer's browser
+┌──────────────────────────────┐        ┌───────────────────────────┐        ┌────────────────────┐
+│ match   pure scoring rules   │        │ routes  /api/shares/[id]  │  SSE   │ page /s/[id]       │
+│ store   match in localStorage│  PUT   │ relay   shares in memory, │ ─────► │ share   listens    │
+│ table   editing panel        │ ─────► │         limits, expiry    │        │ scoreboard  draws  │
+│ scoreboard  viewing panel    │ DELETE │                           │        └────────────────────┘
+│ share   sends snapshots      │        └───────────────────────────┘
+│ csv     export and import    │
+└──────────────────────────────┘
+```
+
+| Part | Responsible for | Must not |
+| --- | --- | --- |
+| `match` | The types of the Data Model, every change to a match, totals, ranks, standings, and the snapshot a share sends. Pure functions | Touch the DOM, storage, time, or the network |
+| `store` | The one current match: applies the changes of `match`, saves each to `localStorage`, tells the interface, and follows a change made in another tab | Hold scoring rules |
+| `csv` | Match to CSV text, CSV text to a match or to a list of errors with row numbers | Touch the store |
+| `table` | The Table panel, the score pad, and the moment a settle happens | Compute a total or a rank |
+| `scoreboard` | The Scoreboard panel. It draws a snapshot and nothing else, so the operator's panel and the shared page are the same component | Read the store or the network |
+| `motion` | The settle sequence, the change of leader, the panel switch, and the finale | Decide what changed: it is given the snapshots before and after |
+| `share` | In the browser: starting, updating, and stopping a share, and listening as a viewer | Know about the interface |
+| `relay` | On the server: the shares in memory, their limits, and their expiry | Import anything from the browser parts except the snapshot's type and its validation |
 
 ## Data Model
 
-<!-- Entities, their important attributes, and how they relate. Terms follow GLOSSARY.md. -->
+```ts
+type Match = {
+  version: 1
+  name: string
+  winRule: 'highest' | 'lowest'
+  status: 'live' | 'ended'
+  roundCount: number            // 1..100
+  players: Player[]             // in the order they were added, 1..16
+}
+type Player = { id: string; name: string; scores: (number | null)[] }  // one entry per round, null = empty
+
+type Snapshot = {               // what the Scoreboard draws, and all that a share sends
+  version: 1
+  name: string
+  winRule: 'highest' | 'lowest'
+  status: 'live' | 'ended'
+  round: { last: number; count: number }                               // last = last round holding a score, 0 = none
+  standings: { id: string; name: string; total: number; rank: number | null; change: number }[]
+}
+```
+
+- A snapshot is taken at a settle, a rename, a change of players, rounds, or win rule, and when the match ends or reopens. `change` is the difference of the total from the snapshot before, for the motion.
+- `rank` is null for everyone until the match holds a score.
+- Scores typed since the last settle are already saved in the match, but not in the snapshot, so a page closed in the middle of a round loses nothing and settles when it opens again.
+- `localStorage` keys: `salip.match`, `salip.theme`, and `salip.share` (the operator key of the running share). A stored match that fails validation is set aside under `salip.match.broken` and a new one starts, so a bad value never blocks the page.
+
+On the server a share is `{ id, keyHash, snapshot, changedAt, viewers }`.
 
 ## Data Flow
 
-<!-- The path data takes through the main flows, from user input to storage and back to the screen. -->
+**Settle.** The cursor leaves a round. `table` tells `store`, which takes a new snapshot from `match`. Both panels receive the snapshots before and after, React draws the new order, and `motion` plays the way from one to the other. When a share is live, `share` sends the new snapshot.
+
+**Start a share.** The browser makes an operator key of 32 random bytes and derives the share's identifier from it: the first 10 characters of the SHA-256 hash of the key, written with 32 lower-case letters and digits that cannot be mistaken for one another, shown in the link as two groups of five. It sends the first snapshot with `PUT`. The server derives the identifier from the key again, and creates the share only when both match.
+
+**Update.** Each new snapshot is a `PUT`. One request runs at a time; when several snapshots wait, only the latest is sent. While the page is visible the operator's browser also repeats the current snapshot every 60 seconds and whenever the page becomes visible again. An unknown identifier with the right key creates the share anew, so a restart of the server is repaired by the next `PUT` and the link stays the same. Only the holder of the key can do that.
+
+**Watch.** The viewer's page opens the event stream, gets the current snapshot at once, then every new one. `EventSource` hides status codes from the page, so the stream itself says when a link is not live or a share is full. After a drop the browser reconnects; a link that was live and is now unknown is retried for 2 minutes, because the operator's next `PUT` may bring it back, and then shown as not live.
+
+**Stop.** `DELETE` removes the share and sends `ended` to every viewer. The browser forgets the operator key, so the link cannot come back.
+
+**CSV.** The file is UTF-8 with a byte order mark, so spreadsheets read names correctly:
+
+```
+Salip match,1
+Match name,Friday final
+Win rule,Highest wins
+Status,Live
+
+Rank,Player,Round 1,Round 2,Total
+1,Dina,25,20,45
+2,Raka,10,20,30
+```
+
+The separator on export is a comma, or a semicolon when the browser's locale writes decimals with a comma, because a spreadsheet in such a locale expects it. Import accepts comma, semicolon, and tab, and also a file whose empty line is filled with separators. Rank and Total are for the reader: import ignores them and computes both again. Rows become the order in which players were added. The safety rules for names are in [SECURITY.md](SECURITY.md) (Input Validation).
 
 ## API Contracts
 
-<!-- Interfaces between components and to the outside: address or function, input, output, and errors. -->
+One resource, `/api/shares/[id]`. The operator key travels as `Authorization: Bearer <key>`. Errors are JSON, `{ "error": "<code>" }`. Limits and their values are in [SECURITY.md](SECURITY.md).
+
+| Method | Input | Output | Errors |
+| --- | --- | --- | --- |
+| `PUT` | Operator key, a snapshot as JSON | `201` when the share was created, `204` when updated | `400 invalid`, `401 key`, `413 size`, `429 rate`, `503 full` |
+| `DELETE` | Operator key | `204`, also when the share is already gone | `401 key`, `429 rate` |
+| `GET` | None | `200`, `text/event-stream`, `Cache-Control: no-cache, no-transform` | `429 rate` |
+
+Events of the stream:
+
+| Event | Data | Then |
+| --- | --- | --- |
+| `snapshot` | The current snapshot, whole | The stream stays open |
+| `ended` | None: the operator stopped the share, or it expired | The server closes it |
+| `unknown` | None: no such share | The server closes it |
+| `full` | None: the share has its most viewers | The server closes it |
+
+A comment line every 25 seconds keeps the stream alive: Cloudflare ends a response that is silent for 125 seconds. `no-transform` keeps Caddy from compressing the stream.
+
+The relay lives on `globalThis`, because Next.js may load a module once per route.
 
 ## Environments and Deployment
 
-<!-- The staging and production addresses, the variable names each environment needs (never values), and anything this application does differently from the Hosting and Deployment sections of STACK.md. -->
+As in `STACK.md`, with nothing different. Production is `https://salip.piloo.site`, staging is `https://staging-salip.piloo.site`. There is no variable to set in either. Staging and production are separate processes, so they share no shares.
+
+A deploy restarts the server and drops every stream; Data Flow (Update) says how shares come back.
 
 ## Testing Strategy
 
-<!-- What each kind of test covers in this application. The tools are in STACK.md. -->
+| Kind | Covers |
+| --- | --- |
+| Vitest, unit | `match` (ranks with ties, both win rules, empty scores, removed rounds), `csv` (round trip, each separator, a file saved again by a spreadsheet, every error), snapshot validation, `relay` (limits, expiry, restoring, wrong key) with a fake clock |
+| Vitest, component | The settle moment in `table`, the score pad, the empty and ended states |
+| Playwright | A whole match at the three sizes: name, players, scores, settle, end, reopen, export, import. A share across two browser contexts: open, update, stop, expiry message, reconnect. Theme modes, and the reduced-motion preference |
+| Lighthouse CI | `/`, and `/s/[id]` of a share the run creates first |
+| Load script `scripts/load-shares.mjs` | NFR-05, run by hand against a local production build before the first release, and again when the relay changes |
+| By hand at staging | NFR-02 over Cloudflare, and one stream left silent for longer than 125 seconds |
 
 ## Directory Structure
 
-<!-- A map of the top-level folders and what lives in each. -->
+| Folder | Holds |
+| --- | --- |
+| `src/app/` | Routes: `/` (the application), `/s/[id]` (the shared Scoreboard, not indexed), `/api/shares/[id]`, the manifest, and the metadata |
+| `src/match/`, `src/csv/` | Pure scoring rules and the CSV format |
+| `src/store/`, `src/share/` | The match on the device, and the browser's side of a share |
+| `src/relay/` | The server's side of a share, with every limit in `limits.ts` |
+| `src/table/`, `src/scoreboard/`, `src/motion/`, `src/ui/` | The two panels, their motion, and the shared controls |
+| `scripts/` | The icon generator and the load script |
+| `e2e/` | Playwright tests |
+| `docs/` | These documents, and the research they rest on |

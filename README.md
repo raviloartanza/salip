@@ -1,18 +1,21 @@
-# App Three
-
-<!-- The README is the front door. It holds only what a newcomer needs; details live in the linked documents and are not repeated here. -->
+# Salip
 
 ## About
 
-<!-- One paragraph: what this application is, who it is for, and which problem it solves. -->
+Salip keeps the score of any match played for points, from a card game among friends to a class quiz, and shows it like a live broadcast. One person enters the scores round by round; totals, ranks, and the leader follow by themselves, on the same device or on a second screen opened from a link. It runs in the browser, without an account, and the match stays on your own device.
 
 ## Install
 
-<!-- Prerequisites only (the Node.js version). The commands are in the Commands table of [CLAUDE.md](CLAUDE.md) and are not repeated here. -->
+Node.js 26. The commands are in the Commands table of [CLAUDE.md](CLAUDE.md).
 
 ## Usage
 
-<!-- The production address, and how to use the main features. -->
+Production: `https://salip.piloo.site` (from the first release on).
+
+1. **Table:** name the match and the players, choose whether the highest or the lowest total wins, and enter each round. The rows reorder when you leave a round.
+2. **Scoreboard:** switch to it on the same device, or press Share and open the link or scan the QR code on another one. Whoever has the link can watch, and only your device can edit. "Stop sharing" ends the link at once.
+3. **End match** plays the finale and locks the scores. A match can be reopened.
+4. **Export CSV** keeps a match for later; **Import CSV** brings it back. The match on your device is replaced by the next one, and clearing the browser's data removes it.
 
 ## Documentation
 
@@ -25,8 +28,6 @@
 | [Glossary](GLOSSARY.md) | Terms used in this project |
 
 ## License
-
-<!-- Kept as written: it is the workspace's license rule for every application. -->
 
 The code, the documents, and the content are under the MIT License: see [LICENSE](LICENSE).
 
