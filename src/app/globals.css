@@ -12,6 +12,10 @@
   --color-action: oklch(0.7 0.2 45);
   --color-action-text: light-dark(oklch(0.5 0.15 42), oklch(0.7 0.2 45));
   --color-leader: oklch(0.88 0.18 98);
+  /* The black that stands on orange and yellow in both theme modes. */
+  --color-ink: oklch(0.17 0.008 50);
+  --color-action-hover: oklch(0.74 0.2 45);
+  --color-action-active: oklch(0.66 0.2 45);
 
   --ease-*: initial;
   --ease-quick: cubic-bezier(0.2, 0, 0, 1);
@@ -81,5 +85,345 @@
     font-stretch: 100%;
     font-weight: 450;
     line-height: 1.4;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-action-text);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-action);
+    color: var(--color-ink);
+  }
+
+  input {
+    caret-color: var(--color-action-text);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Headings and buttons. */
+@utility caps {
+  font-weight: 700;
+  font-stretch: 87%;
+  text-transform: uppercase;
+}
+
+/* Labels and round numbers. */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-stretch: 87%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@layer components {
+  /* The sizes of DESIGN.md, Layout, The Table: phone, tablet, laptop. */
+  .table-sizes {
+    --rank: 2.5rem;
+    --name: 7.25rem;
+    --round: 3.75rem;
+    --total: 4.25rem;
+    --row: 3.25rem;
+    --head: 2.75rem;
+
+    @variant md {
+      --rank: 2.75rem;
+      --name: 11.25rem;
+      --round: 4.25rem;
+      --total: 6rem;
+    }
+
+    @variant lg {
+      --rank: 3rem;
+      --name: 15rem;
+      --round: 4.5rem;
+      --total: 7rem;
+      --row: 3rem;
+    }
+  }
+
+  /* The grid scrolls both ways inside itself; rank, name, total, and the round numbers stay. */
+  .table-scroll {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding: var(--head) var(--total) 0 calc(var(--rank) + var(--name));
+    scrollbar-color: var(--color-line) transparent;
+    scrollbar-width: thin;
+
+    /* A ring drawn outside would be cut at the edge of the scroll area or lie under a fixed column. */
+    & :focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  /* One box of the grid. Each draws its right and lower rule, so a cell is exactly its width. */
+  .grid-box,
+  .grid-head {
+    height: var(--row);
+    border-right: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .grid-head {
+    display: flex;
+    height: var(--head);
+    align-items: center;
+    justify-content: center;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .score {
+    display: block;
+    background-color: transparent;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    font-weight: 500;
+
+    /* An empty score shows a faint dot. */
+    &:placeholder-shown:not(:focus) {
+      background-image: radial-gradient(circle, var(--color-muted) 0 2px, transparent 2.5px);
+    }
+
+    /* The brackets on the cell are its focus ring. */
+    &:focus-visible {
+      outline: none;
+    }
+
+    &[aria-invalid="true"] {
+      outline: 2px solid var(--color-action-text);
+      outline-offset: -2px;
+    }
+  }
+
+  .score-cell {
+    position: relative;
+
+    /* Four corner brackets, in the orange that keeps 3:1 on both theme modes. */
+    &:focus-within::after,
+    &[data-active]::after {
+      --bracket: linear-gradient(var(--color-action-text) 0 0);
+      content: "";
+      position: absolute;
+      inset: 2px 3px 3px 2px;
+      pointer-events: none;
+      background:
+        var(--bracket) top left / 10px 2px,
+        var(--bracket) top left / 2px 10px,
+        var(--bracket) top right / 10px 2px,
+        var(--bracket) top right / 2px 10px,
+        var(--bracket) bottom left / 10px 2px,
+        var(--bracket) bottom left / 2px 10px,
+        var(--bracket) bottom right / 10px 2px,
+        var(--bracket) bottom right / 2px 10px;
+      background-repeat: no-repeat;
+      animation: brackets-snap var(--transition-duration-quick) var(--ease-quick);
+    }
+  }
+
+  .leader-slab {
+    background-color: var(--color-leader);
+    color: var(--color-ink);
+    /* Yellow and white are close, so light mode borders the slab in black. */
+    border: 2px solid light-dark(var(--color-text), var(--color-leader));
+  }
+
+  /* A filled triangle pointing forward, so the lead never rests on colour alone. */
+  .leader-mark {
+    width: 0.5rem;
+    height: 0.625rem;
+    background-color: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  /* A button with no fill of its own: hover raises the lightness of what it lies on by 0.04, and a
+     press lowers it by 0.04. A bar, a dialog, or a menu says that it is what lies under. */
+  :root {
+    --under: var(--color-background);
+  }
+
+  .on-surface,
+  .dialog,
+  .menu {
+    --under: var(--color-surface);
+  }
+
+  .lifts {
+    transition: background-color var(--transition-duration-quick) var(--ease-quick);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: oklch(from var(--under) calc(l + 0.04) c h);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: oklch(from var(--under) calc(l - 0.04) c h);
+    }
+  }
+
+  .plain-button {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--color-line);
+  }
+
+  .icon-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+
+    &:disabled {
+      color: var(--color-muted);
+      opacity: 0.6;
+    }
+  }
+
+  /* The right end is cut at 45 degrees, so the foot runs ahead of the head. The shape is drawn
+     behind the words, so that the focus ring around the button is not cut with it. */
+  .main-button {
+    --cut: 2.75rem;
+    --shape: polygon(0 0, calc(100% - var(--cut)) 0, 100% 100%, 0 100%);
+    position: relative;
+    isolation: isolate;
+    min-height: var(--cut);
+    padding: 0 calc(var(--cut) * 0.75) 0 1rem;
+    color: var(--color-ink);
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+    }
+
+    &::before {
+      background-color: var(--color-action);
+      clip-path: var(--shape);
+    }
+
+    /* The slab fill: the cut end slides across and leaves the hover colour behind. */
+    &::after {
+      background-color: var(--color-action-hover);
+      clip-path: polygon(0 0, calc(0% - var(--cut)) 0, 0 100%, 0 100%);
+      transition: clip-path var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover::after {
+        clip-path: var(--shape);
+      }
+    }
+
+    &:active::before,
+    &:active::after {
+      background-color: var(--color-action-active);
+    }
+
+    &:focus-visible {
+      outline-color: var(--color-text);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        transition: none;
+      }
+    }
+  }
+
+  .pad-key {
+    display: flex;
+    height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-background);
+    font-family: var(--font-mono);
+    font-size: var(--text-lg);
+    font-weight: 500;
+
+    &.caps {
+      font-family: var(--font-sans);
+      font-size: var(--text-base);
+      font-weight: 700;
+    }
+
+    &:active {
+      background-color: oklch(from var(--color-background) calc(l - 0.04) c h);
+    }
+  }
+
+  .pad-next {
+    --cut: 3rem;
+  }
+
+  .dialog {
+    max-width: min(28rem, calc(100% - 2rem));
+    margin: auto;
+    padding: 1.5rem;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+
+    &::backdrop {
+      background-color: color-mix(in oklch, var(--color-ink) 70%, transparent);
+    }
+  }
+
+  /* The menu: under its button, and on a phone a sheet from the bottom. */
+  .menu {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+
+    &::backdrop {
+      background-color: color-mix(in oklch, var(--color-ink) 50%, transparent);
+    }
+
+    @variant md {
+      inset: 4rem 2rem auto auto;
+      width: 16rem;
+      border: 1px solid var(--color-line);
+
+      &::backdrop {
+        background-color: transparent;
+      }
+    }
+
+    @variant lg {
+      inset-inline-end: 3rem;
+    }
+  }
+}
+
+@keyframes brackets-snap {
+  from {
+    transform: scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-cell::after {
+    animation: none !important;
   }
 }

@@ -12,7 +12,7 @@ export const CHANNEL_NAME = 'salip.match'
 /** The part of `BroadcastChannel` that the store uses. */
 export type Channel = {
   postMessage(message: unknown): void
-  onmessage: ((event: { data: unknown }) => void) | null
+  onmessage: ((event: MessageEvent) => void) | null
 }
 
 export type StoreState = {
@@ -156,3 +156,9 @@ export function createStore({
     },
   }
 }
+
+/** An identifier for a new player. It has only to differ from the others of its match. */
+export const newId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')

@@ -23,7 +23,7 @@ export function fakeChannels(): () => Channel {
       onmessage: null,
       postMessage(message) {
         for (const other of tabs) {
-          if (other !== tab) other.onmessage?.({ data: structuredClone(message) })
+          if (other !== tab) other.onmessage?.(new MessageEvent('message', { data: structuredClone(message) }))
         }
       },
     }

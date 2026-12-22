@@ -15,6 +15,9 @@ function errorsOf(page: Page) {
   return errors
 }
 
+/** DESIGN.md: the phone's top bar holds the match name and the menu, not the logo. */
+const logos = () => (test.info().project.name === 'phone' ? 0 : 1)
+
 /** The page's background in sRGB, whatever colour space the browser reports it in. */
 const backgroundOf = (page: Page) =>
   page.evaluate(() => {
@@ -31,12 +34,14 @@ test('answers and paints the logo and the name in its own typeface', async ({ pa
 
   expect(response?.status()).toBe(200)
   await expect(page).toHaveTitle('Salip | Live Scoreboard')
-  await expect(page.getByRole('heading', { name: 'Salip' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Salip' })).toBeAttached()
   const logo = page.locator('img:visible')
-  await expect(logo).toHaveCount(1)
-  await expect
-    .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
-    .toBeGreaterThan(0)
+  await expect(logo).toHaveCount(logos())
+  if (logos()) {
+    await expect
+      .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0)
+  }
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -78,7 +83,7 @@ for (const { stored, system, shows } of CASES) {
     background.forEach((channel, i) =>
       expect(Math.abs(channel - expected.background[i])).toBeLessThanOrEqual(2),
     )
-    await expect(page.locator('img:visible')).toHaveAttribute('src', expected.logo)
+    if (logos()) await expect(page.locator('img:visible')).toHaveAttribute('src', expected.logo)
     // The browser takes the first theme-color tag whose media query matches.
     const bars = await page.evaluate(
       () =>
