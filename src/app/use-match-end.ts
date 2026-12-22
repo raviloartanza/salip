@@ -1,10 +1,15 @@
-// How a match ends and the next one begins, from the application's controls (PRD, FR-15 to FR-17).
+// How a match ends and the next one takes its place, from the application's controls (PRD, FR-15
+// to FR-17 and FR-19).
 import { useCallback, useEffect, useState } from 'react'
-import { endMatch, hasScore, newMatch } from '@/match/match'
+import { endMatch, hasScore, matchTitle, newMatch } from '@/match/match'
+import type { Match } from '@/match/model'
 import type { Memory } from '@/scoreboard/memory'
 import { type MatchStore, newId } from '@/store/store'
 import type { Question } from '@/ui/confirm-dialog'
 import { afterPaint } from './after-paint'
+
+/** `exportFirst` offers to save the match that the answer throws away. */
+export type MatchQuestion = Question & { exportFirst?: boolean }
 
 /** A browser that gives a button no focus on a click leaves it where the typing is. */
 function leaveField() {
@@ -12,8 +17,16 @@ function leaveField() {
   if (focused instanceof HTMLInputElement) focused.blur()
 }
 
-export function useMatchEnd(store: MatchStore, memory: Memory, showScoreboard: () => void) {
-  const [question, setQuestion] = useState<Question | null>(null)
+/** What a match that is replaced takes with it. */
+const lost = (match: Match) => (hasScore(match) ? 'The scores' : 'The name and players')
+
+export function useMatchEnd(
+  store: MatchStore,
+  memory: Memory,
+  showScoreboard: () => void,
+  focusName: () => void,
+) {
+  const [question, setQuestion] = useState<MatchQuestion | null>(null)
 
   // A Scoreboard that comes into view after the end plays the finale, as one that saw it would: it
   // is told what was there just before.
@@ -45,19 +58,40 @@ export function useMatchEnd(store: MatchStore, memory: Memory, showScoreboard: (
   const askForNew = useCallback(() => {
     leaveField()
     store.settle()
-    const lost = hasScore(store.getState().match) ? 'The scores' : 'The name and players'
-    const start = (order: string[] | null) =>
-      afterPaint(() => store.change((now) => newMatch(now, newId, order)))
+    const start = (order: string[] | null, byKeyboard: boolean) =>
+      afterPaint(() => {
+        store.change((now) => newMatch(now, newId, order))
+        // What was pressed may have gone with the old match. A finger gets no keyboard opened.
+        if (byKeyboard) focusName()
+      })
     setQuestion({
-      sentence: `Start a new match? ${lost} of this one are lost.`,
+      sentence: `Start a new match? ${lost(store.getState().match)} of this one are lost.`,
       action: 'Same players',
       // In the order in which they stand on the Table.
-      act: () => start(store.getState().snapshot.standings.map((row) => row.id)),
-      other: { action: 'Empty match', act: () => start(null) },
+      act: (byKeyboard) =>
+        start(store.getState().snapshot.standings.map((row) => row.id), byKeyboard),
+      other: { action: 'Empty match', act: (byKeyboard) => start(null, byKeyboard) },
+      exportFirst: true,
     })
-  }, [store])
+  }, [store, focusName])
+
+  /** `imported` has been read and checked whole. */
+  const askToImport = useCallback(
+    (imported: Match) => {
+      leaveField()
+      store.settle()
+      const name = matchTitle(imported.name)
+      setQuestion({
+        sentence: `Replace this match with "${name}"? ${lost(store.getState().match)} of this one are lost.`,
+        action: 'Replace match',
+        act: () => afterPaint(() => store.change(() => imported)),
+        exportFirst: true,
+      })
+    },
+    [store],
+  )
 
   const close = useCallback(() => setQuestion(null), [])
 
-  return { question, close, askToEnd, askForNew }
+  return { question, close, askToEnd, askForNew, askToImport }
 }

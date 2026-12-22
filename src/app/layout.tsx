@@ -23,6 +23,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  // The page draws into the areas of a notch and a home bar, and keeps its content clear of them.
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: BACKGROUND.light },
     { media: '(prefers-color-scheme: dark)', color: BACKGROUND.dark },

@@ -1,23 +1,51 @@
 'use client'
 
+import { Maximize } from 'lucide-react'
 import Image from 'next/image'
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useMotion } from '@/motion/use-motion'
 import { createMemory, type Memory } from '@/scoreboard/memory'
 import { BoardHead, Scoreboard } from '@/scoreboard/scoreboard'
 import type { MatchStore } from '@/store/store'
 import { useStore, useStoreState } from '@/store/use-store'
 import { TablePanel } from '@/table/table-panel'
-import { MainButton } from '@/ui/button'
+import { Button, IconButton, MainButton } from '@/ui/button'
 import { ConfirmDialog } from '@/ui/confirm-dialog'
+import { Message, type Said } from '@/ui/message'
 import { PanelSwitch } from '@/ui/panel-switch'
+import { describeErrors } from '@/csv/csv'
 import { EndControl } from './end-control'
+import { ExitControl } from './exit-control'
+import { readMatchFile, saveMatchFile } from './match-file'
 import { MatchMenu } from './match-menu'
 import { MatchName } from './match-name'
 import type { Panel } from './panel'
 import { ShareControl } from './share-control'
+import { useFullscreen } from './use-fullscreen'
 import { useMatchEnd } from './use-match-end'
 import { usePanel } from './use-panel'
+
+const SET_ASIDE: Said = {
+  text: 'Your last match could not be read, so a new one was started.',
+  failed: true,
+}
+
+const CSV_FILES =
+  '.csv,.tsv,.txt,text/csv,text/comma-separated-values,text/tab-separated-values,text/plain'
+
+/** What the application has to say at the foot of the page, the oldest news last. */
+function useNews(store: MatchStore) {
+  const setAside = useSyncExternalStore(
+    store.subscribe,
+    () => store.getState().setAside,
+    () => false,
+  )
+  const [dismissed, setDismissed] = useState(false)
+  const [said, say] = useState<Said | null>(null)
+  const message = said ?? (setAside && !dismissed ? SET_ASIDE : null)
+  const dismiss = useCallback(() => (said ? say(null) : setDismissed(true)), [said])
+  return { message, say, dismiss }
+}
 
 /** The operator's Scoreboard: the shared component, given the snapshot of this browser's match. */
 function Board({
@@ -52,7 +80,18 @@ export function Application() {
   const motion = useMotion()
   const [memory] = useState(createMemory)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
-  const { question, close, askToEnd, askForNew } = useMatchEnd(store, memory, showScoreboard)
+  const nameField = useRef<HTMLInputElement>(null)
+  const focusName = useCallback(() => nameField.current?.focus(), [])
+  const { question, close, askToEnd, askForNew, askToImport } = useMatchEnd(
+    store,
+    memory,
+    showScoreboard,
+    focusName,
+  )
+  const { message, say, dismiss } = useNews(store)
+  const full = useFullscreen()
+  const app = useRef<HTMLDivElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [shown, setShown] = useState(panel)
   // The panel that is still in view while the Shutter brings the other one in.
   const [leaving, setLeaving] = useState<Panel | null>(null)
@@ -69,8 +108,24 @@ export function Application() {
     if (panel !== 'table' && table.current!.contains(focused)) (focused as HTMLElement).blur()
   }, [panel])
 
+  const exportMatch = () => saveMatchFile(store.getState().match)
+
+  // A file is read and checked whole before it may replace anything.
+  const importFile = async (input: HTMLInputElement) => {
+    const file = input.files?.[0]
+    // So that the same file can be chosen again.
+    input.value = ''
+    if (!file) return
+    const result = await readMatchFile(file)
+    if (!result.ok) return say({ text: describeErrors(result.errors), failed: true })
+    say(null)
+    askToImport(result.match)
+  }
+
+  // The panel that has just filled the screen comes in by the Shutter, as one switched to does.
+  const entering = full.entering && !!motion && !leaving
   const stateOf = (name: Panel) => {
-    if (name === panel) return leaving ? 'incoming' : 'shown'
+    if (name === panel) return leaving || entering ? 'incoming' : 'shown'
     return name === leaving ? 'leaving' : 'away'
   }
   const panelProps = (name: Panel) => ({
@@ -79,9 +134,13 @@ export function Application() {
     className: 'panel',
   })
 
+  const barClass = full.on ? 'hidden' : 'flex'
+
   return (
-    <div className="app table-sizes flex h-dvh flex-col">
-      <header className="on-surface flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-4 md:h-16 md:gap-4 md:px-8 lg:px-12">
+    <div ref={app} className="app table-sizes flex h-dvh flex-col" data-full={full.on || undefined}>
+      <header
+        className={`on-surface edge ${barClass} h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-line bg-surface pt-[env(safe-area-inset-top)] md:h-[calc(4rem+env(safe-area-inset-top))] md:gap-4`}
+      >
         {/* The phone's bar has no logo (DESIGN.md), and its name is for screen readers alone. */}
         <h1 className="sr-only md:not-sr-only md:flex md:shrink-0 md:items-center md:gap-3">
           <Image
@@ -106,12 +165,25 @@ export function Application() {
         </h1>
         <div className="min-w-0 flex-1">
           <div className="max-w-2xl" data-preview={preview || undefined} inert={preview}>
-            <MatchName store={store} />
+            <MatchName store={store} ref={nameField} />
           </div>
         </div>
         <PanelSwitch panel={panel} onChoose={choose} className="max-md:hidden" />
         <ShareControl store={store} preview={preview} />
-        <MatchMenu store={preview ? null : store} onNewMatch={askForNew} />
+        <MatchMenu
+          store={preview ? null : store}
+          onNewMatch={askForNew}
+          onExport={exportMatch}
+          onImport={() => fileInput.current!.click()}
+          onFullscreen={full.enter}
+        />
+        <IconButton
+          label="Fullscreen"
+          onClick={(event) => full.enter(event.detail === 0)}
+          className="max-md:hidden"
+        >
+          <Maximize aria-hidden size={20} />
+        </IconButton>
         <EndControl store={store} onEnd={askToEnd} className="shrink-0 max-md:hidden" />
       </header>
       <div className="panels">
@@ -136,19 +208,36 @@ export function Application() {
             <Board store={store} memory={memory} hold={leaving !== null} onNewMatch={askForNew} />
           </div>
         )}
-        {motion && leaving && (
+        {motion && (leaving || entering) && (
           <motion.Shutter
-            key={panel}
+            key={leaving ? panel : 'full'}
             incoming={panel === 'table' ? table : board}
-            onDone={() => setLeaving(null)}
+            onDone={leaving ? () => setLeaving(null) : full.entered}
           />
         )}
       </div>
-      <footer className="on-surface flex shrink-0 items-center gap-2 border-t border-line bg-surface px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+      <footer
+        className={`on-surface edge ${barClass} shrink-0 items-center gap-2 border-t border-line bg-surface pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden`}
+      >
         <PanelSwitch panel={panel} onChoose={choose} className="min-w-0 flex-1" />
         <EndControl store={store} onEnd={askToEnd} className="shrink-0" />
       </footer>
-      {question && <ConfirmDialog question={question} onClose={close} />}
+      {full.on && <ExitControl root={app} onExit={full.exit} takeFocus={full.byKeyboard} />}
+      <input
+        ref={fileInput}
+        type="file"
+        accept={CSV_FILES}
+        data-testid="import-file"
+        aria-label="CSV file"
+        className="hidden"
+        onChange={(event) => void importFile(event.currentTarget)}
+      />
+      <Message message={message} onDismiss={dismiss} />
+      {question && (
+        <ConfirmDialog question={question} onClose={close}>
+          {question.exportFirst && <Button onClick={exportMatch}>Export first</Button>}
+        </ConfirmDialog>
+      )}
     </div>
   )
 }

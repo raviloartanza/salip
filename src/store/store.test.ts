@@ -61,10 +61,28 @@ describe('the stored match', () => {
       const store = open(storage)
 
       expect(store.getState().match.players).toHaveLength(2)
+      expect(store.getState().setAside).toBe(true)
       expect(storage.getItem('salip.match.broken')).toBe(broken)
       expect(storage.getItem('salip.match')).toBeNull()
     },
   )
+
+  it('is said to be set aside even when there is no room to keep it', () => {
+    const storage = memoryStorage({ 'salip.match': 'null' })
+    storage.setItem = () => {
+      throw new Error('QuotaExceededError')
+    }
+
+    expect(open(storage).getState().setAside).toBe(true)
+  })
+
+  it('is not said to be set aside when it reads well, or when there is none', () => {
+    const storage = memoryStorage()
+
+    expect(open(storage).getState().setAside).toBe(false)
+    open(storage).change((match) => renameMatch(match, 'Friday'))
+    expect(open(storage).getState().setAside).toBe(false)
+  })
 
   it('keeps scoring, and says so, when the browser refuses to save', () => {
     const storage = memoryStorage()

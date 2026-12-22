@@ -147,7 +147,7 @@ test('draws every lane at the length of its gap, and the leader to both edges', 
   await visit(page, '/#scoreboard')
   await still(page)
   const width = page.viewportSize()!.width
-  const shortest = { laptop: 0.58, tablet: 0.62, phone: 0.7 }[test.info().project.name]!
+  const shortest = { laptop: 0.58, tablet: 0.62, phone: 0.78 }[test.info().project.name]!
 
   const [leader, middle, last] = await laneList(page).evaluateAll((all) =>
     all.map((lane) => ({

@@ -267,7 +267,7 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 md:px-8 lg:px-12 lg:pt-6">
+      <div className="edge flex min-h-0 flex-1 flex-col pt-4 lg:pt-6">
         <div ref={grid} className="table-scroll">
           <table className="border-separate border-spacing-0">
             <caption className="sr-only">Scores by player and round</caption>
@@ -358,7 +358,7 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
         </div>
 
         <div
-          className={`flex shrink-0 flex-col-reverse gap-3 py-3 md:flex-row-reverse md:items-center md:justify-between md:gap-6 ${padOpen ? 'max-md:py-2' : ''}`}
+          className={`flex shrink-0 flex-col-reverse gap-3 md:flex-row-reverse md:items-center md:justify-between md:gap-6 ${padOpen ? 'pt-3 pb-3 max-md:py-2' : 'table-foot pt-3'}`}
         >
           <div className={padOpen ? 'max-md:hidden' : ''}>
             {locked ? (

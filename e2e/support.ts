@@ -35,6 +35,16 @@ export async function leaveScores(page: Page) {
   else await page.getByRole('caption').evaluate(() => (document.activeElement as HTMLElement).blur())
 }
 
+/** The Table's rows as they stand: rank, name, total. */
+export const rows = (page: Page) =>
+  page.locator('tbody tr[data-player]').evaluateAll((all) =>
+    all.map((row) => {
+      const name = row.querySelector<HTMLInputElement>('[data-name]')!
+      const rank = row.querySelector('[data-rank]')!.textContent!.match(/\d+/)?.[0] ?? '-'
+      return `${rank} ${name.value || name.placeholder} ${row.querySelector('[data-total]')!.textContent}`
+    }),
+  )
+
 /** The prerendered first visit takes no input until the application has taken its place. */
 export const ready = (page: Page) => expect(page.locator('[data-preview]')).toHaveCount(0)
 

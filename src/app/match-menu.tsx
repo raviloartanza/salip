@@ -1,6 +1,6 @@
 'use client'
 
-import { Menu } from 'lucide-react'
+import { Maximize, Menu } from 'lucide-react'
 import { useRef } from 'react'
 import { setWinRule } from '@/match/match'
 import type { WinRule } from '@/match/model'
@@ -8,6 +8,8 @@ import type { MatchStore } from '@/store/store'
 import { useStoreState } from '@/store/use-store'
 import { Button } from '@/ui/button'
 import { WIN_RULE_NAMES } from '@/ui/win-rules'
+import { isStandalone } from './standalone'
+import { ThemeChoice } from './theme-choice'
 
 function WinRuleChoice({ store }: { store: MatchStore }) {
   const { match } = useStoreState(store)
@@ -35,20 +37,40 @@ function WinRuleChoice({ store }: { store: MatchStore }) {
   )
 }
 
+/**
+ * Safari deletes what a page stored after 7 days of use without a visit; an application on the home
+ * screen is exempt (docs/research/browser-limits.md). Apple's browsers are the ones that do it.
+ */
+function SafariNote() {
+  if (!navigator.vendor.startsWith('Apple') || isStandalone()) return null
+  return (
+    <p id="export-note" className="mt-2 text-sm text-muted">
+      Safari may delete the match after 7 days of use without a visit. An export keeps it.
+    </p>
+  )
+}
+
 export function MatchMenu({
   store,
   onNewMatch,
+  onExport,
+  onImport,
+  onFullscreen,
 }: {
   store: MatchStore | null
   /** Asks, and then starts the next match. */
   onNewMatch: () => void
+  onExport: () => void
+  /** Opens the file chooser. */
+  onImport: () => void
+  onFullscreen: (byKeyboard: boolean) => void
 }) {
   const menu = useRef<HTMLDivElement>(null)
 
-  // Closed first, so that the focus is back on the menu's button when the question closes.
-  const startNew = () => {
+  // Closed first, so that the focus is back on the menu's button when what follows is done.
+  const then = (act: () => void) => () => {
     menu.current!.togglePopover?.(false)
-    onNewMatch()
+    act()
   }
 
   return (
@@ -66,13 +88,31 @@ export function MatchMenu({
         {store && (
           <>
             <WinRuleChoice store={store} />
-            <div className="mt-3 border-t border-line pt-3">
-              <Button onClick={startNew} className="w-full">
-                New match
-              </Button>
+            <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
+              <Button onClick={then(onNewMatch)}>New match</Button>
+              <div>
+                <Button onClick={then(onExport)} className="w-full">
+                  Export CSV
+                </Button>
+                <SafariNote />
+              </div>
+              <Button onClick={then(onImport)}>Import CSV</Button>
             </div>
           </>
         )}
+        <div className="mt-3 border-t border-line pt-3">
+          <ThemeChoice />
+        </div>
+        {/* The top bar has no room for it on a phone. */}
+        <div className="mt-3 border-t border-line pt-3 md:hidden">
+          <Button
+            onClick={(event) => then(() => onFullscreen(event.detail === 0))()}
+            className="flex w-full items-center justify-center gap-2"
+          >
+            <Maximize aria-hidden size={20} />
+            Fullscreen
+          </Button>
+        </div>
       </div>
     </>
   )

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import {
   act,
   cell,
@@ -8,19 +8,10 @@ import {
   leaveScores,
   pad,
   ready,
+  rows,
   visit,
   write,
 } from './support'
-
-/** The rows as they stand: rank, name, total. */
-const rows = (page: Page) =>
-  page.locator('tbody tr[data-player]').evaluateAll((all) =>
-    all.map((row) => {
-      const name = row.querySelector<HTMLInputElement>('[data-name]')!
-      const rank = row.querySelector('[data-rank]')!.textContent!.match(/\d+/)?.[0] ?? '-'
-      return `${rank} ${name.value || name.placeholder} ${row.querySelector('[data-total]')!.textContent}`
-    }),
-  )
 
 test('a first visit opens an empty match and points to the next step', async ({ page }) => {
   const errors = errorsOf(page)

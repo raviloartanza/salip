@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { snapshotOf } from '@/scoreboard/testing'
 import { fakeStreams } from '@/share/testing'
@@ -25,6 +25,10 @@ const open = (id = 'abcdefghjk') => render(<SharedBoard id={id} />)
 const tell = (event: string, data = '') => act(() => streams.send(event, data))
 const arrive = (snapshot = standings) => tell('snapshot', JSON.stringify(snapshot))
 
+const buttons = () =>
+  screen
+    .queryAllByRole('button')
+    .map((button) => button.getAttribute('aria-label') ?? button.textContent)
 const lanes = () =>
   within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem')
 const announced = () => screen.getByTestId('connection').textContent
@@ -111,11 +115,74 @@ describe('the shared Scoreboard', () => {
     open()
     arrive()
 
-    for (const role of ['button', 'textbox', 'link']) {
+    expect(buttons()).toEqual(['Fullscreen', 'Theme'])
+    for (const role of ['textbox', 'link']) {
       expect(screen.queryAllByRole(role)).toEqual([])
     }
     tell('ended')
+    expect(buttons()).toEqual([])
     expect(screen.queryAllByRole('link')).toEqual([])
+  })
+
+  it('takes a theme mode that another tab chooses, also with no standings', () => {
+    open()
+
+    act(
+      () => void window.dispatchEvent(new StorageEvent('storage', { key: 'salip.theme', newValue: 'dark' })),
+    )
+
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    delete document.documentElement.dataset.theme
+  })
+
+  it('fills the screen without its controls, and Exit brings them back', () => {
+    open()
+    arrive()
+
+    // jsdom has no Fullscreen API: the clean view.
+    fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
+
+    expect(buttons()).toEqual(['Exit fullscreen'])
+    expect(lanes()).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
+    expect(buttons()).toEqual(['Fullscreen', 'Theme'])
+  })
+
+  it('keeps the way out of the full screen when the sharing ends', () => {
+    open()
+    arrive()
+    fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
+
+    tell('ended')
+
+    expect(buttons()).toEqual(['Exit fullscreen'])
+  })
+
+  describe('opened from the home screen, where the browser has no button back', () => {
+    beforeEach(() => {
+      Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
+    })
+    afterEach(() => {
+      delete (navigator as { standalone?: boolean }).standalone
+    })
+
+    const back = () => screen.getByRole('link', { name: 'Back to Salip' }).getAttribute('href')
+
+    it('offers the way back beside the standings', () => {
+      open()
+      arrive()
+
+      expect(back()).toBe('/')
+    })
+
+    it.each(['ended', 'unknown', 'full'])('offers it when the link says "%s"', (event) => {
+      open()
+      expect(back()).toBe('/')
+
+      tell(event)
+
+      expect(back()).toBe('/')
+    })
   })
 
   it('lets the stream go when the page is left', () => {

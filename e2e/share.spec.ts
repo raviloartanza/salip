@@ -118,7 +118,10 @@ test('a share is watched live on another device, until it is stopped', async ({
   await expect.poll(() => played(viewer.page)).toContain('enter')
   await still(viewer.page)
   expect(await played(viewer.page)).toEqual(['enter'])
-  await expect(viewer.page.getByRole('button')).toHaveCount(0)
+  // Nothing on it changes anything: a viewer chooses only how it is shown.
+  await expect(viewer.page.getByRole('button')).toHaveCount(2)
+  await expect(control(viewer.page, 'Fullscreen')).toBeVisible()
+  await expect(control(viewer.page, 'Theme')).toBeVisible()
   await expect(viewer.page.getByRole('link')).toHaveCount(0)
 
   await enter(page, 'Dina', 2, 30)

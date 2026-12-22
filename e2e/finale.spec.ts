@@ -377,8 +377,8 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
   await expect(watching.page.getByTestId('board-announcement')).toHaveText(
     'Final. Dina wins with 145. Raka 130. Bimo 98.',
   )
-  // Nothing on it does anything.
-  await expect(watching.page.getByRole('button')).toHaveCount(0)
+  // Nothing on it changes anything.
+  await expect(watching.page.getByRole('button')).toHaveCount(2)
 
   // Whoever opens the link after the end gets the last picture at once.
   const late = await viewer(browser)

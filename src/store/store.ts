@@ -27,6 +27,8 @@ export type StoreState = {
   fresh: boolean
   /** False when the browser refuses to save. */
   saved: boolean
+  /** A stored match could not be read, and was set aside under `BROKEN_KEY`. */
+  setAside: boolean
 }
 
 export type MatchStore = {
@@ -55,6 +57,7 @@ export function createStore({
   newId: () => string
 }): MatchStore {
   const listeners = new Set<() => void>()
+  let setAside = false
   let state = load()
 
   function load(): StoreState {
@@ -67,6 +70,7 @@ export function createStore({
       settles: 0,
       fresh: !stored,
       saved: true,
+      setAside,
     }
   }
 
@@ -76,6 +80,8 @@ export function createStore({
       if (raw === null) return null
       const match = parse(raw)
       if (!match) {
+        // Before the writes, which a full storage refuses.
+        setAside = true
         storage.setItem(BROKEN_KEY, raw)
         storage.removeItem(MATCH_KEY)
       }
