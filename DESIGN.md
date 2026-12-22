@@ -63,8 +63,8 @@ Black and white are the workspace's two. Contrast against the background each to
 | `lane` | Petrol `oklch(0.38 0.07 215)` | Ice `oklch(0.86 0.05 215)` | Lanes of everyone but the leader, the active round's column |
 | `surface` | Deep petrol `oklch(0.27 0.045 215)` | Soft ice `oklch(0.90 0.03 215)` | Bars, dialogs, the score pad |
 | `line` | `oklch(0.60 0.03 215)` | `oklch(0.58 0.03 215)` | Grid rules and borders of controls |
-| `action` | Signal orange `oklch(0.70 0.20 45)` | The same | The main action, the brackets on the active cell, the leading edge of every wipe. Text on it is black |
-| `action-text` | Signal orange `oklch(0.70 0.20 45)` | Burnt orange `oklch(0.50 0.15 42)` | Links, focus rings, error text |
+| `action` | Signal orange `oklch(0.70 0.20 45)` | The same | The main action, the leading edge of every wipe. Text on it is black |
+| `action-text` | Signal orange `oklch(0.70 0.20 45)` | Burnt orange `oklch(0.50 0.15 42)` | Links, focus rings, the brackets on the active cell, error text |
 | `leader` | Champion yellow `oklch(0.88 0.18 98)` | The same | The leader and the champion, nothing else. Text on it is black |
 
 - Hover raises the lightness of a token by 0.04, active lowers it by 0.04, disabled halves its chroma and uses `muted` for text.
@@ -138,6 +138,7 @@ In fullscreen and in the clean view the bars leave. Moving the pointer or tappin
 | Score cell | Empty (a faint dot), filled, active (corner brackets), locked (match ended), invalid (keeps the old value and says why) |
 | Rank slab | A number, or a dash before the first score. The leader's holds a filled triangle pointing forward beside the number, so the highlight never rests on colour alone |
 | Score pad | Digits, `±`, delete, Next (orange), and Done. `±` works before or after the digits. Next goes to the next player, and after the last player to the next round. Done leaves the scores |
+| Remove player | An icon button at the end of the name cell, shown while the name has the focus and, with a mouse, while the pointer is on the row. The only player of a match has none |
 | Stepper for rounds | Minus, the number, plus; the number can be typed |
 | Dialog | Says what will happen and what is lost, in one sentence. Its buttons name the action ("Remove Raka", "Keep"), never "OK". Destructive dialogs start with the focus on the safe button |
 | Share panel | Before: one sentence and "Start sharing". Live: the QR code, black on white in both theme modes, the link, Copy, the state (Live or Reconnecting), and "Stop sharing" |
@@ -168,7 +169,7 @@ In fullscreen and in the clean view the bars leave. Moving the pointer or tappin
 | Overtake (count-up + surge + lane crossing) | A round settles. Each change flashes at the front edge of its lane (`+25`), the totals run to their new value, the lanes surge or fall back to their new length, and whoever gained rank cuts over the lanes being passed, with an orange leading edge | Scoreboard, at every settle | Changes 200 ms, totals 500 ms, lanes `surge`, starting 40 ms apart from the last rank up. Climbers lie above the ones they pass | The same |
 | Leader takeover | A new leader's lane is cut open by a yellow wipe, breaks out to both edges of the screen, and its letters widen; the old leader's lane drains back to petrol and its letters narrow | Scoreboard, after the crossing | Wipe `cut`, opening and letters 400 ms, overlapping by half | The same; on the phone the letters switch width in one step under the wipe |
 | Row settle | Rows slide to their new order, and the leader's rank slab turns yellow | Table, at every settle | `cut`, no numbers running, no crossing edge | The same |
-| Target brackets | Four corner brackets snap on to the active cell and travel to the next one | Table | `quick`, orange, 2 px | The same, following the score pad |
+| Target brackets | Four corner brackets snap on to the active cell and travel to the next one | Table | `quick`, `action-text`, 2 px | The same, following the score pad |
 | Shutter | Three cut slabs, orange, petrol, then the new panel, cross the screen from left to right | Switching panels, and entering fullscreen | `cut`, 60 ms apart | The same, two slabs on the phone |
 | Grid start | The lanes shoot in from the left edge, one after another, and stop in place | First view of the Scoreboard, and a viewer opening a link | `surge`, 50 ms apart. The header and the text are painted before it, so it delays nothing | The same |
 | Lane in, lane out | A new player's lane drives in from the left; a removed one leaves to the right and the others close up | Both panels | `cut` | The same |

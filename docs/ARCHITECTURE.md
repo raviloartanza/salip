@@ -12,6 +12,7 @@ The operator's browser holds the match and does all the scoring. The server serv
 | Share state | A map in the memory of the one Node process | A share is worth keeping only while its match is on, and the operator's browser can restore it (Data Flow). An outside store would add a vendor and keep people's names. It holds because the host runs one process per address |
 | QR code | `uqr` | FR-11. MIT, no dependencies, returns the matrix that the interface draws as SVG. Runs in the browser, so no link is sent to a QR service |
 | Animation engine | GSAP with its Flip plugin, and `@gsap/react` | Every effect of `DESIGN.md`. A settle and the finale are each one sequence across many elements, which is GSAP's work; Flip moves rows between two layouts and returns a timeline that fits into that sequence. Motion animates each component on its own state, which makes one sequence across all lanes harder to hold together. About 38 KB compressed for the core and Flip |
+| Component tests | Testing Library on jsdom, for development only | Vitest brings no DOM, and the settle moment, the score pad, and the empty state are tested as components |
 | Icons | Lucide | Interface icons of `DESIGN.md` |
 | Icon generator | `sharp`, for development only | Draws the icon set from the logo files; Next.js already ships it |
 | Typefaces | Saira (variable, with its width axis), Martian Mono, and Antonio for the name, through `next/font/google` | `DESIGN.md`, Typography. Self-hosted at build time, so no visitor's address reaches Google |
@@ -35,13 +36,15 @@ No service worker: the application needs a connection to open (PRD, Non-Goals). 
 | Part | Responsible for | Must not |
 | --- | --- | --- |
 | `match` | The types of the Data Model, every change to a match, totals, ranks, standings, and the snapshot a share sends. Pure functions | Touch the DOM, storage, time, or the network |
-| `store` | The one current match: applies the changes of `match`, saves each to `localStorage`, tells the interface, and follows a change made in another tab | Hold scoring rules |
+| `store` | The one current match: applies the changes of `match`, saves each to `localStorage`, tells the interface, and follows a change made in another tab over a `BroadcastChannel` named `salip.match` (a settle stores nothing, so the `storage` event could not say that one happened) | Hold scoring rules |
 | `csv` | Match to CSV text, CSV text to a match or to a list of errors with row numbers | Touch the store |
 | `table` | The Table panel, the score pad, and the moment a settle happens | Compute a total or a rank |
 | `scoreboard` | The Scoreboard panel. It draws a snapshot and nothing else, so the operator's panel and the shared page are the same component | Read the store or the network |
 | `motion` | The settle sequence, the change of leader, the panel switch, and the finale | Decide what changed: it is given the snapshots before and after |
 | `share` | In the browser: starting, updating, and stopping a share, and listening as a viewer | Know about the interface |
 | `relay` | On the server: the shares in memory, their limits, and their expiry | Import anything from the browser parts except the snapshot's type and its validation |
+
+The page is prerendered as a first visit, drawn from a store that keeps nothing. It takes no input until the match of this browser has taken its place, and a script in the head hides it when a match is already stored, so that it never flashes before that match. The largest paint of a first visit therefore does not wait for JavaScript.
 
 ## Data Model
 
@@ -67,6 +70,7 @@ type Snapshot = {               // what the Scoreboard draws, and all that a sha
 ```
 
 - A snapshot is taken at a settle, a rename, a change of players, rounds, or win rule, and when the match ends or reopens. `change` is the difference of the total from the snapshot before, for the motion.
+- The names in a snapshot are the ones shown: an unnamed match reads "Untitled match" and an unnamed player "Player N".
 - `rank` is null for everyone until the match holds a score.
 - Scores typed since the last settle are already saved in the match, but not in the snapshot, so a page closed in the middle of a round loses nothing and settles when it opens again.
 - `localStorage` keys: `salip.match`, `salip.theme`, and `salip.share` (the operator key of the running share). A stored match that fails validation is set aside under `salip.match.broken` and a new one starts, so a bad value never blocks the page.

@@ -50,7 +50,7 @@ The application has no secret of its own: no variable, no vendor key. The operat
 
 **CSV export:** a name that begins with `=`, `+`, `-`, `@`, a tab, or a line break, or with the full-width form of one of those signs, gets a leading `'`, so a spreadsheet does not run it as a formula; import takes it off again. Every field with a separator, a quote, or a line break is quoted, with quotes doubled. Scores are written as plain numbers.
 
-**Output:** every name is rendered by React as text. `dangerouslySetInnerHTML` is used for one constant only, the script that sets the theme mode before the first paint.
+**Output:** every name is rendered by React as text. `dangerouslySetInnerHTML` is used for one constant only, the script that runs before the first paint: it sets the theme mode and marks a browser that holds a match.
 
 **Limits** (all in `src/relay/limits.ts`). A visitor is the address in `CF-Connecting-IP`, an IPv6 address by its first 64 bits; the application listens on this machine only, so nobody but the tunnel sets that header. The figures are the first ones and are checked by the load script before the first release.
 
