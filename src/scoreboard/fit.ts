@@ -1,4 +1,6 @@
 const NARROWEST = 50
+/** The smallest that a name's letters get, against the size its lane gives them. */
+const SMALLEST = 0.6
 
 /** How much of a name there is room for: 1 or more when all of it shows. */
 function room(name: HTMLElement): number {
@@ -11,11 +13,12 @@ function room(name: HTMLElement): number {
 }
 
 /**
- * A name too long for its lane first narrows its letters, down to width 50, and only then ends in an
- * ellipsis. No stylesheet can do that alone.
+ * A name too long for its lane first narrows its letters, down to width 50, then makes them smaller,
+ * to no less than 60% of their size, and only then ends in an ellipsis (DESIGN.md, Typography). No
+ * stylesheet can do that alone.
  */
 export function fitNames(names: HTMLElement[]) {
-  for (const name of names) name.style.fontStretch = ''
+  for (const name of names) name.style.fontStretch = name.style.fontSize = ''
   let tight = names.filter((name) => room(name) < 1)
   // A name is not quite as narrow as its letters' width says, so it may take a second look. The
   // last one goes all the way.
@@ -26,6 +29,16 @@ export function fitNames(names: HTMLElement[]) {
     })
     tight.forEach((name, index) => (name.style.fontStretch = `${wanted[index]}%`))
     tight = tight.filter((name, index) => wanted[index] > NARROWEST && room(name) < 1)
+  }
+  // What is as narrow as it gets and still does not fit.
+  for (const name of names.filter((name) => room(name) < 1)) {
+    const full = parseFloat(getComputedStyle(name).fontSize)
+    let size = full
+    // Letters do not scale to the pixel, so this too may take a second look.
+    for (let look = 1; look <= 3 && size > full * SMALLEST && room(name) < 1; look++) {
+      size = look === 3 ? full * SMALLEST : Math.max(full * SMALLEST, Math.floor(size * room(name)))
+      name.style.fontSize = `${size}px`
+    }
   }
 }
 

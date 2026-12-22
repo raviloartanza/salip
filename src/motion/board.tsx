@@ -74,8 +74,9 @@ type Lane = {
   slides: boolean
   /** Absent for a lane that was not on the screen. */
   before?: Box
-  /** The stretch the fitting gave the name, to be given back. */
+  /** The stretch and the size that the fitting gave the name, to be given back. */
   fitted: string
+  size: string
   /** The layout box the styles count from, and where the lane stands in it now. */
   box: Box
   at: Shape
@@ -251,6 +252,7 @@ function settle(board: HTMLElement, { from, to, before }: BoardPlay, done: () =>
       slides: false,
       before: before.get(row.id),
       fitted: name.style.fontStretch,
+      size: name.style.fontSize,
       box,
       at: shapeOf(box),
     }
@@ -262,6 +264,7 @@ function settle(board: HTMLElement, { from, to, before }: BoardPlay, done: () =>
   for (const lane of turning) {
     wear(lane.element, lane.wasLeader)
     lane.name.style.fontStretch = `${lane.before!.stretch}%`
+    lane.name.style.fontSize = `${lane.before!.nameSize}px`
   }
   lanes.forEach((lane, place) => {
     lane.box = measure(lane.element)
@@ -395,6 +398,7 @@ function settle(board: HTMLElement, { from, to, before }: BoardPlay, done: () =>
       element.style.transform = element.style.zIndex = element.style.translate = ''
       score.style.transform = name.style.transform = name.style.clipPath = ''
       name.style.fontStretch = lane.fitted
+      name.style.fontSize = lane.size
       total.firstChild!.nodeValue = formatScore(lane.row.total)
       if (lane.row.rank) part(element, '[data-rank]').firstChild!.nodeValue = String(lane.row.rank)
       tag.textContent = ''
@@ -478,6 +482,7 @@ function takeOver(
         element.dataset.ink = leader ? 'leader' : 'plain'
         // The phone switches the width of the letters in one step, under the wipe.
         name.style.fontStretch = phone ? lane.fitted : `${crossing.stretch}%`
+        name.style.fontSize = lane.size
         lane.box = box
         draw(lane)
         place()
