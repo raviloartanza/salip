@@ -28,9 +28,11 @@ export type Relay = {
     visitor: string,
     connection: AbortSignal,
   ): { ok: true; stream: ReadableStream<Uint8Array> } | Refused<'rate'>
+  /** The server stops: every stream is cut, and so is each one asked for from now on. */
+  shutDown(): void
 }
 
-type Viewer = { send(chunk: Uint8Array): void; end(): void }
+type Viewer = { send(chunk: Uint8Array): void; end(): void; cut(): void }
 
 type Share = {
   keyHash: Buffer
@@ -58,6 +60,14 @@ const only = (name: 'unknown' | 'full') =>
     },
   })
 
+/**
+ * Cuts a stream for a server that stops: nothing says that the share is over, so the browser comes
+ * back. The socket closes with it, where a stream that merely ends leaves it open for a next request,
+ * and the process waits for that. An `AbortError` ends the response without an entry in the log.
+ */
+const cutStream = (controller: ReadableStreamDefaultController) =>
+  controller.error(new DOMException('The server stops', 'AbortError'))
+
 /** `change` is left out: it says how a total got where it is, not what is shown. */
 const contentOf = ({ standings, ...snapshot }: Snapshot) =>
   JSON.stringify([snapshot, standings.map(({ id, name, total, rank }) => [id, name, total, rank])])
@@ -76,6 +86,7 @@ export function createRelay(): Relay {
   /** The open connections of each visitor who has one, and of all of them. */
   const openBy = new Map<string, number>()
   let open = 0
+  let stopping = false
 
   const refusals = new Map<keyof typeof LIMITS, number>()
   let report: ReturnType<typeof setTimeout> | undefined
@@ -161,6 +172,10 @@ export function createRelay(): Relay {
               controller.close()
               release()
             },
+            cut() {
+              leave()
+              cutStream(controller)
+            },
           }
           share.viewers.add(viewer)
           keepAlive = setInterval(() => viewer.send(COMMENT), KEEP_ALIVE_MS)
@@ -222,6 +237,7 @@ export function createRelay(): Relay {
     },
 
     watch(id, visitor, connection) {
+      if (stopping) return { ok: true, stream: new ReadableStream({ start: cutStream }) }
       if (!streamsOpened(visitor)) return refuse('streamsOpened', 'rate')
       // A page cannot read the status of a stream, so this is said in one (PRD, FR-14).
       const full = (limit: keyof typeof LIMITS) => {
@@ -236,6 +252,11 @@ export function createRelay(): Relay {
       if (share.viewers.size >= LIMITS.viewersPerShare) return full('viewersPerShare')
       return { ok: true, stream: join(share, visitor, connection) }
     },
+
+    shutDown() {
+      stopping = true
+      shares.forEach((share) => share.viewers.forEach((viewer) => viewer.cut()))
+    },
   }
 }
 
@@ -244,5 +265,10 @@ const RELAY = Symbol.for('salip.relay')
 /** The one relay of the server. On `globalThis`, because Next.js may load a module once per route. */
 export function theRelay(): Relay {
   const held = globalThis as { [RELAY]?: Relay }
-  return (held[RELAY] ??= createRelay())
+  if (!held[RELAY]) {
+    const relay = (held[RELAY] = createRelay())
+    // Next.js exits once no response is under way, and by itself a stream is under way for good.
+    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => relay.shutDown())
+  }
+  return held[RELAY]
 }

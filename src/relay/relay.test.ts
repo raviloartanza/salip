@@ -456,6 +456,23 @@ describe('a viewer that does not read', () => {
   })
 })
 
+describe('a server that is stopping', () => {
+  it('cuts every stream, open or asked for later, and calls no share ended', async () => {
+    const relay = createRelay()
+    await put(relay, 1)
+    const viewer = watch(relay, 1)
+    await viewer.next()
+
+    relay.shutDown()
+
+    const cut = { name: 'AbortError' }
+    await expect(viewer.reader.read()).rejects.toMatchObject(cut)
+    await expect(watch(relay, 1).reader.read()).rejects.toMatchObject(cut)
+    // Not `unknown`: a new viewer would take that for a link that is not live.
+    await expect(watch(relay, 2).reader.read()).rejects.toMatchObject(cut)
+  })
+})
+
 describe('the log', () => {
   it('counts a viewer who is told that it is full', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
