@@ -1,10 +1,24 @@
 'use client'
 
 import Image from 'next/image'
-import { useStore } from '@/store/use-store'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useMotion } from '@/motion/use-motion'
+import { createMemory, type Memory } from '@/scoreboard/memory'
+import { BoardHead, Scoreboard } from '@/scoreboard/scoreboard'
+import type { MatchStore } from '@/store/store'
+import { useStore, useStoreState } from '@/store/use-store'
 import { TablePanel } from '@/table/table-panel'
+import { PanelSwitch } from '@/ui/panel-switch'
 import { MatchMenu } from './match-menu'
 import { MatchName } from './match-name'
+import type { Panel } from './panel'
+import { usePanel } from './use-panel'
+
+/** The operator's Scoreboard: the shared component, given the snapshot of this browser's match. */
+function Board({ store, memory, hold }: { store: MatchStore; memory: Memory; hold: boolean }) {
+  const { snapshot } = useStoreState(store)
+  return <Scoreboard snapshot={snapshot} memory={memory} hold={hold} />
+}
 
 /**
  * The bars and the panel. The match lives in this browser, so the server draws a first visit, which
@@ -12,6 +26,35 @@ import { MatchName } from './match-name'
  */
 export function Application() {
   const { store, preview } = useStore()
+  const [panel, choose] = usePanel()
+  const motion = useMotion()
+  const [memory] = useState(createMemory)
+  const [shown, setShown] = useState(panel)
+  // The panel that is still in view while the Shutter brings the other one in.
+  const [leaving, setLeaving] = useState<Panel | null>(null)
+  if (shown !== panel) {
+    setShown(panel)
+    setLeaving(motion && !preview ? shown : null)
+  }
+  const table = useRef<HTMLDivElement>(null)
+  const board = useRef<HTMLDivElement>(null)
+
+  // Leaving the Table is leaving the scores, however it was left: they settle.
+  useLayoutEffect(() => {
+    const focused = document.activeElement
+    if (panel !== 'table' && table.current!.contains(focused)) (focused as HTMLElement).blur()
+  }, [panel])
+
+  const stateOf = (name: Panel) => {
+    if (name === panel) return leaving ? 'incoming' : 'shown'
+    return name === leaving ? 'leaving' : 'away'
+  }
+  const panelProps = (name: Panel) => ({
+    'data-state': stateOf(name),
+    inert: name !== panel,
+    className: 'panel',
+  })
+
   return (
     <div className="table-sizes flex h-dvh flex-col">
       <header className="on-surface flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-4 md:h-16 md:gap-4 md:px-8 lg:px-12">
@@ -42,15 +85,42 @@ export function Application() {
             <MatchName store={store} />
           </div>
         </div>
+        <PanelSwitch panel={panel} onChoose={choose} className="max-md:hidden" />
         <MatchMenu store={preview ? null : store} />
       </header>
-      <div
-        className="flex min-h-0 flex-1 flex-col"
-        data-preview={preview || undefined}
-        inert={preview}
-      >
-        <TablePanel store={store} />
+      <div className="panels">
+        <div ref={table} {...panelProps('table')}>
+          <div
+            className="flex min-h-0 flex-1 flex-col"
+            data-preview={preview || undefined}
+            inert={preview}
+          >
+            <TablePanel store={store} />
+          </div>
+        </div>
+        {preview && (
+          <div aria-hidden className="panel board-preview">
+            <div className="board">
+              <BoardHead snapshot={store.getState().snapshot} />
+            </div>
+          </div>
+        )}
+        {!preview && (panel === 'scoreboard' || leaving === 'scoreboard') && (
+          <div ref={board} {...panelProps('scoreboard')}>
+            <Board store={store} memory={memory} hold={leaving !== null} />
+          </div>
+        )}
+        {motion && leaving && (
+          <motion.Shutter
+            key={panel}
+            incoming={panel === 'table' ? table : board}
+            onDone={() => setLeaving(null)}
+          />
+        )}
       </div>
+      <footer className="on-surface shrink-0 border-t border-line bg-surface px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+        <PanelSwitch panel={panel} onChoose={choose} />
+      </footer>
     </div>
   )
 }

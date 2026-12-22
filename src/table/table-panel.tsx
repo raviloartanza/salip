@@ -22,6 +22,8 @@ import {
 } from '@/match/match'
 import { LIMITS, type Player } from '@/match/model'
 import { describeStandings } from '@/match/standings'
+import { Brackets } from '@/motion/brackets'
+import { useMotion } from '@/motion/use-motion'
 import { type MatchStore, newId } from '@/store/store'
 import { IconButton } from '@/ui/button'
 import { ConfirmDialog, type Question } from '@/ui/confirm-dialog'
@@ -76,6 +78,7 @@ export function TablePanel({ store }: { store: MatchStore }) {
   const [said, setSaid] = useState({ settles, sentence: '' })
   const grid = useRef<HTMLDivElement>(null)
   const addPlayerButton = useRef<HTMLButtonElement>(null)
+  const motion = useMotion()
 
   // Set while rendering, so that it says what settled, and a later rename does not say it again.
   if (said.settles !== settles) setSaid({ settles, sentence: describeStandings(snapshot) })
@@ -345,6 +348,7 @@ export function TablePanel({ store }: { store: MatchStore }) {
               )}
             </tbody>
           </table>
+          <Brackets />
         </div>
 
         <div
@@ -381,6 +385,7 @@ export function TablePanel({ store }: { store: MatchStore }) {
         {said.sentence}
       </p>
       {question && <ConfirmDialog question={question} onClose={() => setQuestion(null)} />}
+      {motion && <motion.TableMotion store={store} root={grid} snapshot={snapshot} />}
     </main>
   )
 }

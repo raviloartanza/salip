@@ -125,8 +125,9 @@
   text-transform: uppercase;
 }
 
-/* A browser that holds a match shows the frame alone until the match is there (stored-script.ts). */
-:root[data-stored] [data-preview] {
+/* A browser that holds a match shows the frame alone until the match is there, and an address that
+   asks for the Scoreboard does not show the Table first (stored-script.ts). */
+:root:is([data-stored], [data-scoreboard]) [data-preview] {
   visibility: hidden;
 }
 
@@ -158,6 +159,7 @@
 
   /* The grid scrolls both ways inside itself; rank, name, total, and the round numbers stay. */
   .table-scroll {
+    position: relative;
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
@@ -169,6 +171,11 @@
     & :focus-visible {
       outline-offset: -2px;
     }
+  }
+
+  /* Rows that cross in a settle must not show through one another. */
+  .table-scroll[data-motion] tbody tr {
+    background-color: var(--color-background);
   }
 
   /* One box of the grid. Each draws its right and lower rule, so a cell is exactly its width. */
@@ -213,15 +220,22 @@
 
   .score-cell {
     position: relative;
+  }
 
-    /* Four corner brackets, in the orange that keeps 3:1 on both theme modes. */
-    &:focus-within::after,
-    &[data-active]::after {
+  /* Four corner brackets, in the orange that keeps 3:1 on both theme modes. They travel from cell to
+     cell (src/motion/brackets.tsx), under the columns and the row that stay. */
+  .brackets {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    pointer-events: none;
+    transition: transform var(--transition-duration-quick) var(--ease-quick);
+
+    & > span {
       --bracket: linear-gradient(var(--color-action-text) 0 0);
-      content: "";
       position: absolute;
       inset: 2px 3px 3px 2px;
-      pointer-events: none;
       background:
         var(--bracket) top left / 10px 2px,
         var(--bracket) top left / 2px 10px,
@@ -232,6 +246,20 @@
         var(--bracket) bottom right / 10px 2px,
         var(--bracket) bottom right / 2px 10px;
       background-repeat: no-repeat;
+      transition: transform var(--transition-duration-quick) var(--ease-quick);
+
+      /* They snap on. */
+      @starting-style {
+        transform: scale(1.25);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      & > span {
+        transition: none;
+      }
     }
   }
 
@@ -240,6 +268,19 @@
     color: var(--color-ink);
     /* Yellow and white are close, so light mode borders the slab in black. */
     border: 2px solid light-dark(var(--color-text), var(--color-leader));
+  }
+
+  /* Row settle: the slab turns yellow while the rows slide. */
+  [data-rank] {
+    transition: background-color var(--transition-duration-cut) var(--ease-cut);
+  }
+
+  /* Where a removed row leaves from: a copy, scrolled as the grid is. */
+  .row-ghost {
+    position: absolute;
+    z-index: 20;
+    overflow: hidden;
+    pointer-events: none;
   }
 
   /* A filled triangle pointing forward, so the lead never rests on colour alone. */
@@ -417,5 +458,499 @@
     @variant lg {
       inset-inline-end: 3rem;
     }
+  }
+}
+
+/* The panels lie on one another, so that the one that leaves stays in view while the Shutter brings
+   the other in. */
+@layer components {
+  .panels {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+  }
+
+  .panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    isolation: isolate;
+    background-color: var(--color-background);
+
+    /* It keeps what was written in it, and costs no layout while the other panel plays. */
+    &[data-state="away"] {
+      visibility: hidden;
+      content-visibility: hidden;
+    }
+
+    &[data-state="incoming"] {
+      z-index: 30;
+    }
+  }
+
+  /* One slab of the Shutter. It shows nothing until the motion cuts it open. */
+  .slab {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    clip-path: polygon(0 0, 0 0, 0 0);
+  }
+
+  /* The header of a first visit's Scoreboard, which the server draws, so that an address that asks
+     for it has its text before the application arrives. */
+  .board-preview {
+    display: none;
+  }
+
+  :root[data-scoreboard]:not([data-stored]) .board-preview {
+    display: flex;
+  }
+
+  .panel-switch {
+    display: flex;
+    border: 1px solid var(--color-line);
+
+    & button {
+      min-height: 2.75rem;
+      flex: 1;
+      padding-inline: 1rem;
+      font-size: var(--text-sm);
+
+      &[aria-pressed="true"] {
+        background-color: var(--color-text);
+        color: var(--color-background);
+      }
+    }
+  }
+}
+
+/* The Scoreboard (DESIGN.md, Layout). */
+@layer components {
+  /* Where a screen is narrow, letters also take no more than their share of a lane's width, so that
+     a name stays readable beside its total. On a phone the lanes are lower too, because the cut takes
+     away as much width as a lane is high. */
+  .board {
+    --margin: 1rem;
+    --shortest: 0.7;
+    --head: 4.5rem;
+    --lane-max: 5.25rem;
+    --leader-max: 8.5rem;
+    --slab-cap: 11cqw;
+    --total-cap: 12.5cqw;
+    --name-cap: 8.5cqw;
+    --leader-total-cap: 17cqw;
+    --leader-name-cap: 11cqw;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+
+    @variant md {
+      --margin: 2rem;
+      --shortest: 0.62;
+      --head: 4rem;
+      --lane-max: 8.75rem;
+      --leader-max: 13.75rem;
+      --slab-cap: 9cqw;
+      --total-cap: 11cqw;
+      --name-cap: 7cqw;
+      --leader-total-cap: 14cqw;
+      --leader-name-cap: 9cqw;
+    }
+
+    @variant lg {
+      --margin: 3rem;
+      --shortest: 0.58;
+      --head: 4.5rem;
+    }
+  }
+
+  /* One line, and two on a phone. */
+  .board-head {
+    display: flex;
+    height: var(--head);
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding-inline: var(--margin);
+
+    @variant md {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+  }
+
+  .board-name {
+    @apply caps;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-lg);
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    @variant md {
+      font-size: var(--text-xl);
+    }
+
+    @variant lg {
+      font-size: var(--text-2xl);
+    }
+  }
+
+  .board-facts {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 1rem;
+    color: var(--color-muted);
+    white-space: nowrap;
+
+    @variant lg {
+      gap: 1.5rem;
+      font-size: var(--text-sm);
+    }
+  }
+
+  .board-status {
+    padding: 0 0.5rem;
+    border: 1px solid var(--color-line);
+    color: var(--color-text);
+  }
+
+  /* The lanes fill the rest of the height. They scroll only when zoomed past what fits. */
+  .lanes {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .lanes-list {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: 6px;
+    overflow: hidden auto;
+    padding-bottom: 0.75rem;
+  }
+
+  [data-motion] .lanes-list {
+    overflow: hidden;
+  }
+
+  [data-waiting] .lanes-list {
+    visibility: hidden;
+  }
+
+  /*
+   * A lane. Its length is a real width of its shape, never a scale: from --shortest for the last
+   * player to the whole width for the leader, by --behind. Everything on it takes its size from the
+   * lane's height, and from its width where the screen is narrow.
+   */
+  .lane {
+    --reach: calc(1 - var(--behind) * (1 - var(--shortest)));
+    --over: 0px;
+    --end: calc(var(--reach) * 100cqw + var(--over));
+    --slab: clamp(1.75rem, 72cqh, min(var(--slab-cap), 6.5rem));
+    --total-size: min(68cqh, var(--total-cap));
+    --name-size: min(46cqh, var(--name-cap));
+    position: relative;
+    min-height: 1.25rem;
+    max-height: var(--lane-max);
+    flex: 1 1 0;
+    margin-inline: var(--margin);
+    container-type: size;
+
+    &[data-tall] {
+      max-height: var(--leader-max);
+      flex-grow: 1.6;
+    }
+
+    /* The leader's lane goes past the margins to both edges of the screen. */
+    &[data-wide] {
+      --total-size: min(68cqh, var(--leader-total-cap));
+      --name-size: min(46cqh, var(--leader-name-cap));
+      margin-inline: 0;
+
+      /* On a narrow screen the lower half of its cut runs off the edge. */
+      @media (max-width: 47.99rem) {
+        --over: 50cqh;
+      }
+    }
+  }
+
+  /* A screen this low is a zoomed one, or a phone on its side: the lanes keep a height that can be
+     read, and the list scrolls. */
+  @media (max-height: 32rem) {
+    .lane {
+      min-height: 2rem;
+    }
+  }
+
+  /* The shape of a lane: its back edge is upright, its front is cut at 45 degrees and falls to the
+     right. The motion moves it by --top, --h, --back and --foot. */
+  .lane-shape {
+    --tip: calc(var(--margin) + var(--extra, 0px) + var(--foot, var(--end)));
+    --tail: calc(var(--margin) + var(--back, 0px));
+    --band: var(--h, 100cqh);
+    --lid: calc(var(--room, 0px) + var(--top, 0px));
+    position: absolute;
+    inset: calc(-1 * var(--room, 0px)) auto calc(-1 * var(--room, 0px))
+      calc(-1 * var(--margin) - var(--extra, 0px));
+    width: calc(100cqw + 2 * var(--margin) + 50cqh + var(--extra, 0px));
+    background-color: var(--color-lane);
+    clip-path: polygon(
+      var(--tail) var(--lid),
+      calc(var(--tip) - var(--band)) var(--lid),
+      var(--tip) calc(var(--lid) + var(--band)),
+      var(--tail) calc(var(--lid) + var(--band))
+    );
+
+    /* The front edge, drawn only where it has a colour. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      clip-path: polygon(
+        calc(var(--tip) - var(--band) - 8px) var(--lid),
+        calc(var(--tip) - var(--band)) var(--lid),
+        var(--tip) calc(var(--lid) + var(--band)),
+        calc(var(--tip) - 8px) calc(var(--lid) + var(--band))
+      );
+    }
+  }
+
+  /* In a settle, a lane that only changes its length slides its whole shape, which costs no
+     repainting. The shape reaches a lane's width further back, and the lane cuts it off. */
+  .lane[data-slides] {
+    clip-path: inset(0 -100cqw 0 0);
+
+    & .lane-shape {
+      --extra: 100cqw;
+      --tail: 0px;
+      will-change: transform;
+    }
+  }
+
+  .lane[data-fill="leader"] .lane-shape {
+    background-color: var(--color-leader);
+
+    /* Yellow and white are close, so light mode gives the leader a black front edge. */
+    &::after {
+      background-color: light-dark(var(--color-ink), transparent);
+    }
+  }
+
+  /* Whoever is cutting across. */
+  .lane[data-climbing] .lane-shape::after {
+    background-color: var(--color-action);
+  }
+
+  /* Black at 6%, at the angle of the cut, in the leader's lane while the match is live. */
+  .lane-stripes {
+    --stripe: 2.5rem;
+    --dark: color-mix(in oklch, var(--color-ink) 6%, transparent);
+    display: none;
+    position: absolute;
+    inset: 0 0 0 calc(-1 * var(--stripe));
+    background-image: linear-gradient(
+      45deg,
+      var(--dark) 25%,
+      transparent 25% 50%,
+      var(--dark) 50% 75%,
+      transparent 75%
+    );
+    background-size: var(--stripe) var(--stripe);
+  }
+
+  .board[data-status="live"] .lane[data-fill="leader"] .lane-stripes {
+    display: block;
+  }
+
+  /* The yellow that cuts a new leader's lane open, and drains from the old one. Its front stands at
+     --wipe, with an orange edge. */
+  .lane-wipe {
+    --front: calc(var(--margin) + var(--wipe, 0px));
+    display: none;
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-leader);
+    clip-path: polygon(
+      0 0,
+      calc(var(--front) - var(--band)) 0,
+      calc(var(--front) - var(--band)) var(--lid),
+      var(--front) calc(var(--lid) + var(--band)),
+      var(--front) 100%,
+      0 100%
+    );
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-action);
+      clip-path: polygon(
+        calc(var(--front) - var(--band) - 12px) var(--lid),
+        calc(var(--front) - var(--band)) var(--lid),
+        var(--front) calc(var(--lid) + var(--band)),
+        calc(var(--front) - 12px) calc(var(--lid) + var(--band))
+      );
+    }
+  }
+
+  .lane[data-wiping] .lane-wipe {
+    display: block;
+  }
+
+  .lane[data-wiping] [data-on="leader"] {
+    color: var(--color-ink);
+  }
+
+  .lane[data-wiping] [data-on="plain"] {
+    color: var(--color-text);
+  }
+
+  /* What a lane holds: the rank on its slab, the name, and at its front, clear of the cut, the total.
+     The cut takes away as much as the top of the digits is above the foot of the lane. */
+  .lane-content {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    width: var(--end);
+    align-items: center;
+    gap: clamp(0.375rem, 10cqh, 1.25rem);
+    padding-right: calc((100cqh + 0.72 * var(--total-size)) / 2 + 0.25rem);
+    white-space: nowrap;
+  }
+
+  .lane[data-wide] .lane-content {
+    padding-left: var(--margin);
+  }
+
+  .lane[data-ink="leader"] .lane-content {
+    color: var(--color-ink);
+  }
+
+  .lane-slab {
+    display: flex;
+    position: relative;
+    isolation: isolate;
+    width: var(--slab);
+    flex-shrink: 0;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15em;
+    color: var(--color-text);
+    font-size: calc(var(--slab) * 0.48);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-right: 3px solid var(--color-background);
+      background-color: var(--color-surface);
+      transform: scaleY(var(--grow, 1));
+    }
+
+    .leader-mark {
+      width: 0.36em;
+      height: 0.46em;
+    }
+  }
+
+  /* The triangle goes with the look, which a new leader takes at the takeover. */
+  .lane:not([data-wide]) .lane-slab .leader-mark {
+    display: none;
+  }
+
+  /* Black slab in light mode, yellow in dark. */
+  .lane[data-wide] .lane-slab {
+    color: light-dark(var(--color-leader), var(--color-ink));
+
+    &::before {
+      background-color: light-dark(var(--color-ink), var(--color-leader));
+    }
+  }
+
+  .lane-name {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-size: var(--name-size);
+    font-stretch: 75%;
+    font-weight: 700;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    transform-origin: left center;
+  }
+
+  .lane[data-wide] .lane-name {
+    font-stretch: 125%;
+    font-weight: 800;
+  }
+
+  .lane-score {
+    display: flex;
+    position: relative;
+    flex-shrink: 0;
+    line-height: 1;
+    transform-origin: right center;
+  }
+
+  .lane-total {
+    font-size: var(--total-size);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* What a settle added, in the notch that the cut leaves at the front of the lane, where it covers
+     neither the name nor the total. It stays on the screen beside a lane that runs past it. */
+  .lane-change {
+    position: absolute;
+    top: 6%;
+    right: max(4px, var(--end) - 100cqw + 4px);
+    padding: 0.2em 0.35em;
+    background-color: var(--color-text);
+    color: var(--color-background);
+    font-family: var(--font-mono);
+    font-size: clamp(0.75rem, min(26cqh, 5cqw), 2.5rem);
+    font-stretch: 87%;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transform-origin: top right;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  /* NFR-07: with 8 players or fewer on a laptop, the totals are 56 px at least. */
+  @media (min-width: 64rem) and (min-height: 50rem) {
+    .board[data-few] .lane {
+      --total-size: max(68cqh, min(3.5rem, 84cqh));
+    }
+  }
+
+  .lane-ghost {
+    position: absolute;
+    margin: 0;
   }
 }

@@ -29,7 +29,7 @@ export function ScorePad({
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
       onBlur={onBlur}
-      className="shrink-0 touch-manipulation border-t border-line bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] select-none"
+      className="shrink-0 touch-manipulation border-t border-line bg-surface p-2 select-none md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="mx-auto grid max-w-xl grid-cols-[repeat(3,1fr)_1.5fr] gap-1.5">
         {key('1')}

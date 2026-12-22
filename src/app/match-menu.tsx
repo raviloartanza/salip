@@ -5,18 +5,14 @@ import { setWinRule } from '@/match/match'
 import type { WinRule } from '@/match/model'
 import type { MatchStore } from '@/store/store'
 import { useStoreState } from '@/store/use-store'
-
-const WIN_RULES: [WinRule, string][] = [
-  ['highest', 'Highest wins'],
-  ['lowest', 'Lowest wins'],
-]
+import { WIN_RULE_NAMES } from '@/ui/win-rules'
 
 function WinRuleChoice({ store }: { store: MatchStore }) {
   const { match } = useStoreState(store)
   return (
     <fieldset>
       <legend className="label mb-2 text-muted">Win rule</legend>
-      {WIN_RULES.map(([rule, name]) => (
+      {(Object.entries(WIN_RULE_NAMES) as [WinRule, string][]).map(([rule, name]) => (
         <label key={rule} className="flex min-h-11 cursor-pointer items-center gap-3 px-1">
           <input
             type="radio"
