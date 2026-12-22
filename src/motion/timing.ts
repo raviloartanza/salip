@@ -31,6 +31,64 @@ export function settleSchedule(
   return { crossed, wipe, open, end: takeover ? Math.max(open + OPEN, wipe + cut) : crossed }
 }
 
+// The finale (DESIGN.md, Effects: Finale).
+
+/** A beat in which the header turns to FINAL. */
+const LEAD = 0.4
+/** Between the first two strikes. Each gap after it is shorter, down to the shortest. */
+const FIRST_GAP = 0.45
+const QUICKEN = 0.8
+const SHORTEST_GAP = 0.1
+/** A blade crosses its lane, and the lane lets go while it is still under way. */
+export const BLADE = 0.18
+const LET_GO = 0.1
+/** A struck lane falls off the screen. The later ones are quicker, as the strikes are. */
+const FIRST_FALL = 0.45
+const SHORTEST_FALL = 0.28
+/** Nothing moves while the last two hold. */
+export const HOLD = 0.7
+/** The champion starts to grow while the runner-up is still falling. */
+const UNDER = 0.25
+/** The champion's total runs up from zero. */
+export const COUNT_UP = 1
+/** The standings come in just before the champion has arrived, one row shortly after another. */
+const EARLY = 0.12
+export const ROWS_IN = 0.24
+
+export type Strike = {
+  /** When the blade starts, when the lane lets go, and how long it then falls. */
+  at: number
+  falls: number
+  fall: number
+}
+
+const strikeAt = (at: number, fall: number): Strike => ({ at, falls: at + LET_GO, fall })
+
+/**
+ * When everything of the finale happens. `early` groups of lanes leave before the hold, and `last`
+ * says whether one more leaves after it.
+ */
+export function finaleSchedule(
+  early: number,
+  last: boolean,
+  { surge, cut }: { surge: number; cut: number },
+) {
+  const strikes: Strike[] = []
+  let at = LEAD
+  for (let index = 0; index < early; index++) {
+    if (index > 0) at += Math.max(SHORTEST_GAP, FIRST_GAP * QUICKEN ** (index - 1))
+    strikes.push(strikeAt(at, Math.max(SHORTEST_FALL, FIRST_FALL * 0.92 ** index)))
+  }
+  const gone = strikes.at(-1)
+  const held = (gone ? gone.falls + gone.fall : LEAD) + HOLD
+  const runnerUp = last ? strikeAt(held, FIRST_FALL) : null
+  const grow = runnerUp ? held + UNDER : held
+  const total = grow + 0.1
+  const standings = grow + surge - EARLY
+  const end = Math.max(total + COUNT_UP, standings + cut + ROWS_IN)
+  return { strikes, runnerUp, grow, total, standings, end }
+}
+
 /** A duration as the stylesheet reports it, which a build may write as `.32s` or `320ms`. */
 export function secondsOf(written: string): number {
   const text = written.trim()

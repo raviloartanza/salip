@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { behind, changes, roundLabel, viewOf } from './lanes'
+import { behind, changes, finaleOrder, roundLabel, viewOf } from './lanes'
 import { snapshotOf } from './testing'
 
 /** How far behind the leader each lane is, from 0 (level) to 1 (last), by name. */
@@ -83,6 +83,82 @@ describe('what a view of the Scoreboard plays', () => {
   it('counts no change for a player it never showed, or whose total did not move', () => {
     const joined = snapshotOf({ Raka: [10], Dina: [5], Bimo: [8] })
     expect(changes(first, joined)).toEqual(new Map())
+  })
+})
+
+describe('when a finale plays', () => {
+  const rows = { Raka: [10], Dina: [5] }
+  const live = snapshotOf(rows)
+  const ended = snapshotOf(rows, { status: 'ended' }, live)
+
+  it('plays when the view saw the match go from live to ended', () => {
+    expect(viewOf(live, ended)).toEqual({ play: 'finale' })
+  })
+
+  it('plays also when scores settled in the same step', () => {
+    const behind = snapshotOf({ Raka: [1], Dina: [5] })
+
+    expect(viewOf(behind, ended)).toEqual({ play: 'finale' })
+  })
+
+  it('does not play for a view that first sees the match ended, which gets the last picture', () => {
+    expect(viewOf(null, ended)).toEqual({ play: 'nothing' })
+  })
+
+  it('does not play again for a view that has seen the end, or on a rename after it', () => {
+    expect(viewOf(ended, ended)).toEqual({ play: 'nothing' })
+    expect(viewOf(ended, { ...ended, name: 'Saturday' })).toEqual({ play: 'nothing' })
+  })
+
+  it('plays no finale in reverse when the match is reopened', () => {
+    expect(viewOf(ended, live)).toEqual({ play: 'reopen' })
+  })
+
+  it('plays Grid start when another match has taken its place, ended or not', () => {
+    const next = snapshotOf({ Bimo: [], Sari: [] })
+
+    expect(viewOf(ended, next)).toEqual({ play: 'grid-start' })
+    expect(viewOf(live, next)).toEqual({ play: 'grid-start' })
+    expect(viewOf(live, snapshotOf({ Bimo: [1], Sari: [2] }, { status: 'ended' }))).toEqual({
+      play: 'nothing',
+    })
+  })
+})
+
+describe('the order in which players leave in the finale', () => {
+  const order = (rows: Record<string, number[]>) =>
+    finaleOrder(snapshotOf(rows, { status: 'ended' }).standings)
+
+  it('goes from the last rank up, and keeps the runner-up for after the hold', () => {
+    expect(order({ Raka: [4], Dina: [1], Bimo: [3], Sari: [2] })).toEqual({
+      early: [['Dina'], ['Sari']],
+      last: ['Bimo'],
+    })
+  })
+
+  it('sends players of one rank off together', () => {
+    expect(order({ Raka: [9], Dina: [5], Bimo: [1], Sari: [5], Tono: [1] })).toEqual({
+      early: [['Bimo', 'Tono']],
+      last: ['Dina', 'Sari'],
+    })
+  })
+
+  it('holds the joint champions alone, after all others have left', () => {
+    expect(order({ Raka: [9], Dina: [9], Bimo: [1], Sari: [5] })).toEqual({
+      early: [['Bimo'], ['Sari']],
+      last: [],
+    })
+  })
+
+  it.each([
+    ['a match of one player', { Raka: [1] }],
+    ['a tie of everyone', { Raka: [1], Dina: [1], Bimo: [1] }],
+  ])('sends nobody off in %s', (_, rows) => {
+    expect(order(rows)).toEqual({ early: [], last: [] })
+  })
+
+  it('of two players, holds both and then sends the second off', () => {
+    expect(order({ Raka: [1], Dina: [2] })).toEqual({ early: [], last: ['Raka'] })
   })
 })
 

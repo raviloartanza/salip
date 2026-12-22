@@ -18,11 +18,39 @@ export type View =
   | { play: 'grid-start' }
   | { play: 'nothing' }
   | { play: 'settle'; from: Snapshot }
+  | { play: 'finale' }
+  | { play: 'reopen' }
 
 /** From the snapshot the Scoreboard last showed to the current one, however much lies between. */
 export function viewOf(shown: Snapshot | null, current: Snapshot): View {
-  if (!shown) return { play: 'grid-start' }
-  return sameSnapshot(shown, current) ? { play: 'nothing' } : { play: 'settle', from: shown }
+  const ended = current.status === 'ended'
+  // A view that opens on an ended match gets its last picture at once.
+  if (!shown) return ended ? { play: 'nothing' } : { play: 'grid-start' }
+  if (sameSnapshot(shown, current)) return { play: 'nothing' }
+  // Another match has taken its place: its players are all new.
+  const before = new Set(shown.standings.map((row) => row.id))
+  if (!current.standings.some((row) => before.has(row.id))) {
+    return ended ? { play: 'nothing' } : { play: 'grid-start' }
+  }
+  if (shown.status === 'ended') return ended ? { play: 'nothing' } : { play: 'reopen' }
+  return ended ? { play: 'finale' } : { play: 'settle', from: shown }
+}
+
+/**
+ * The groups that the finale sends off, one after another: from the last rank up, the players of a
+ * rank together. The champions stay. Where there is one champion, the group behind them is held
+ * back with them, and leaves alone after the hold.
+ */
+export function finaleOrder(standings: Standing[]): { early: string[][]; last: string[] } {
+  const groups: Standing[][] = []
+  for (const row of standings) {
+    if (row.rank === 1) continue
+    if (groups.at(-1)?.[0].rank === row.rank) groups.at(-1)!.push(row)
+    else groups.push([row])
+  }
+  const early = groups.reverse().map((group) => group.map((row) => row.id))
+  const alone = standings.filter((row) => row.rank === 1).length === 1
+  return { early, last: (alone && early.pop()) || [] }
 }
 
 /**

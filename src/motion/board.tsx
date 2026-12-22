@@ -1,11 +1,13 @@
 'use client'
 
 // The settle on the Scoreboard: Overtake, Leader takeover, and lanes that join or leave. React has
-// drawn the new standings; this plays the way there from what was on the screen.
+// drawn the new standings; this plays the way there from what was on the screen. It also starts the
+// finale (finale.ts), so that whatever ends a settle ends that too.
 import { type Ref, type RefObject, useImperativeHandle, useRef } from 'react'
 import type { Snapshot, Standing } from '@/match/model'
 import { formatScore } from '@/match/standings'
-import { changes } from '@/scoreboard/lanes'
+import { changes, type finaleOrder } from '@/scoreboard/lanes'
+import { finale } from './finale'
 import { gsap, motionTokens, useGSAP } from './setup'
 import { COUNT, crossingStarts, FADE, FLASH, OPEN, settleSchedule } from './timing'
 import { onPhone, reducedMotion } from './tokens'
@@ -47,6 +49,8 @@ export type BoardHandle = {
   /** What is on the screen now, after the running motion has been taken to its end. */
   capture(): BoardBefore
   play(play: BoardPlay): void
+  /** Play the way to the last picture, which has been drawn over the lanes. */
+  finale(order: ReturnType<typeof finaleOrder>, done: () => void): void
   finish(): void
 }
 
@@ -188,6 +192,13 @@ export function BoardMotion({
         },
         play: contextSafe((play: BoardPlay) => {
           end.current = settle(root.current!, play, () => (end.current = null))
+        }),
+        finale: contextSafe((order: ReturnType<typeof finaleOrder>, done: () => void) => {
+          finish()
+          end.current = finale(root.current!, order, () => {
+            end.current = null
+            done()
+          })
         }),
       }
     },

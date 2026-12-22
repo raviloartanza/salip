@@ -709,6 +709,8 @@
      a name stays readable beside its total. On a phone the lanes are lower too, because the cut takes
      away as much width as a lane is high. */
   .board {
+    position: relative;
+    isolation: isolate;
     --margin: 1rem;
     --shortest: 0.7;
     --head: 4.5rem;
@@ -1136,6 +1138,297 @@
   .lane-ghost {
     position: absolute;
     margin: 0;
+  }
+
+  /* The header and the lanes. The last picture of an ended match lies over them. */
+  .board-live {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  /* The board takes the focus for the finale, so that a key that skips it presses nothing. It is no
+     control, so it draws no ring. */
+  .board:focus {
+    outline: none;
+  }
+
+  /* Reopened: the lanes come back over the last picture, behind the slabs of the Shutter. */
+  .board[data-reopening] .board-live {
+    position: relative;
+    z-index: 30;
+    background-color: var(--color-background);
+  }
+
+  /* The finale's cut: an orange bar at 45 degrees, falling to the right, as long as the lane is
+     high. */
+  .lane-strike {
+    --blade: clamp(0.5rem, 20cqh, 2rem);
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100cqh + var(--blade));
+    height: 100%;
+    background-color: var(--color-action);
+    clip-path: polygon(0 0, var(--blade) 0, 100% 100%, calc(100% - var(--blade)) 100%);
+    pointer-events: none;
+  }
+
+  .lane[data-struck] .lane-strike {
+    display: block;
+  }
+
+  /* The last picture (DESIGN.md, Effects: Finale): the champion's yellow over the whole Scoreboard,
+     and the final standings on a slab along the bottom. It scrolls where a screen is too low. */
+  .final {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-leader);
+    color: var(--color-ink);
+
+    & .board-facts,
+    & .board-status {
+      color: var(--color-ink);
+    }
+
+    & .board-status {
+      border-color: var(--color-ink);
+    }
+  }
+
+  /* Joint champions share the yellow in equal bands, parted as lanes are. */
+  .final-champions {
+    display: grid;
+    min-height: 9rem;
+    flex: 1 1 0;
+    grid-auto-rows: minmax(0, 1fr);
+    grid-template-columns: repeat(var(--columns-phone), minmax(0, 1fr));
+    gap: 6px;
+    background-color: var(--color-background);
+
+    @variant md {
+      grid-template-columns: repeat(var(--columns-tablet), minmax(0, 1fr));
+    }
+
+    @variant lg {
+      grid-template-columns: repeat(var(--columns-laptop), minmax(0, 1fr));
+    }
+  }
+
+  /* One champion's own band, the whole of the yellow, has no parting at all. */
+  .final[data-champions="1"] .final-champions {
+    background-color: transparent;
+  }
+
+  .final-band {
+    container-type: size;
+    min-width: 0;
+    background-color: var(--color-leader);
+  }
+
+  .final-band-in {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.25rem var(--margin) 0.5rem;
+  }
+
+  .final-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+  }
+
+  .final-name {
+    display: flex;
+    min-width: 0;
+    font-weight: 800;
+    line-height: 0.9;
+    text-transform: uppercase;
+
+    /* Sized to its box by the Scoreboard (src/scoreboard/fit.ts). Until then, and without a
+       browser to measure in, it is as large as a heading. */
+    & > span {
+      display: inline-block;
+      max-width: none;
+      flex-shrink: 0;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+      font-size: var(--text-2xl);
+      font-stretch: 125%;
+    }
+  }
+
+  .final-total {
+    align-self: flex-start;
+    font-size: clamp(2rem, min(30cqh, 26cqw), 16rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.9;
+  }
+
+  /* A band too low to stack them holds the name and the total side by side, and the triangle. */
+  @container (max-height: 9rem) or (min-aspect-ratio: 3/1) {
+    .final-band-in {
+      flex-direction: row;
+      align-items: center;
+      gap: 1rem;
+      padding-block: 0.25rem;
+    }
+
+    .final-name {
+      flex: 1;
+    }
+
+    .final-label {
+      & > :last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+
+    .final-total {
+      align-self: center;
+      flex-shrink: 0;
+      font-size: clamp(1.25rem, min(52cqh, 11cqw), 9rem);
+    }
+  }
+
+  .final-foot {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 0.75rem var(--margin);
+    /* Yellow and white are close, so light mode parts the slab from them in black. */
+    border-top: 4px solid light-dark(var(--color-ink), var(--color-background));
+    background-color: var(--color-background);
+    color: var(--color-text);
+
+    /* The lower half of a phone is the standings'. */
+    @media (max-width: 47.99rem) {
+      flex-basis: 50%;
+    }
+  }
+
+  .final[data-everyone] .final-foot {
+    flex-basis: auto;
+
+    /* Nothing is left to show on the slab but the offer. */
+    &:not(:has(.final-offer)) {
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  .final[data-everyone] .final-standings {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Ranks run down a column, and then down the next. */
+  .final-standings {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--rows-phone), auto);
+    grid-template-columns: repeat(var(--columns-phone), minmax(0, 1fr));
+    gap: 0.25rem 1rem;
+
+    @variant md {
+      grid-template-rows: repeat(var(--rows-tablet), auto);
+      grid-template-columns: repeat(var(--columns-tablet), minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    @variant lg {
+      grid-template-rows: repeat(var(--rows-laptop), auto);
+      grid-template-columns: repeat(var(--columns-laptop), minmax(0, 1fr));
+    }
+  }
+
+  .final-row {
+    display: flex;
+    height: 2rem;
+    min-width: 0;
+    align-items: center;
+    gap: 0.375rem;
+    border-bottom: 1px solid var(--color-line);
+
+    @variant lg {
+      height: 2.5rem;
+      font-size: var(--text-lg);
+    }
+  }
+
+  .final-rank {
+    display: flex;
+    width: 1.75rem;
+    height: 100%;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2em;
+    background-color: var(--color-surface);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+
+    &.leader-slab {
+      background-color: var(--color-leader);
+    }
+
+    & .leader-mark {
+      width: 0.36em;
+      height: 0.46em;
+    }
+
+    @variant md {
+      width: 2.25rem;
+    }
+  }
+
+  .final-row-name {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-weight: 700;
+    font-stretch: 75%;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .final-row-total {
+    flex-shrink: 0;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .final-offer {
+    display: flex;
+    justify-content: flex-end;
+
+    @media (max-width: 47.99rem) {
+      & > * {
+        flex: 1;
+      }
+    }
   }
 
   /* What the shared page says where there are no standings to show, with the Scoreboard's margins. */
