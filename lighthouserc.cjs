@@ -6,7 +6,8 @@ module.exports = {
     collect: {
       startServerCommand: 'node scripts/serve-build.mjs',
       startServerReadyPattern: 'Ready',
-      url: ['http://127.0.0.1:3210/'],
+      // The first visit, and the same visit on the Scoreboard.
+      url: ['http://127.0.0.1:3210/', 'http://127.0.0.1:3210/#scoreboard'],
       numberOfRuns: 3,
       // Lighthouse's own default is the mobile preset. The variable must not start with `LHCI_`:
       // Lighthouse CI reads every such variable as an option of its own.
