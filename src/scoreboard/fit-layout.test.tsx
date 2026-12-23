@@ -67,7 +67,7 @@ describe('the first view of eight players', () => {
 
     expect(reads).toBe(0)
 
-    await act(() => new Promise((done) => setTimeout(done, 20)))
+    await act(() => new Promise((done) => setTimeout(done, 100)))
     expect(document.querySelector<HTMLElement>('[data-name]')!.style.fontSize).toMatch(/px$/)
   })
 })

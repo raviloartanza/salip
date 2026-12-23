@@ -216,15 +216,22 @@ export function fitColumns(list: HTMLElement) {
 
 /**
  * The same, each part in a task of its own, for a first view: drawn and fitted in one go it would
- * hold back a tap on a slow phone for longer than a tap may wait. Returns what calls it off.
+ * hold back a tap on a slow phone for longer than a tap may wait. It begins once the view is on the
+ * screen, so that whoever asks about the view before then finds it laid out. Returns what calls it
+ * off.
  */
 export function fitInTurns(list: HTMLElement, done: () => void): () => void {
   const parts = fitting(list)
-  let next = setTimeout(function turn() {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const turn = () => {
     if (parts.next().done) done()
-    else next = setTimeout(turn)
-  })
-  return () => clearTimeout(next)
+    else timer = setTimeout(turn)
+  }
+  const frame = requestAnimationFrame(() => (timer = setTimeout(turn)))
+  return () => {
+    cancelAnimationFrame(frame)
+    clearTimeout(timer)
+  }
 }
 
 /**
