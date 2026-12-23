@@ -12,10 +12,10 @@ Node.js 26. The commands are in the Commands table of [CLAUDE.md](CLAUDE.md).
 
 Production: `https://salip.piloo.site` (from the first release on).
 
-1. **Scoreboard**, the main window: every player is a column with rank, name, and total, the leader first. "Enter scores" leads to the Table, and the small bar at the bottom switches between the two.
-2. **Table:** name the players and enter each round. The order changes when you leave a round. Beside it, **Match** holds the win rule, the number of rounds, End match, New match, and the CSV file, and **Display** the theme, fullscreen, and Share.
+1. **Scoreboard**, the main window: every player is a block with rank, name, and total, the leader first. The toggle at the bottom, pressed or dragged, leads to the Table and back, and the button beside it fills the screen and leaves it again.
+2. **Table:** type the players' names and enter each round. When a round is complete, the Scoreboard shows what changed. Above the board, **Match** holds the win rule, the number of rounds, New match, and the CSV file, **Share** the link, and **Settings** the theme. Undo takes back the last changes.
 3. **Share** shows the Scoreboard on another device, from a link or a QR code. Whoever has the link can watch, and only your device can edit. "Stop sharing" ends the link at once.
-4. **End match** plays the finale and locks the scores. A match can be reopened.
+4. **End match** plays the finale and locks the scores. A match can be reopened, and "Play again" starts the next one with the same players.
 5. **Export CSV** keeps a match for later; **Import CSV** brings it back. The match on your device is replaced by the next one, and clearing the browser's data removes it.
 
 ## Documentation

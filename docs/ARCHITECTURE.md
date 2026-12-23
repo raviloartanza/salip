@@ -11,8 +11,8 @@ The operator's browser holds the match and does all the scoring. The server serv
 | Live updates to viewers | Server-Sent Events from a Next.js route handler | FR-11 needs one direction only, server to viewer; the browser reconnects by itself; route handlers stream natively, while a WebSocket would need a server of its own beside Next.js. Facts and sources: [research/live-updates.md](research/live-updates.md) |
 | Share state | A map in the memory of the one Node process | A share is worth keeping only while its match is on, and the operator's browser can restore it (Data Flow). An outside store would add a vendor and keep people's names. It holds because the host runs one process per address |
 | QR code | `uqr` | FR-11. MIT, no dependencies, returns the matrix that the interface draws as SVG. Runs in the browser, so no link is sent to a QR service |
-| Animation engine | GSAP with its Flip plugin, and `@gsap/react` | The effects of `DESIGN.md` that are one sequence across many elements: the overtake, the leader takeover, the row settle, and the finale, with CustomEase for the curves. Flip moves the Table's rows between two layouts and returns a timeline that fits into such a sequence; the overtake plays on a stage of its own, where one timeline drives each column's place and width. Motion animates each component on its own state, which makes one sequence across all columns harder to hold together. The states of the components, the column response, and the forms of the cursor are CSS transitions. The column rise is CSS keyframes that hand over to the plain words by `translate`, without a script, and the change of window uses the Web Animations API. So the first view waits for no library. GSAP loads after the first paint, when the browser is idle |
-| Cursor | One element, moved by a transform at each `pointermove`, its forms in CSS | FR-26. The browser alone is enough. The system cursor is hidden only while this one runs |
+| Animation engine | GSAP with its Flip plugin, and `@gsap/react` | The effects of `DESIGN.md` that are one sequence across many elements: the overtake, the leader takeover, the row settle, and the finale, with CustomEase for the curves. Flip moves the board's rows between two layouts and returns a timeline that fits into such a sequence; the overtake plays on a stage of its own, where one timeline drives each player's place, size, and letters. Motion animates each component on its own state, which makes one sequence across all players harder to hold together. The states of the components, the flaps, and the forms of the cursor are CSS. The block rise is CSS keyframes that hand over to the plain words by `translate`, without a script. The change of window uses the Web Animations API, whose time a drag of the toggle sets. So the first view and the toggle wait for no library. GSAP loads after the first paint, when the browser is idle |
+| Cursor, and the drag of the toggle | Pointer events; the cursor is one element moved by a transform at each `pointermove`, its two forms in CSS | FR-10, FR-26. The browser alone is enough. The system cursor is hidden only while this one runs |
 | Component tests | Testing Library on jsdom, for development only | Vitest brings no DOM, and the settle moment, the score pad, and the empty state are tested as components |
 | Icons | Lucide | Interface icons of `DESIGN.md` |
 | Icon generator | `sharp`, for development only | Draws the icon set from the logo files; Next.js already ships it |
@@ -36,16 +36,16 @@ No service worker: the application needs a connection to open (PRD, Non-Goals). 
 
 | Part | Responsible for | Must not |
 | --- | --- | --- |
-| `match` | The types of the Data Model, every change to a match, totals, ranks, standings, and the snapshot a share sends. Pure functions | Touch the DOM, storage, time, or the network |
-| `store` | The one current match: applies the changes of `match`, saves each to `localStorage`, tells the interface, and follows a change made in another tab over a `BroadcastChannel` named `salip.match` (a settle stores nothing, so the `storage` event could not say that one happened) | Hold scoring rules |
+| `match` | The types of the Data Model, every change to a match, totals, ranks, standings, distances, the best scores of a round, and the snapshot a share sends. Pure functions | Touch the DOM, storage, time, or the network |
+| `store` | The one current match: applies the changes of `match`, keeps the matches before the last changes in memory for Undo, saves each change to `localStorage`, tells the interface, and follows a change made in another tab over a `BroadcastChannel` named `salip.match` (a settle stores nothing, so the `storage` event could not say that one happened) | Hold scoring rules |
 | `csv` | Match to CSV text, CSV text to a match or to a list of errors with row numbers | Touch the store |
-| `table` | The Table window with its three panels, the score pad, and the moment a settle happens | Compute a total or a rank |
+| `table` | The Table window with its board and its bar, the score pad, and the moment a settle happens | Compute a total, a rank, a distance, or the best score of a round |
 | `scoreboard` | The Scoreboard window. It draws a snapshot and nothing else, so the operator's window and the shared page are the same component | Read the store or the network |
 | `motion` | The effects of `DESIGN.md`, and the cursor | Decide what changed: it is given the snapshots before and after |
 | `share` | In the browser: starting, updating, and stopping a share, and listening as a viewer | Know about the interface |
 | `relay` | On the server: the shares in memory, their limits, and their expiry | Import anything from the browser parts except the snapshot's type and its validation |
 
-The page is prerendered as a first visit, on the Scoreboard, drawn from a store that keeps nothing. It takes no input until the match of this browser has taken its place, and a script in the head hides it when a match is already stored, so that it never flashes before that match. The largest paint of a first visit therefore does not wait for JavaScript. The names and totals arrive by movement, which the browser does not count as a paint: the largest paint that `test:perf` reads is the first view without them. They have to be in sight within the same 2.5 s, and a change to the column rise is measured for that separately, with Lighthouse's applied phone throttling. The first view is measured and fitted in turns after its first paint, while its names and totals are still out of sight, so that no task holds back a tap; under reduced motion, where they are in sight from the first frame, it is fitted before that paint.
+The page is prerendered as a first visit, on the Scoreboard, drawn from a store that keeps nothing. It takes no input until the match of this browser has taken its place, and a script in the head hides it when a match is already stored, so that it never flashes before that match. The largest paint of a first visit therefore does not wait for JavaScript. The names and totals arrive by movement, which the browser does not count as a paint: the largest paint that `test:perf` reads is the first view without them. They have to be in sight within the same 2.5 s, and a change to the block rise is measured for that separately, with Lighthouse's applied phone throttling. The first view is measured and fitted in turns after its first paint, while its names and totals are still out of sight, so that no task holds back a tap; under reduced motion, where they are in sight from the first frame, it is fitted before that paint.
 
 ## Data Model
 
@@ -70,7 +70,8 @@ type Snapshot = {               // what the Scoreboard draws, and all that a sha
 - The names in a snapshot are the ones shown: an unnamed player reads "Player N".
 - `rank` is null for everyone until the match holds a score.
 - Scores typed since the last settle are already saved in the match, but not in the snapshot, so a page closed in the middle of a round loses nothing and settles when it opens again.
-- `localStorage` keys: `salip.match`, `salip.theme`, and `salip.share`, which holds the running share: the operator key, its identifier, the last snapshot given to the share, when that last changed, and whether a stop is still on its way to the server. A stored match that fails validation is set aside under `salip.match.broken` and a new one starts, so a bad value never blocks the page. The window in view is kept in `sessionStorage` under `salip.window`, for a reload.
+- Undo is a list of whole matches, the newest 50, in memory only: a match is small, and a reload starts with an empty list. An undone change is a change like any other, so it takes a snapshot and reaches the viewers. A change that arrives from another tab empties the list.
+- `localStorage` keys: `salip.match`, `salip.theme` (`light` or `dark`; any other value counts as light), `salip.after-round` (whether the Scoreboard follows a completed round), and `salip.share`, which holds the running share: the operator key, its identifier, the last snapshot given to the share, when that last changed, and whether a stop is still on its way to the server. A stored match that fails validation is set aside under `salip.match.broken` and a new one starts, so a bad value never blocks the page. The window in view is kept in `sessionStorage` under `salip.window`, for a reload.
 
 On the server a share is `{ id, keyHash, snapshot, changedAt, viewers }`.
 
@@ -86,7 +87,7 @@ On the server a share is `{ id, keyHash, snapshot, changedAt, viewers }`.
 
 **Stop.** `DELETE` removes the share and sends `ended` to every viewer. The browser forgets the operator key, so the link cannot come back. A stop that does not reach the server is kept and sent again, also after a reload.
 
-**End, reopen, new match.** The change runs once the press has been painted, after the dialog has closed: each redraws a whole board, which on a phone takes longer than a press may go unanswered.
+**End, reopen, new match.** The change runs once the press has been painted, after its card has closed: each redraws a whole board, which on a phone takes longer than a press may go unanswered.
 
 **CSV.** The file is UTF-8 with a byte order mark, so spreadsheets read names correctly:
 
@@ -138,8 +139,8 @@ A deploy restarts the server. Asked to stop, the server closes every stream at o
 | Kind | Covers |
 | --- | --- |
 | Vitest, unit | `match` (ranks with ties, both win rules, empty scores, removed rounds), `csv` (round trip, each separator, a file saved again by a spreadsheet, every error), snapshot validation, `relay` (limits, expiry, restoring, wrong key) with a fake clock |
-| Vitest, component | The settle moment in `table`, the score pad, the empty and ended states |
-| Playwright | A whole match at the three sizes: first visit, players, scores, settle, end, reopen, export, import. The navbar leaving and returning. A share across two browser contexts: open, update, stop, expiry message, reconnect. Theme modes, and the reduced-motion preference. The forms of the cursor, at the laptop size. Stopping the server (`e2e/stop.spec.ts`): with a viewer connected, SIGTERM and SIGINT end the process within 2 s |
+| Vitest, component | The settle moment in `table`, the completed round that calls the Scoreboard, Undo, the score pad, the empty and ended states |
+| Playwright | A whole match at the three sizes: first visit, players, scores, settle, end, reopen, export, import. The toggle pressed, dragged, and let go halfway, drawing together and opening. Fullscreen in and out with one button. Undo of a removed player, a new match, and an import. A share across two browser contexts: open, update, stop, expiry message, reconnect. Theme modes, and the reduced-motion preference. The forms of the cursor, at the laptop size. Stopping the server (`e2e/stop.spec.ts`): with a viewer connected, SIGTERM and SIGINT end the process within 2 s |
 | Lighthouse CI | `/`, and `/s/[id]` of a share the run creates first |
 | Load script `scripts/load-shares.mjs` | NFR-05, run by hand against a local production build before the first release, and again when the relay changes |
 | By hand at staging | NFR-02 over Cloudflare, and one stream left silent for longer than 125 seconds |
@@ -148,11 +149,11 @@ A deploy restarts the server. Asked to stop, the server closes every stream at o
 
 | Folder | Holds |
 | --- | --- |
-| `src/app/` | Routes: `/` (the application), `/s/[id]` (the shared Scoreboard, not indexed), `/api/shares/[id]`, the manifest, and the metadata; and the application's shell, with the Table window's tabs, its Display panel, and sharing |
+| `src/app/` | Routes: `/` (the application), `/s/[id]` (the shared Scoreboard, not indexed), `/api/shares/[id]`, the manifest, and the metadata; and the application's shell, with the toggle, the bar's Share and Settings, and sharing |
 | `src/match/`, `src/csv/` | Pure scoring rules and the CSV format |
 | `src/store/`, `src/share/` | The match on the device, and the browser's side of a share |
 | `src/relay/` | The server's side of a share, with every limit in `limits.ts` |
-| `src/table/`, `src/scoreboard/`, `src/motion/`, `src/ui/` | The Table and Match panels, the Scoreboard, their motion with the cursor, and the shared controls |
+| `src/table/`, `src/scoreboard/`, `src/motion/`, `src/ui/` | The Table's board and Match card, the Scoreboard, their motion with the cursor, and the shared controls |
 | `scripts/` | The icon generator, the servers that the end-to-end and performance tests run the build on (`serve-shared.mjs` adds one running share for Lighthouse), and the load script |
 | `public/` | The application's copies of the two logo files (`logo/`) and the install icons (`icons/`) |
 | `e2e/` | Playwright tests |
