@@ -45,7 +45,6 @@ export function useRiseEnd(
   useLayoutEffect(() => {
     if (!rising) return
     const running = root.current?.getAnimations?.({ subtree: true }) ?? []
-    if (!running.length) return done()
     let live = true
     // One that was cancelled, with the column it was on, is over too.
     Promise.allSettled(running.map((animation) => animation.finished)).then(() => live && done())

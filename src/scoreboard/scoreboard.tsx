@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { Snapshot } from '@/match/model'
 import { describeFinal, describeStandings, sameSnapshot } from '@/match/standings'
 import { canPlay } from '@/motion/can-play'
+import { useColumnResponse } from '@/motion/response'
 import { useRiseEnd } from '@/motion/rise'
 import { reducedMotion } from '@/motion/tokens'
 import { useMotion } from '@/motion/use-motion'
@@ -176,6 +177,9 @@ export function Scoreboard({
       observer?.disconnect()
     }
   }, [])
+
+  // At rest the columns answer the pointer and the finger.
+  useColumnResponse(root, snapshot.status === 'live' && !rising && !playing && !leaving, snapshot)
 
   return (
     <main

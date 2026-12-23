@@ -552,6 +552,60 @@
     }
   }
 
+  /*
+   * Column response (src/motion/response.ts): a column moves aside, and the held one is lengthened
+   * by a block of its ground. Each has a ground, which covers what the one before it gave up.
+   */
+  .columns[data-response] {
+    & .column {
+      position: relative;
+      translate: var(--shift, 0) 0;
+      transition: translate var(--transition-duration-step) var(--ease-step);
+
+      &:not([data-lead]) {
+        background-color: var(--color-field);
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        /* Behind what the column holds, which may reach into it. */
+        z-index: -1;
+        inset-block: 0;
+        left: 100%;
+        width: var(--grow, 0px);
+        background-color: inherit;
+        scale: 0 1;
+        transform-origin: left;
+        transition: scale var(--transition-duration-step) var(--ease-step);
+      }
+
+      &[data-held]::after {
+        scale: 1 1;
+      }
+    }
+
+    /* The letters of one that gives way narrow with its column. */
+    & :is(.column-name, .column-total) {
+      scale: var(--give, 1) 1;
+      transform-origin: left;
+      transition: scale var(--transition-duration-step) var(--ease-step);
+    }
+
+    & :is([data-name], [data-total]) {
+      font-stretch: var(--held-stretch, var(--stretch));
+      transition: font-stretch var(--transition-duration-step) var(--ease-step);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & .column,
+      & .column::after,
+      & :is(.column-name, .column-total, [data-name], [data-total]) {
+        transition: none;
+      }
+    }
+  }
+
   /* The top of the figures stands on one line, whatever their size. */
   /* Every part has its place, so that what rolls in can lie over what it stands for. */
   .column-rank,
