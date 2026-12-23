@@ -4,7 +4,7 @@ import type { NextConfig } from 'next'
 const scriptEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''
 
 // docs/SECURITY.md, Input Validation.
-const contentSecurityPolicy = `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
+const contentSecurityPolicy = `default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com${scriptEval}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
 
 const nextConfig: NextConfig = {
   output: 'standalone',
