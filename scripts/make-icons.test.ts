@@ -5,7 +5,7 @@ import { renderIcons } from './make-icons'
 
 const logo = readFileSync(new URL('../public/logo/salip_black.svg', import.meta.url), 'utf8')
 
-const ORANGE = [254, 106, 0]
+const ACCENT = [255, 46, 0]
 const BLACK = [18, 14, 12]
 
 let icons: Awaited<ReturnType<typeof renderIcons>>
@@ -35,7 +35,7 @@ describe('the icon set', () => {
     const image = await pixels(icons[path])
 
     expect([image.width, image.height, image.channels]).toEqual([width, height, 3])
-    expect(image.at(0, 0)).toEqual(ORANGE)
+    expect(image.at(0, 0)).toEqual(ACCENT)
     // The middle of the logo's top bar.
     expect(image.at(width / 2, height / 2 - (side * 3) / 8)).toEqual(BLACK)
   })
@@ -45,7 +45,7 @@ describe('the icon set', () => {
     let outside = 0
     for (let y = 0; y < 512; y++)
       for (let x = 0; x < 512; x++)
-        if (Math.hypot(x + 0.5 - 256, y + 0.5 - 256) > 0.4 * 512 && image.at(x, y)[0] !== ORANGE[0])
+        if (Math.hypot(x + 0.5 - 256, y + 0.5 - 256) > 0.4 * 512 && image.at(x, y)[0] !== ACCENT[0])
           outside++
 
     expect(outside).toBe(0)

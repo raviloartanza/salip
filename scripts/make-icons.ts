@@ -3,8 +3,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
-// DESIGN.md, Logo: Signal orange, oklch(0.70 0.20 45), in both theme modes.
-const BACKGROUND = '#fe6a00'
+// DESIGN.md, Logo: the accent, oklch(0.643 0.244 32), in both theme modes.
+const BACKGROUND = '#ff2e00'
 
 type Canvas = {
   width: number
