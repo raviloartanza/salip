@@ -115,13 +115,23 @@ function playSettle(
     return block
   }
 
-  /** A line on every ground that a pane shows. */
-  const draw = (pane: Pane, player: Player, drawn: Drawn, offset: () => number) => {
+  /** A line on every ground that a pane shows. `squeezed` where its letters change on the way. */
+  const draw = (
+    pane: Pane,
+    player: Player,
+    drawn: Drawn,
+    offset: () => number,
+    squeezed = false,
+  ) => {
     for (const layer of pane.layers) {
       const holder = drawLine(drawn, layer)
       for (const part of PARTS) {
         const element = partOf(holder, part)
-        if (element) element.style.transformOrigin = originOf(part)
+        if (!element) continue
+        element.style.transformOrigin = originOf(part)
+        // Letters that change width on the way are drawn once and stretched as a picture: drawn
+        // anew at every frame, type of this size is what a phone cannot keep up with.
+        if (squeezed) element.style.willChange = 'transform'
       }
       copies.push({ player, holder, offset })
     }
@@ -158,7 +168,7 @@ function playSettle(
       const block = addBlock(pane)
       moving.push({ block, player })
       const drawn = (b ?? a)!
-      draw(pane, player, drawn, () => (player.w - drawn.width) / 2)
+      draw(pane, player, drawn, () => (player.w - drawn.width) / 2, !!plan.shape)
     }
   } else {
     // The places stand, each with its ground. A line is drawn on every place that it crosses.
@@ -178,7 +188,8 @@ function playSettle(
       const earlier = from.standings.findIndex((other) => other.id === id)
       for (let at = Math.min(earlier, place); at <= Math.max(earlier, place); at++) {
         const { pane, x } = places[at]
-        draw(pane, player, b ?? a, () => player.x + player.inset - x)
+        const squeezed = pushes.has(id) || !!plan.shape
+        draw(pane, player, b ?? a, () => player.x + player.inset - x, squeezed)
       }
     }
     // A climber has a block of its own, above the rest: the longest climb on top.
@@ -189,7 +200,7 @@ function playSettle(
       pane.outer.style.zIndex = String(10 + climbs.size - climb.order)
       const block = addBlock(pane)
       moving.push({ block, player })
-      draw(pane, player, b, () => player.inset)
+      draw(pane, player, b, () => player.inset, true)
     }
   }
 
