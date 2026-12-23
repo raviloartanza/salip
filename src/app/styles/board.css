@@ -467,7 +467,8 @@
     & > input {
       display: block;
       width: calc(100% - 0.75rem);
-      height: min(var(--row) - 0.75rem, var(--figure) * 2.25);
+      /* A finger's target, however short the row. */
+      height: clamp(2.75rem, var(--figure) * 2.25, var(--row) - 0.75rem);
       margin: auto;
       padding: 0;
       border-radius: var(--radius-flap);

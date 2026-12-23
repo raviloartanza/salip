@@ -240,6 +240,39 @@ test('shows the largest total and distance whole in their column', async ({ page
   await expect.poll(spill).toBe(0)
 })
 
+test('gives a finger 44 px on every score and on the main button', async ({ page }) => {
+  test.skip(!isTouch(), 'a finger')
+  // Where the rows are at their least: a narrow phone, then the same one on its side.
+  const sizes = isPhone()
+    ? [
+        { width: 320, height: 640 },
+        { width: 844, height: 390 },
+      ]
+    : [page.viewportSize()!]
+  await seed(
+    page,
+    Array.from({ length: 8 }, (_, i): [string, number] => [`Team ${i + 1}`, i]),
+  )
+  await openTable(page)
+
+  for (const size of sizes) {
+    await page.setViewportSize(size)
+    await expect
+      .poll(() =>
+        page
+          .locator('.board-table input[data-round], .main-button')
+          .evaluateAll((targets) =>
+            Math.min(
+              ...targets
+                .filter((target) => target.getClientRects().length)
+                .map((target) => Math.round(target.getBoundingClientRect().height)),
+            ),
+          ),
+      )
+      .toBeGreaterThanOrEqual(44)
+  }
+})
+
 test('follows what another tab does', async ({ page, context }) => {
   await openTable(page)
   const other = await context.newPage()
