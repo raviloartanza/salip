@@ -75,25 +75,40 @@ function length(element: HTMLElement, upright: boolean): number {
   return (upright ? box?.height : box?.width) ?? 0
 }
 
-/** The length of `element`'s text at `size` and `stretch`, which it keeps. */
-function lengthAt(element: HTMLElement, size: number, stretch: number, upright = false) {
-  element.style.fontSize = `${size}px`
-  element.style.fontStretch = `${stretch}%`
-  return length(element, upright)
+/*
+ * Elements are measured together: all set, and then all read, so that the page is laid out once for
+ * the lot and not once for each.
+ */
+
+/** The lengths of the texts at `size` and `stretch`, which they keep. */
+function lengthsAt(elements: HTMLElement[], size: number, stretch: number, upright = false) {
+  for (const element of elements) {
+    element.style.fontSize = `${size}px`
+    element.style.fontStretch = `${stretch}%`
+  }
+  return elements.map((element) => length(element, upright))
 }
 
-/** Narrows `element`'s letters as far as `room` asks. */
+/** Narrows the letters of each element as far as `room` asks, from the width it prefers. */
 function narrow(
-  element: HTMLElement,
-  { size, width, room }: { size: number; width: number; room: number },
+  items: { element: HTMLElement; width: number }[],
+  { size, room }: { size: number; room: number },
   upright = false,
 ) {
-  const narrowest = lengthAt(element, size, NARROWEST, upright)
-  const preferred = lengthAt(element, size, width, upright)
-  let stretch = fittedStretch({ room, narrowest, preferred, width })
+  const elements = items.map((item) => item.element)
+  const narrowest = lengthsAt(elements, size, NARROWEST, upright)
+  for (const { element, width } of items) element.style.fontStretch = `${width}%`
+  const preferred = elements.map((element) => length(element, upright))
+  let open = items.map(({ element, width }, i) => ({
+    element,
+    stretch: fittedStretch({ room, narrowest: narrowest[i], preferred: preferred[i], width }),
+  }))
   // Letters are not quite as narrow as their width's number says, so it may take a second look.
-  while (lengthAt(element, size, stretch, upright) > room && stretch > NARROWEST) {
-    stretch = Math.max(NARROWEST, stretch - 2)
+  while (open.length > 0) {
+    for (const { element, stretch } of open) element.style.fontStretch = `${stretch}%`
+    open = open
+      .filter(({ element, stretch }) => stretch > NARROWEST && length(element, upright) > room)
+      .map(({ element, stretch }) => ({ element, stretch: Math.max(NARROWEST, stretch - 2) }))
   }
 }
 
@@ -122,15 +137,17 @@ export function fitColumns(list: HTMLElement) {
   let tallest = 0
   for (const group of groups) {
     const width = across(group)
-    const longest = Math.max(...group.map((c) => lengthAt(c.total, 100, NARROWEST)))
+    const totals = group.map((c) => c.total)
+    const longest = Math.max(...lengthsAt(totals, 100, NARROWEST))
     // Nothing is laid out, as in a test's browser.
     if (!(width > 0 && longest > 0)) return
     const share = group[0].wide ? TALLEST_WIDE : TALLEST
     const size = totalSize({ width, longest, tallest: list.clientHeight * share })
-    for (const { rank, total } of group) {
-      narrow(total, { size, width: 100, room: width })
-      rank.style.fontSize = `${rankSize(size)}px`
-    }
+    narrow(
+      totals.map((element) => ({ element, width: 100 })),
+      { size, room: width },
+    )
+    for (const { rank } of group) rank.style.fontSize = `${rankSize(size)}px`
     tallest = Math.max(tallest, size)
   }
   // The lines of the ranks and the totals, the same in every column.
@@ -139,16 +156,19 @@ export function fitColumns(list: HTMLElement) {
   for (const group of groups) {
     // A name filled to the last pixel may be rounded over it, and end in an ellipsis.
     const room = Math.min(...group.map((c) => c.name.clientHeight)) - SPARE
-    const longest = Math.max(...group.map((c) => lengthAt(c.name, 100, NARROWEST, true)))
+    const names = group.map((c) => c.name)
+    const longest = Math.max(...lengthsAt(names, 100, NARROWEST, true))
     const size = nameSize({
       column: Math.min(...group.map((c) => c.column.clientWidth)),
       width: across(group),
       room,
       longest,
     })
-    for (const { name, lead } of group) {
-      narrow(name, { size, width: lead ? 125 : 100, room }, true)
-    }
+    narrow(
+      group.map(({ name, lead }) => ({ element: name, width: lead ? 125 : 100 })),
+      { size, room },
+      true,
+    )
   }
   columns.forEach(dress)
 }

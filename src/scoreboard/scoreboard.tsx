@@ -17,11 +17,37 @@ import { useWakeLock } from './wake-lock'
 /** What is left of a settle under the reduced-motion preference (DESIGN.md, Motion). */
 const FADE_MS = 150
 
+type Settle = {
+  from: Snapshot
+  to: Snapshot
+  /** Which settle of this view it is. */
+  n: number
+  /** `from` as it was on the screen, if that is at hand. */
+  picture: HTMLElement | null
+}
+
 /** What the announcement says once `next` has taken the place of `before`. */
 function sentenceAfter(before: Snapshot, next: Snapshot, said: string): string {
   // Of another match there is no change to tell, and the end is said below.
   if (!sameMatch(before, next) || before.status !== next.status) return ''
   return next.status === 'live' && settled(before, next) ? describeStandings(next) : said
+}
+
+const fit = (board: HTMLElement, lists: string) =>
+  board.querySelectorAll<HTMLElement>(lists).forEach(fitColumns)
+
+const sizeOf = (board: HTMLElement) => `${board.clientWidth}x${board.clientHeight}`
+
+/** A copy of the list as it is drawn, for a settle to start from without measuring anything. */
+function copyOf(board: HTMLElement): { size: string; list: HTMLElement } | null {
+  const list = board.querySelector<HTMLElement>('[data-columns]')
+  if (!list) return null
+  const copy = list.cloneNode(true) as HTMLElement
+  for (const over of copy.querySelectorAll('.column-over')) over.remove()
+  delete copy.dataset.rise
+  delete copy.dataset.columns
+  copy.dataset.picture = 'drawn'
+  return { size: sizeOf(board), list: copy }
 }
 
 /** Those whose columns are wider: the leaders, unless everybody leads. */
@@ -72,8 +98,9 @@ export function Scoreboard({
   // The settle that is playing, from the standings that were on the screen. One to a snapshot: the
   // next one, or a view that leaves, ends it where it would have ended.
   const motion = useMotion()
-  const [settle, setSettle] = useState<{ from: Snapshot; to: Snapshot; n: number } | null>(null)
+  const [settle, setSettle] = useState<Settle | null>(null)
   const settles = useRef(0)
+  const held = useRef<ReturnType<typeof copyOf>>(null)
   const playing = settle && settle.to === snapshot && !leaving ? settle : null
   const ended = useCallback(() => setSettle(null), [])
   useEffect(() => {
@@ -91,7 +118,15 @@ export function Scoreboard({
     else if (view.play !== 'nothing') setRising(false)
     // Without its motion, or with no one to see it, a settle is over at once.
     if (view.play === 'settle' && motion && canPlay()) {
-      setSettle({ from: view.from, to: snapshot, n: ++settles.current })
+      // What this view drew last is at hand, unless the board has another size by now.
+      const copy = held.current
+      const drawnBefore = copy && seen === view.from && copy.size === sizeOf(root.current!)
+      setSettle({
+        from: view.from,
+        to: snapshot,
+        n: ++settles.current,
+        picture: drawnBefore ? copy.list : null,
+      })
     } else if (view.play === 'settle' && 'matchMedia' in window && reducedMotion()) {
       root.current?.animate?.({ opacity: [0, 1] }, FADE_MS)
     }
@@ -105,29 +140,40 @@ export function Scoreboard({
     return () => cancelAnimationFrame(frame)
   }, [snapshot, memory, motion])
 
+  // Each list is measured once for what it shows: every measurement lays the page out, and a settle
+  // is about to start.
+  useLayoutEffect(() => {
+    fit(root.current!, '[data-columns]')
+    held.current = copyOf(root.current!)
+  }, [snapshot])
+  useLayoutEffect(() => fit(root.current!, '[data-picture=""]'), [playing])
+
   useLayoutEffect(() => {
     const element = root.current!
-    const fit = () =>
-      element.querySelectorAll<HTMLElement>('[data-columns], [data-picture]').forEach(fitColumns)
-    fit()
-    // A settle that was drawn for another size, as after a turn of the device, goes to its end.
-    let size = ''
+    const both = () => {
+      fit(element, '[data-columns], [data-picture]')
+      held.current = copyOf(element)
+    }
+    let size = sizeOf(element)
     const resized = () => {
-      const now = `${element.clientWidth}x${element.clientHeight}`
-      if (size && now !== size) setSettle(null)
-      size = now
-      fit()
+      if (sizeOf(element) === size) return
+      size = sizeOf(element)
+      // A settle that was drawn for another size, as after a turn of the device, goes to its end.
+      setSettle(null)
+      both()
     }
     const observer = 'ResizeObserver' in window ? new ResizeObserver(resized) : null
     observer?.observe(element)
     // Text measured in the fallback face is measured again in its own.
     let gone = false
-    document.fonts?.ready.then(() => !gone && fit())
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      document.fonts.ready.then(() => !gone && both())
+    }
     return () => {
       gone = true
       observer?.disconnect()
     }
-  }, [snapshot, playing])
+  }, [])
 
   return (
     <main
@@ -148,13 +194,23 @@ export function Scoreboard({
         />
       )}
       {playing && (
-        <div className="before" aria-hidden="true" inert>
-          <Columns
-            standings={playing.from.standings}
-            wide={wideColumns(playing.from)}
-            label="Standings before"
-            picture
-          />
+        <div
+          key={`before-${playing.n}`}
+          ref={(element) => {
+            if (playing.picture) element?.replaceChildren(playing.picture)
+          }}
+          className="before"
+          aria-hidden="true"
+          inert
+        >
+          {!playing.picture && (
+            <Columns
+              standings={playing.from.standings}
+              wide={wideColumns(playing.from)}
+              label="Standings before"
+              picture
+            />
+          )}
         </div>
       )}
       {playing && motion && (

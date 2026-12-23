@@ -31,7 +31,7 @@ export function Columns({
     <List
       aria-label={label}
       data-columns={picture ? undefined : true}
-      data-picture={picture || undefined}
+      data-picture={picture ? '' : undefined}
       data-rise={rising || undefined}
       className="columns"
       style={{ gridTemplateColumns: tracks.join(' ') }}

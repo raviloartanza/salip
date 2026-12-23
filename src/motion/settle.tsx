@@ -56,6 +56,13 @@ function gapAfter(order: string[], id: string, in_: Map<string, Column>): Box {
   return { x: neighbour ? neighbour.x + neighbour.w : 0, w: 0 }
 }
 
+/** How a column is dressed: its sizes as fit.ts set them, and its ground. */
+const dress = ({ li }: Column) =>
+  [...li.querySelectorAll<HTMLElement>('[data-rank], [data-name], [data-total]')]
+    .map((element) => element.style.cssText)
+    .concat(li.dataset.lead ?? '')
+    .join()
+
 const figure = (rank: number | null) => (rank === null ? '' : String(rank))
 
 /** Plays one settle on `board`. Returns what takes the stage away again. */
@@ -120,10 +127,13 @@ function playSettle(
     const end = b ?? gapAfter(oldOrder, id, is)
     const middle = setChanged ? end : passed.get(id)!
     const stops = [start, middle, end].map(({ x, w }) => ({ x, w })) as Mover['stops']
+    // One that looks the same before and after is drawn once: what changes in it rolls.
+    const same =
+      !!a && !!b && !plan.renamed.includes(id) && Math.abs(a.w - b.w) <= 1 && dress(a) === dress(b)
     const card: Mover = {
       id,
       from: a,
-      to: b,
+      to: same ? undefined : b,
       views: [],
       max: Math.max(...stops.map((stop) => stop.w)) + 2,
       pos: { ...stops[0] },
@@ -147,7 +157,7 @@ function playSettle(
     // A leader who leaves the match leaves the accent standing, for the next one to move under.
     const gone = !!block.from && plan.left.includes(block.from)
     const end = target?.stops[2] ?? away(start.w)
-    const lens: Lens = drawLens(Math.max(start.w, end.w) + 2, stage)
+    const lens: Lens = drawLens(Math.max(start.w, end.w) + 2, stage, origin.width)
     const reach = span([...(source?.stops ?? [start]), end])
     // Every card that is under the block at some time is drawn on it, on its way past too.
     for (const card of cards.values()) {
@@ -158,7 +168,28 @@ function playSettle(
     return { lens, source: gone ? null : source, start, end, at, way: { k: 0 } }
   })
 
+  // GSAP drives numbers only, and everything on the stage is written from them here: asked to move
+  // an element itself, it first reads its styles, which lays the page out again between two writes.
   const timeline = gsap.timeline({ onUpdate: render, onComplete: done })
+  const writes: (() => void)[] = []
+  /** `write` gets the way from 0 to 1, at every frame on which it has moved. */
+  const drive = (at: number, duration: number, ease: string, write: (way: number) => void) => {
+    const to = { way: 0 }
+    let written = -1
+    timeline.to(to, { way: 1, duration, ease }, at)
+    writes.push(() => to.way !== written && write((written = to.way)))
+  }
+  /** `apply` happens once, when the playhead reaches `when`. */
+  const turnAt = (when: number, apply: () => void) => {
+    let done_ = false
+    writes.push(() => {
+      if (done_ || timeline.time() < when) return
+      done_ = true
+      apply()
+    })
+  }
+  const show = (element: HTMLElement, shown: boolean) =>
+    (element.style.visibility = shown ? 'visible' : 'hidden')
   const each = <T,>(card: Mover, get: (view: View) => T | null | undefined) =>
     card.views.map(get).filter((found): found is T => !!found)
 
@@ -175,6 +206,7 @@ function playSettle(
         }
       }
     }
+    for (const write of writes) write()
     for (const { lens, source, start, end, way } of lenses) {
       // It leaves from where its column is now, which may still be stepping aside.
       const x = source ? source.pos.x + source.shift.x : start.x
@@ -198,21 +230,18 @@ function playSettle(
       for (const column of each(card, (view) => view.from)) {
         const element = partOf(column, 'total')!
         if (squeeze < 1) {
-          gsap.set(element, { transformOrigin: '0% 100%' })
-          timeline.to(element, { scaleX: squeeze, duration, ease: 'salip-step' }, at)
+          element.style.transformOrigin = '0% 100%'
+          drive(at, duration, 'salip-step', (way) => {
+            element.style.transform = `scaleX(${1 + (squeeze - 1) * way})`
+          })
         }
         const strips = rollFigures(element, said, next, b > a)
         const apart = Math.min(0.04, 0.2 / Math.max(1, strips.length - 1))
         for (const { strip, order } of strips) {
-          timeline.to(
-            strip,
-            {
-              yPercent: b > a ? -100 : 100,
-              duration: duration - apart * (strips.length - 1),
-              ease: 'salip-step',
-            },
-            at + apart * order,
-          )
+          const rolls = duration - apart * (strips.length - 1)
+          drive(at + apart * order, rolls, 'salip-step', (way) => {
+            strip.style.transform = `translate3d(0,${(b > a ? -100 : 100) * way}%,0)`
+          })
         }
       }
     }
@@ -229,7 +258,10 @@ function playSettle(
         for (const { outer, frame } of card.views) {
           // The longest climb passes above the others.
           outer.style.zIndex = String(10 + climbs.size - climb.place)
-          timeline.set(frame, { autoAlpha: 1 }, start).set(frame, { autoAlpha: 0 }, start + travel)
+          for (const half of frame) {
+            turnAt(start, () => show(half, true))
+            turnAt(start + travel, () => show(half, false))
+          }
         }
         timeline
           .to(card.lift, { y: LIFT, duration: quick, ease: 'salip-quick' }, start)
@@ -277,9 +309,12 @@ function playSettle(
       if (next && gains(id)) next.dataset.waiting = ''
       // One that only the picture after has shows from the start.
       if (!next || !column) continue
-      gsap.set(next, { autoAlpha: 0 })
+      show(next, false)
       if (turn !== null) {
-        timeline.set(column, { autoAlpha: 0 }, turn).set(next, { autoAlpha: 1 }, turn)
+        turnAt(turn, () => {
+          show(column, false)
+          show(next, true)
+        })
       }
     }
     if (a && b && shaping) {
@@ -308,11 +343,9 @@ function playSettle(
         const element = column && partOf(column, 'rank')
         if (!element) continue
         for (const { strip } of rollFigures(element, figure(before_), figure(after_), up)) {
-          timeline.to(
-            strip,
-            { yPercent: up ? -100 : 100, duration: step, ease: 'salip-step' },
-            Math.max(0, landed),
-          )
+          drive(Math.max(0, landed), step, 'salip-step', (way) => {
+            strip.style.transform = `translate3d(0,${(up ? -100 : 100) * way}%,0)`
+          })
         }
       }
     }
@@ -327,20 +360,19 @@ function playSettle(
           return span
         })
         name.replaceChildren(...letters)
-        timeline.from(
-          letters,
-          { xPercent: -100, duration: step, ease: 'salip-step', stagger: BEATS.letters },
-          plan.take.at,
-        )
+        letters.forEach((letter, i) => {
+          drive(plan.take!.at + i * BEATS.letters, step, 'salip-step', (way) => {
+            letter.style.transform = `translate3d(${-100 * (1 - way)}%,0,0)`
+          })
+        })
       }
     }
   }
 
   for (const { lens, at, way } of lenses) {
-    gsap.set(lens.outer, { autoAlpha: 0 })
-    timeline
-      .set(lens.outer, { autoAlpha: 1 }, at)
-      .to(way, { k: 1, duration: plan.take!.duration, ease: 'salip-travel' }, at)
+    show(lens.outer, false)
+    turnAt(at, () => show(lens.outer, true))
+    timeline.to(way, { k: 1, duration: plan.take!.duration, ease: 'salip-travel' }, at)
   }
 
   render()

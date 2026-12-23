@@ -137,13 +137,14 @@ export type Lens = {
   world: HTMLElement
 }
 
-export function drawLens(max: number, parent: HTMLElement): Lens {
+export function drawLens(max: number, parent: HTMLElement, width: number): Lens {
   const outer = box('stage-lens', parent)
   outer.style.width = `${max}px`
   const inner = box('stage-inner', outer)
   inner.style.width = `${max}px`
   const world = box('stage-world', inner)
-  world.style.width = `${parent.clientWidth}px`
+  // Given, not read: reading it here would lay the page out in the middle of the drawing.
+  world.style.width = `${width}px`
   return { max, outer, inner, world }
 }
 
