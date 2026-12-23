@@ -341,8 +341,9 @@
     }
 
     /* A tall row would make the letters too large for a phone's name column: no larger than
-       leaves a name of 8 letters whole, at its narrowest. */
-    .board-table .name {
+       leaves a name of 8 letters whole, at its narrowest. A rank is of one line with its name. */
+    .board-table .name,
+    .board-table td[data-part="rank"] {
       font-size: min(var(--large), var(--name) * 0.21);
     }
 

@@ -147,6 +147,26 @@ test('gives two players large rows, and keeps names and long figures whole in th
   await expect.poll(over).toEqual([])
 })
 
+// A phone's names are no larger than their column lets them be, and a rank stands in one line with
+// its name (DESIGN.md, Typography).
+test('sets a rank no larger than the name beside it', async ({ page }) => {
+  await seed(page, [
+    ['Raka', 1],
+    ['Dina', 2],
+  ])
+  await openTable(page)
+
+  const sizes = () =>
+    page.locator('tbody tr[data-player]').evaluateAll((rows) =>
+      rows.map((row) => {
+        const size = (selector: string) =>
+          parseFloat(getComputedStyle(row.querySelector(selector)!).fontSize)
+        return size('td[data-part="rank"]') - size('input[data-name]')
+      }),
+    )
+  await expect.poll(sizes).toEqual([0, 0])
+})
+
 test('goes from the last player to the first row of the next round in the new order', async ({
   page,
 }) => {
