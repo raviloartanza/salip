@@ -8,6 +8,7 @@ import {
   covered,
   errorsOf,
   openTable,
+  panel,
   risen,
   seed,
   stir,
@@ -15,7 +16,6 @@ import {
   visit,
 } from './support'
 
-const isPhone = () => test.info().project.name === 'phone'
 const navbar = (page: Page) => page.getByRole('navigation', { name: 'Windows' })
 const exit = (page: Page) => button(page, 'Exit fullscreen')
 
@@ -29,9 +29,9 @@ const lightness = (page: Page) =>
     return (red + green + blue) / 3 > 128 ? 'light' : 'dark'
   })
 
-/** From the header of the Table, and on a phone from the menu. */
+/** From the Display panel. */
 async function fillScreen(page: Page) {
-  if (isPhone()) await act(page, 'button', 'Menu')
+  await panel(page, 'Display')
   await act(page, 'button', 'Fullscreen')
 }
 
@@ -57,18 +57,19 @@ test('changes the theme mode at once, in other tabs too, and remembers it', asyn
   await page.bringToFront()
   expect(await lightness(page)).toBe('dark')
 
-  await act(page, 'button', 'Menu')
-  await expect(button(page, 'System')).toHaveAttribute('aria-pressed', 'true')
-  await act(page, 'button', 'Light')
+  const mode = (name: string) => page.getByRole('radio', { name, exact: true })
+  await panel(page, 'Display')
+  await expect(mode('System')).toBeChecked()
+  await act(page, 'radio', 'Light')
 
-  await expect(button(page, 'Light')).toHaveAttribute('aria-pressed', 'true')
+  await expect(mode('Light')).toBeChecked()
   expect(await lightness(page)).toBe('light')
   await expect.poll(() => lightness(other)).toBe('light')
 
   await page.reload()
   await expect.poll(() => lightness(page)).toBe('light')
-  await act(page, 'button', 'Menu')
-  await act(page, 'button', 'System')
+  await panel(page, 'Display')
+  await act(page, 'radio', 'System')
   expect(await lightness(page)).toBe('dark')
   await expect.poll(() => lightness(other)).toBe('dark')
   expect(errors).toEqual([])
@@ -111,6 +112,7 @@ test('opens the clean view where the browser has no fullscreen for a page', asyn
   await expect(exit(page)).toBeInViewport()
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false)
   // The Table keeps working, the score pad included.
+  await panel(page, 'Table')
   await act(page, 'textbox', 'Player 1, round 1')
   if (test.info().project.name === 'laptop') await page.keyboard.type('7')
   else {
@@ -135,9 +137,9 @@ async function share(page: Page) {
     ['Dina', 10],
   ])
   await openTable(page)
-  await act(page, 'button', 'Share')
+  await panel(page, 'Display')
   await act(page, 'button', 'Start sharing')
-  await expect(button(page, 'Share: live')).toBeVisible()
+  await expect(page.getByText('Live', { exact: true })).toBeVisible()
   return `http://${await page.getByTestId('share-link').textContent()}`
 }
 
@@ -162,7 +164,7 @@ test('gives a viewer fullscreen and the theme mode, and nothing else', async ({
 
   await stir(watching.page)
   await act(watching.page, 'button', 'Theme')
-  await act(watching.page, 'button', 'Light')
+  await act(watching.page, 'radio', 'Light')
   expect(await lightness(watching.page)).toBe('light')
   await watching.page.keyboard.press('Escape')
 

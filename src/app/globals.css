@@ -140,20 +140,72 @@
     }
   }
 
-  /* A 2 px outline in the colour of its text. */
+  /* A 2 px outline in the colour of its text. An ink block fills it from the left, and the type
+     changes colour where the block passes: the block carries the same words again. */
   .plain-button {
+    position: relative;
+    display: inline-flex;
     min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
     padding-inline: 1rem;
     border: 2px solid currentColor;
     font-weight: 500;
 
-    &:active:not(:disabled) {
-      background-color: var(--ring);
-      color: var(--under);
-    }
-
     &:disabled {
       font-weight: 300;
+    }
+  }
+
+  .plain-label,
+  .plain-fill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .plain-fill {
+    position: absolute;
+    inset: -2px;
+    background-color: var(--ring);
+    color: var(--under);
+    clip-path: inset(0 100% 0 0);
+    pointer-events: none;
+    transition: clip-path var(--transition-duration-step) var(--ease-step);
+  }
+
+  @media (hover: hover) {
+    .plain-button:hover:not(:disabled) > .plain-fill {
+      clip-path: inset(0);
+    }
+  }
+
+  .plain-button:active:not(:disabled) > .plain-fill {
+    clip-path: inset(0);
+    transition: clip-path var(--transition-duration-quick) var(--ease-quick);
+  }
+
+  .plain-button:disabled > .plain-fill {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plain-button > .plain-fill {
+      clip-path: inset(0);
+      opacity: 0;
+      transition: opacity 150ms;
+    }
+
+    .plain-button:active:not(:disabled) > .plain-fill {
+      opacity: 1;
+      transition: opacity 150ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) and (hover: hover) {
+    .plain-button:hover:not(:disabled) > .plain-fill {
+      opacity: 1;
     }
   }
 
@@ -255,22 +307,185 @@
     }
   }
 
-  /* Words side by side; the chosen one on the accent. */
-  .choice {
+  /* The icon shifts one step the way of what the button does. */
+  :is(.icon-button, .plain-button)[data-nudge] svg {
+    transition: translate var(--transition-duration-quick) var(--ease-quick);
+  }
+
+  @media (hover: hover) {
+    [data-nudge="up"]:hover:not(:disabled) svg {
+      translate: 0 -0.25rem;
+    }
+
+    [data-nudge="down"]:hover:not(:disabled) svg {
+      translate: 0 0.25rem;
+    }
+
+    [data-nudge="left"]:hover:not(:disabled) svg {
+      translate: -0.25rem 0;
+    }
+
+    [data-nudge="right"]:hover:not(:disabled) svg {
+      translate: 0.25rem 0;
+    }
+  }
+
+  [data-nudge="up"]:active:not(:disabled) svg {
+    translate: 0 -0.25rem;
+  }
+
+  [data-nudge="down"]:active:not(:disabled) svg {
+    translate: 0 0.25rem;
+  }
+
+  [data-nudge="left"]:active:not(:disabled) svg {
+    translate: -0.25rem 0;
+  }
+
+  [data-nudge="right"]:active:not(:disabled) svg {
+    translate: 0.25rem 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.icon-button, .plain-button)[data-nudge] svg {
+      transition: none;
+    }
+  }
+}
+
+/* Words side by side over a block of the accent that slides to the one in use: the tabs and a
+   choice. The block carries a copy of the words in black, which moves as far the other way, so the
+   copy stands still and the type changes colour where the block is. */
+@layer components {
+  .slider {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  }
+
+  .slider > .slider-word,
+  .slider-knockout > .slider-word {
     display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 0.5rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      font-weight var(--transition-duration-step) var(--ease-step),
+      font-stretch var(--transition-duration-step) var(--ease-step);
+
+    &[data-current] {
+      font-weight: 700;
+      font-stretch: 110%;
+    }
+
+    /* What a tab has to tell: a square, open while something is not as it should be. */
+    &[data-note]::after {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-left: 0.375rem;
+      border: 2px solid currentColor;
+    }
+
+    &[data-note="filled"]::after {
+      background-color: currentColor;
+    }
+  }
+
+  .slider-mark {
+    position: absolute;
+    z-index: 1;
+    inset: auto auto 0 0;
+    overflow: hidden;
+    width: calc(100% / var(--n));
+    height: 2.75rem;
+    background-color: var(--color-accent);
+    color: var(--color-black);
+    pointer-events: none;
+    translate: calc(var(--i) * 100%) 0;
+    transition: translate var(--transition-duration-step) var(--ease-step);
+  }
+
+  .slider-knockout {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    width: calc(var(--n) * 100%);
+    height: 100%;
+    translate: calc(var(--i) * -100% / var(--n)) 0;
+    transition: translate var(--transition-duration-step) var(--ease-step);
+  }
+
+  .tabs {
+    flex-shrink: 0;
+    padding-top: env(safe-area-inset-top);
+
+    & > button:focus-visible {
+      outline-offset: -5px;
+    }
+
+    &:has([aria-selected="true"]:focus-visible) > .slider-mark {
+      outline: 2px solid var(--color-black);
+      outline-offset: -5px;
+    }
+  }
+
+  .choice {
     border: 2px solid currentColor;
 
-    & button {
-      min-height: 2.75rem;
-      flex: 1;
-      padding-inline: 0.75rem;
-      font-weight: 500;
+    & > label {
+      position: relative;
+    }
 
-      &[aria-pressed="true"] {
-        background-color: var(--color-accent);
-        color: var(--color-black);
-        font-weight: 700;
+    /* The control itself, unseen, over its word and above the block. */
+    & input {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      margin: 0;
+      appearance: none;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline-offset: -5px;
       }
+
+      &:checked:focus-visible {
+        outline-color: var(--color-black);
+      }
+    }
+  }
+
+  /* Disabled: outlines, drawn light, and no accent. */
+  fieldset:disabled .choice {
+    & > .slider-word {
+      font-weight: 300;
+    }
+
+    & > .slider-mark {
+      background-color: transparent;
+      color: inherit;
+      outline: 2px solid currentColor;
+      outline-offset: -6px;
+    }
+
+    & .slider-knockout {
+      visibility: hidden;
+    }
+
+    & input {
+      cursor: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slider > .slider-word,
+    .slider-knockout > .slider-word,
+    .slider-mark,
+    .slider-knockout {
+      transition: none;
     }
   }
 }
@@ -987,6 +1202,69 @@
   }
 }
 
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes from-below {
+  from {
+    translate: 0 100%;
+  }
+}
+
+/* A figure leaves the way its number goes, and the next one follows it in. */
+@keyframes roll {
+  to {
+    translate: 0 var(--roll-to);
+  }
+}
+
+@keyframes leave-left {
+  to {
+    translate: -100% 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes vanish {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* A dialog comes further than the field before it, so the field arrives first. */
+@keyframes dialog-across {
+  from {
+    translate: -400% 0;
+  }
+}
+
+@keyframes field-across {
+  from {
+    translate: -100% 0;
+  }
+}
+
+@keyframes dialog-up {
+  from {
+    translate: 0 calc(100% + 100dvh);
+  }
+}
+
+@keyframes field-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
 /* The sides of what has a margin, clear of a notch. */
 @layer components {
   .edge {
@@ -1072,30 +1350,167 @@
     font-weight: 500;
     font-variant-numeric: tabular-nums;
 
-    /* The active cell: an accent frame. */
+    /* The active cell is framed by the one frame of the grid. */
     &:focus,
     &:focus-visible {
-      outline: 2px solid var(--color-accent);
-      outline-offset: -2px;
+      outline: none;
+    }
+  }
+
+  /* The frame of the active score, which travels from cell to cell (motion/frame.ts). Under the
+     columns and the row that stay, and it takes no press. */
+  .score-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    border: 2px solid var(--color-accent);
+    pointer-events: none;
+
+    &[data-invalid] {
+      border-style: dashed;
+      border-color: var(--color-accent-text);
     }
 
-    &[aria-invalid="true"] {
-      outline: 2px dashed var(--color-accent-text);
-      outline-offset: -2px;
+    &[data-locked] {
+      border-color: var(--color-ink);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* The name itself, and a rule under it while it has the focus, which draws from the left. */
+  .name-field {
+    display: flex;
+    position: relative;
+    min-width: 0;
+    flex: 1;
+
+    & > input {
+      width: 100%;
+      min-width: 0;
+      padding-inline: 0.5rem;
+      background-color: transparent;
+      font-size: var(--text-base);
+      text-overflow: ellipsis;
+
+      &:focus-visible {
+        outline: none;
+      }
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0.5rem;
+      bottom: 0.625rem;
+      left: 0.5rem;
+      border-bottom: 2px solid;
+      clip-path: inset(0 100% 0 0);
+      pointer-events: none;
+      transition: clip-path var(--transition-duration-step) var(--ease-step);
+    }
+
+    &:focus-within::after {
+      clip-path: inset(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        clip-path: inset(0);
+        opacity: 0;
+        transition: opacity 150ms;
+      }
+
+      &:focus-within::after {
+        opacity: 1;
+      }
     }
   }
 
   /* The leader's rank cell. */
   .rank-cell {
-    transition: background-color var(--transition-duration-step) var(--ease-step);
+    /* Flat accent that fills from the left: a crossfade would pass through tints of it. The figure
+       takes black as the fill reaches it. */
+    background: linear-gradient(var(--color-accent), var(--color-accent)) left / 0 100% no-repeat;
+    transition:
+      background-size var(--transition-duration-step) var(--ease-step),
+      color 0s linear calc(var(--transition-duration-step) / 2);
 
     &[data-lead] {
-      background-color: var(--color-accent);
+      background-size: 100% 100%;
       color: var(--color-black);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition:
+        background-color 150ms,
+        color 150ms;
+      background-image: none;
+
+      &[data-lead] {
+        background-color: var(--color-accent);
+      }
     }
   }
 
-  /* Where a removed row leaves from: a copy, scrolled as the grid is. */
+  /* A figure that rolls: the one that is said stays on the page, unseen under the roll. */
+  .figure {
+    position: relative;
+    display: inline-block;
+
+    &[data-rolling] > .figure-said {
+      color: transparent;
+    }
+
+    & > .figure-over {
+      position: absolute;
+      top: 0;
+      right: 0;
+    }
+  }
+
+  .figure-over {
+    display: flex;
+    white-space: pre;
+    pointer-events: none;
+
+    & .rolling {
+      animation: roll var(--transition-duration-step) var(--ease-step) both;
+      animation-delay: calc(var(--l) * 60ms);
+    }
+
+    & .roll-next {
+      translate: 0 100%;
+    }
+
+    &[data-roll="up"] .rolling {
+      --roll-to: -100%;
+    }
+
+    &[data-roll="down"] {
+      & .rolling {
+        --roll-to: 100%;
+      }
+
+      & .roll-next {
+        translate: 0 -100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & .rolling {
+        animation: none;
+        translate: 0 var(--roll-to);
+      }
+
+      animation: fade-in 150ms;
+    }
+  }
+
+  /* Where a removed row or round leaves from: a copy, scrolled as the grid is. */
   .row-ghost {
     position: absolute;
     z-index: 20;
@@ -1103,54 +1518,459 @@
     pointer-events: none;
   }
 
-  /* One main action at a time: while the score pad is out, its Next is the one, and End match stands
-     by as a plain button. */
-  .app:has([data-score-pad]) .end-control.main-button:not(:disabled) {
-    border: 2px solid currentColor;
-    background-color: transparent;
-    color: inherit;
+  .row-ghost tr {
+    background-color: var(--color-field);
+  }
 
-    & svg {
-      display: none;
+  .cell-copy {
+    position: absolute;
+    background-color: var(--color-field);
+  }
+
+  /* Over a new row or round while it opens: over the rounds and under the columns that stay. */
+  .open-cover {
+    position: absolute;
+    z-index: 5;
+    background-color: var(--color-field);
+    pointer-events: none;
+
+    &[data-over="head"] {
+      z-index: 25;
     }
   }
 
-  /* The score pad lies over the navbar. */
+  /* The score pad lies over the navbar, and rises from the bottom edge. */
   .score-pad {
     position: relative;
     z-index: 45;
+    margin-top: auto;
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    animation: from-below var(--transition-duration-step) var(--ease-step);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: fade-in 150ms;
+    }
   }
 
+  .pad-grid {
+    display: grid;
+    max-width: 36rem;
+    margin-inline: auto;
+    gap: 0.375rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+    grid-template-areas:
+      "k1 k2 k3 del"
+      "k4 k5 k6 sign"
+      "k7 k8 k9 done"
+      "k0 k0 k0 next";
+    grid-auto-rows: 3rem;
+
+    /* A phone on its side: two rows, so that the grid stays in view above them. */
+    @media (height <= 30rem) {
+      max-width: 48rem;
+      grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.5fr);
+      grid-template-areas:
+        "k1 k2 k3 k4 k5 del done"
+        "k6 k7 k8 k9 k0 sign next";
+      grid-auto-rows: 2.75rem;
+    }
+  }
+
+  /* A pressed key fills with the accent, and empties downwards. */
   .pad-key {
+    position: relative;
     display: flex;
-    height: 3rem;
+    overflow: hidden;
+    isolation: isolate;
     align-items: center;
     justify-content: center;
     border: 2px solid currentColor;
     font-size: var(--text-lg);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+    transition:
+      color var(--transition-duration-step) var(--ease-step),
+      border-color var(--transition-duration-step) var(--ease-step);
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background-color: var(--color-accent);
+      translate: 0 100%;
+      transition: translate var(--transition-duration-step) var(--ease-step);
+    }
 
     &:active {
       border-color: var(--color-accent);
-      background-color: var(--color-accent);
       color: var(--color-black);
+      transition: none;
+
+      &::before {
+        translate: 0 0;
+        transition: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &::before {
+        translate: 0 0;
+        opacity: 0;
+        transition: opacity 150ms;
+      }
+
+      &:active::before {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+/* The Table window (DESIGN.md): three panels. On a laptop all are in view, the Table on the field
+   over eight of the twelve columns, and Match above Display on the ink over the other four. Below it
+   the tabs open one at a time, and the others keep what was done in them. */
+@layer components {
+  .panels {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  /* One column beside the Table on a laptop; below it, no box of its own. */
+  .side {
+    display: contents;
+  }
+
+  .panel {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    /* Nothing is brought into view by scrolling a panel: each has its own place that scrolls. */
+    overflow: clip;
+  }
+
+  .panel-title {
+    flex-shrink: 0;
+    padding-block: 1.25rem 1rem;
+
+    @variant lg {
+      padding-block: 1rem 0.75rem;
+    }
+  }
+
+  /* What is under the navbar stays clear of it; the score pad lies over it. */
+  .panel-table {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+
+    &:has([data-score-pad]) {
+      padding-bottom: 0;
+    }
+  }
+
+  .panel-side {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--color-field) transparent;
+    scrollbar-width: thin;
+    /* The band the navbar lies in, on the field as everywhere: what scrolls ends above it. */
+    border-bottom: calc(3.5rem + env(safe-area-inset-bottom)) solid var(--color-field);
+  }
+
+  .panel-body {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+
+    /* Controls keep to a part of the grid where the screen is wide. */
+    & > * {
+      max-width: 32rem;
+    }
+
+    @variant lg {
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+    }
+  }
+
+  .table-area {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 0 1 auto;
+    flex-direction: column;
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+
+    @variant md {
+      padding-right: max(1.5rem, env(safe-area-inset-right));
+      padding-left: max(1.5rem, env(safe-area-inset-left));
+    }
+
+    @variant lg {
+      padding-right: 2rem;
+      padding-left: max(2rem, env(safe-area-inset-left));
+    }
+  }
+
+  .table-status {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-block: 0.75rem 0.25rem;
+
+    &:empty {
+      display: none;
+    }
+
+    &[data-pad] {
+      padding-block: 0.25rem;
+    }
+  }
+
+  /* The line of the first visit slides out at the first settle. */
+  .hint[data-leaving] {
+    animation: leave-left var(--transition-duration-step) var(--ease-step) forwards;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: fade-out 150ms forwards;
+    }
+  }
+
+  @media (width < 64rem) {
+    .panels > .panel,
+    .side > .panel {
+      grid-area: 1 / 1;
+    }
+
+    .panel:not([data-selected]) {
+      visibility: hidden;
+      content-visibility: hidden;
+    }
+  }
+
+  /* A phone on its side: the tabs say which panel it is, and the title gives up its line. */
+  @media (width < 64rem) and (height <= 30rem) {
+    .panel-title {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .panel-body {
+      padding-top: 1rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .panels {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .panel-table {
+      grid-column: span 8;
+    }
+
+    .panel-title {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+
+    .side {
+      display: flex;
+      overflow: hidden auto;
+      min-height: 0;
+      grid-column: span 4;
+      flex-direction: column;
+      overscroll-behavior: contain;
+      scrollbar-color: var(--color-field) transparent;
+      scrollbar-width: thin;
+    }
+
+    /* The navbar lies beside this column. */
+    .side > .panel-side {
+      flex: none;
+      overflow: visible;
+      border-bottom: 0;
+    }
+
+    .side > .panel-display {
+      flex: 1 0 auto;
+      border-top: 2px solid var(--color-field);
+    }
+
+  }
+
+  /* The stepper: minus, the number at the size of a title, plus. */
+  .stepper {
+    display: flex;
+    border: 2px solid currentColor;
+
+    & > .icon-button {
+      height: auto;
+      align-self: stretch;
+
+      /* The stepper is the outline; a key that cannot be used is drawn light. */
+      &:disabled {
+        outline: 0;
+      }
+    }
+  }
+
+  .stepper-figure {
+    position: relative;
+    display: flex;
+    width: 5.5rem;
+    border-inline: 2px solid currentColor;
+
+    & > input,
+    & > .figure-over {
+      font-size: var(--text-2xl);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & > input {
+      width: 100%;
+      min-width: 0;
+      background-color: transparent;
+      text-align: center;
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+    }
+
+    & > .figure-over {
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+    }
+
+    &[data-rolling] > input {
+      color: transparent;
+    }
+  }
+
+  fieldset:disabled .stepper {
+    font-weight: 300;
+
+    & input {
+      font-weight: 300;
+    }
+  }
+
+  /* The way to report a problem: a link, ruled, at the foot of the Display panel. */
+  .report {
+    display: inline-flex;
+    position: relative;
+    min-height: 2.75rem;
+    align-items: center;
+    font-weight: 500;
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0.625rem;
+      left: 0;
+      border-bottom: 2px solid;
+      transition: border-bottom-width var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    @media (hover: hover) {
+      &:hover::after {
+        border-bottom-width: 4px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        transition: none;
+      }
     }
   }
 }
 
 /* Dialog and menu. */
 @layer components {
+  /* A block in ink: at the left third on a laptop, and from the bottom below it. It comes along the
+     grid and pushes a full screen of field before it: no dimming, no fade. */
   .dialog {
-    /* Room for three answers beside what can be done first. */
-    max-width: min(36rem, calc(100% - 2rem));
-    margin: auto;
-    padding: 1.5rem;
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 2rem);
+    margin: 0;
+    padding: 1.5rem max(1.5rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom))
+      max(1.5rem, env(safe-area-inset-left));
+    overflow-y: auto;
     border: 0;
+    animation: dialog-up var(--transition-duration-step) var(--ease-step);
 
     &::backdrop {
-      background-color: transparent;
+      background-color: var(--color-field);
+      animation: field-up var(--transition-duration-step) var(--ease-step);
+    }
+
+    @variant lg {
+      inset: 0 auto 0 0;
+      display: flex;
+      width: calc(100% / 3);
+      height: 100dvh;
+      max-height: 100dvh;
+      flex-direction: column;
+      justify-content: center;
+      padding: 2rem;
+      animation-name: dialog-across;
+
+      &:not([open]) {
+        display: none;
+      }
+
+      &::backdrop {
+        animation-name: field-across;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-name: fade-in;
+      animation-duration: 150ms;
+
+      &::backdrop {
+        animation-name: fade-in;
+        animation-duration: 150ms;
+      }
+    }
+  }
+
+  .dialog-question {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* The answers, one under another, the whole width of the block. */
+  .dialog-answers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+
+    & > * {
+      width: 100%;
     }
   }
 
@@ -1195,86 +2015,6 @@
 
 /* Sharing. */
 @layer components {
-  /* An icon on a phone and a tablet, and with its word on a laptop. While a share runs it says so
-     itself: filled while it is live, and dashed while the server cannot be reached. */
-  .share-control {
-    display: inline-flex;
-    flex-shrink: 0;
-    min-width: 2.75rem;
-    height: 2.75rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border: 2px solid transparent;
-    font-weight: 500;
-
-    & span {
-      display: none;
-    }
-
-    &:active {
-      background-color: var(--ring);
-      color: var(--under);
-    }
-
-    @variant lg {
-      padding-inline: 0.875rem;
-      border-color: currentColor;
-
-      & span {
-        display: inline;
-      }
-    }
-
-    &[data-state="live"] {
-      padding-inline: 0.75rem;
-      border-color: var(--color-ink);
-      background-color: var(--color-ink);
-      color: var(--color-field);
-
-      & span {
-        display: inline;
-      }
-    }
-
-    &:is([data-state="reconnecting"], [data-state="stopping"]) {
-      border-style: dashed;
-      border-color: currentColor;
-
-      @variant md {
-        padding-inline: 0.75rem;
-
-        & span {
-          display: inline;
-        }
-      }
-    }
-  }
-
-  /* The panel: under its control, and on a phone a sheet from the bottom, as the menu is. */
-  .share-sheet {
-    &:popover-open {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
-
-    @variant md {
-      width: 22rem;
-    }
-
-    /* A message lies over the sheet's lower end, which makes room for it. */
-    @media (max-width: 47.99rem) {
-      &:has(.message) {
-        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-      }
-
-      & .message {
-        bottom: calc(1rem + env(safe-area-inset-bottom));
-      }
-    }
-  }
-
   .share-state {
     padding: 0 0.5rem;
     border: 2px dashed currentColor;
@@ -1285,11 +2025,59 @@
     }
   }
 
+  .share {
+    container-type: inline-size;
+  }
+
+  .share-live {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+
+    /* On a laptop the code and what goes with it stand side by side where the column has the width,
+       so that the code stays in view under the Match panel. */
+    @variant lg {
+      @container (width >= 24rem) {
+        flex-direction: row;
+
+        & .qr-code {
+          width: 12.5rem;
+        }
+      }
+    }
+  }
+
   .qr-code {
     width: min(100%, 16rem);
     aspect-ratio: 1;
     flex-shrink: 0;
-    align-self: center;
+  }
+
+  /* The code builds up row by row, and leaves the same way. */
+  .qr-row {
+    animation: appear 1ms step-end both;
+    animation-delay: calc(var(--r) * 10ms);
+  }
+
+  .qr-block[data-leaving] .qr-row {
+    animation: vanish 1ms step-end both;
+    animation-delay: calc(var(--r) * 10ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .qr-row,
+    .qr-block[data-leaving] .qr-row {
+      animation: none;
+    }
+
+    .qr-block {
+      animation: fade-in 150ms;
+
+      &[data-leaving] {
+        animation: fade-out 150ms forwards;
+      }
+    }
   }
 
   /* One tap selects the whole link, for who cannot use the button. */
@@ -1301,7 +2089,7 @@
   }
 }
 
-/* A block at the bottom left, above the navbar. It wipes in. */
+/* A block at the bottom left, above the navbar. It slides in from the left edge and out again. */
 @layer components {
   .message {
     position: fixed;
@@ -1311,13 +2099,18 @@
     margin: 0;
     padding: 0.5rem 1rem;
     border: 0;
+    /* It keeps its edge over a panel in the same ink. */
+    outline: 2px solid var(--color-field);
     align-items: center;
     gap: 0.75rem;
-    clip-path: inset(0);
-    transition: clip-path var(--transition-duration-step) var(--ease-step);
+    transition: translate var(--transition-duration-step) var(--ease-step);
 
     @starting-style {
-      clip-path: inset(0 100% 0 0);
+      translate: calc(-100% - 1rem) 0;
+    }
+
+    &[data-leaving] {
+      translate: calc(-100% - 1rem) 0;
     }
 
     &:popover-open {
@@ -1330,7 +2123,17 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      transition: none;
+      transition: opacity 150ms;
+
+      @starting-style {
+        translate: 0 0;
+        opacity: 0;
+      }
+
+      &[data-leaving] {
+        translate: 0 0;
+        opacity: 0;
+      }
     }
   }
 }

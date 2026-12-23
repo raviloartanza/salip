@@ -1,6 +1,7 @@
-// What the share panel says in each state of a share (DESIGN.md, Interface Components).
+// What the Display panel says in each state of a share (DESIGN.md, Interface Components).
 import { Copy } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { useLeaving } from '@/motion/leave'
 import { formatShareId } from '@/share/id'
 import type { ShareState } from '@/share/operator'
 import { Button, MainButton } from '@/ui/button'
@@ -11,93 +12,120 @@ const REFUSED = {
   rate: 'Too many shares from this connection. Your match keeps going here; try again in an hour.',
 }
 
-type Actions = {
+export type ShareProps = {
+  state: ShareState
   onStart: () => void
   onStop: () => void
   onCopy: (link: string) => void
 }
 
-export function SharePanel({ state, onStart, onStop, onCopy }: Actions & { state: ShareState }) {
-  switch (state.status) {
-    case 'off':
-    case 'starting':
-    case 'refused': {
-      const starting = state.status === 'starting'
-      return (
-        <>
-          {state.status === 'refused' ? (
-            <p role="alert" className="text-accent-text">
-              {REFUSED[state.reason]}
-            </p>
-          ) : (
-            <p>Let others watch the Scoreboard, live, on their own screens.</p>
-          )}
-          <div className="flex flex-wrap gap-3">
-            {/* The same button while it works, so that the focus stays on it. */}
-            <MainButton onClick={starting ? undefined : onStart} aria-disabled={starting}>
-              {starting ? 'Starting…' : 'Start sharing'}
-            </MainButton>
-            {starting && <Button onClick={onStop}>Cancel</Button>}
-          </div>
-        </>
-      )
-    }
-    case 'stopping':
-      return <p>Stopping. The link dies as soon as this device reaches the server again.</p>
-    case 'live':
-    case 'reconnecting':
-      return <Running {...state} onStop={onStop} onCopy={onCopy} />
-  }
-}
-
-function Running({
-  status,
-  id,
-  onStop,
-  onCopy,
-}: {
-  status: 'live' | 'reconnecting'
-  id: string
-  onStop: () => void
-  onCopy: (link: string) => void
-}) {
+export function SharePanel({ state, onStart, onStop, onCopy }: ShareProps) {
+  const running = state.status === 'live' || state.status === 'reconnecting' ? state : null
+  const starting = state.status === 'starting'
+  const offered = state.status === 'off' || state.status === 'refused' || starting
   // Built from the address the page was opened at (docs/ARCHITECTURE.md).
-  const path = `/s/${formatShareId(id)}`
-  const link = `${location.origin}${path}`
-  const live = status === 'live'
+  const path = running && `/s/${formatShareId(running.id)}`
+  const link = path && `${location.origin}${path}`
+  // The code leaves as it came, after the rest of a running share has gone.
+  const code = useRef<HTMLDivElement>(null)
+  const drawn = useLeaving(link, code)
+
+  // A button that is pressed may go with what it did: the focus goes on to what comes next, without
+  // scrolling the code out of a low window. A share that was running before takes no focus.
+  const next = useRef<'copy' | 'start' | null>(null)
+  const share = useRef<HTMLDivElement>(null)
   const copy = useRef<HTMLButtonElement>(null)
-  // The button that started the share has gone: the focus goes on to what comes next, without
-  // scrolling the code out of a low window.
-  useEffect(() => copy.current?.focus({ preventScroll: true }), [])
+  const start = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const target = next.current === 'copy' ? copy.current : start.current
+    if (!next.current || !target || document.activeElement !== document.body) return
+    next.current = null
+    target.focus({ preventScroll: true })
+    // What the start has brought is brought into view, as far as there is room.
+    share.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [state.status])
+
+  const begin = () => {
+    next.current = 'copy'
+    onStart()
+  }
+  const end = () => {
+    next.current = 'start'
+    onStop()
+  }
+
   return (
-    <>
-      <div className="flex flex-col items-start gap-2">
-        <p className="share-state text-sm" data-state={status}>
-          {live ? 'Live' : 'Reconnecting'}
+    <div ref={share} className="share flex flex-col items-stretch gap-3">
+      <h3 className="font-bold">Share</h3>
+      {state.status === 'refused' ? (
+        <p role="alert" className="text-accent-text">
+          {REFUSED[state.reason]}
         </p>
-        <p>
-          {live
-            ? 'Anyone with this link can watch. Only you can edit.'
-            : 'Viewers keep the last standings until this device reaches the server again.'}
-        </p>
-      </div>
-      <QrCode text={link} label="QR code of the scoreboard link" />
-      {/* Shown without the scheme, which nobody types, and broken only before the path. */}
-      <p data-testid="share-link" className="share-link">
-        {location.host}
-        <wbr />
-        <span className="whitespace-nowrap">{path}</span>
-      </p>
-      <MainButton ref={copy} onClick={() => onCopy(link)} className="self-start">
-        <span className="flex items-center gap-2">
-          <Copy aria-hidden size={20} />
-          Copy link
-        </span>
-      </MainButton>
-      <div className="flex flex-col items-start gap-2 border-t-2 pt-4">
-        <Button onClick={onStop}>Stop sharing</Button>
-        <p className="text-sm">Stopping ends this link for good.</p>
-      </div>
-    </>
+      ) : (
+        offered && <p>Let others watch the Scoreboard, live, on their own screens.</p>
+      )}
+      {running && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="share-state text-sm" data-state={state.status}>
+            {state.status === 'live' ? 'Live' : 'Reconnecting'}
+          </p>
+          <p>
+            {state.status === 'live'
+              ? 'Anyone with this link can watch. Only you can edit.'
+              : 'Viewers keep the last standings until this device reaches the server again.'}
+          </p>
+        </div>
+      )}
+      {state.status === 'stopping' && (
+        <p>Stopping. The link dies as soon as this device reaches the server again.</p>
+      )}
+      {(drawn.shown || link) && (
+        <div className="share-live">
+          {drawn.shown && (
+            <div
+              ref={code}
+              className="qr-block"
+              data-leaving={drawn.leaving || undefined}
+              aria-hidden={drawn.leaving || undefined}
+            >
+              <QrCode text={drawn.shown} label="QR code of the scoreboard link" />
+            </div>
+          )}
+          {link && (
+            <div className="flex flex-col items-start gap-3">
+              {/* Shown without the scheme, which nobody types, and broken only before the path. */}
+              <p data-testid="share-link" className="share-link">
+                {location.host}
+                <wbr />
+                <span className="whitespace-nowrap">{path}</span>
+              </p>
+              <MainButton ref={copy} onClick={() => onCopy(link)}>
+                <span className="flex items-center gap-2">
+                  <Copy aria-hidden size={20} />
+                  Copy link
+                </span>
+              </MainButton>
+              <div className="flex flex-col items-start gap-2 border-t-2 pt-3">
+                <Button onClick={end}>Stop sharing</Button>
+                <p className="text-sm">Stopping ends this link for good.</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {offered && (
+        <div className="flex flex-wrap gap-3">
+          {/* The same button while it works, so that the focus stays on it. */}
+          <MainButton
+            ref={start}
+            onClick={starting ? undefined : begin}
+            aria-disabled={starting}
+          >
+            {starting ? 'Starting…' : 'Start sharing'}
+          </MainButton>
+          {starting && <Button onClick={end}>Cancel</Button>}
+        </div>
+      )}
+    </div>
   )
 }

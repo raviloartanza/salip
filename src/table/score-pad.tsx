@@ -15,8 +15,14 @@ export function ScorePad({
   onDone: () => void
   onBlur: FocusEventHandler
 }) {
-  const key = (id: PadKey, content: ReactNode = id, name?: string, className = '') => (
-    <button type="button" aria-label={name} className={`pad-key ${className}`} onClick={() => onKey(id)}>
+  const key = (id: PadKey, area: string, content: ReactNode = id, name?: string) => (
+    <button
+      type="button"
+      aria-label={name}
+      className="pad-key"
+      style={{ gridArea: area }}
+      onClick={() => onKey(id)}
+    >
       {content}
     </button>
   )
@@ -31,23 +37,23 @@ export function ScorePad({
       onBlur={onBlur}
       className="score-pad on-ink shrink-0 touch-manipulation px-2 pt-2 select-none"
     >
-      <div className="mx-auto grid max-w-xl grid-cols-[repeat(3,1fr)_1.5fr] gap-1.5">
-        {key('1')}
-        {key('2')}
-        {key('3')}
-        {key('delete', <Delete aria-hidden size={20} />, 'Delete')}
-        {key('4')}
-        {key('5')}
-        {key('6')}
-        {key('sign', '±', 'Change sign')}
-        {key('7')}
-        {key('8')}
-        {key('9')}
-        <button type="button" className="pad-key" onClick={onDone}>
+      <div className="pad-grid">
+        {key('1', 'k1')}
+        {key('2', 'k2')}
+        {key('3', 'k3')}
+        {key('delete', 'del', <Delete aria-hidden size={20} />, 'Delete')}
+        {key('4', 'k4')}
+        {key('5', 'k5')}
+        {key('6', 'k6')}
+        {key('sign', 'sign', '±', 'Change sign')}
+        {key('7', 'k7')}
+        {key('8', 'k8')}
+        {key('9', 'k9')}
+        <button type="button" className="pad-key" style={{ gridArea: 'done' }} onClick={onDone}>
           Done
         </button>
-        {key('0', '0', undefined, 'col-span-3')}
-        <MainButton onClick={onNext}>
+        {key('0', 'k0')}
+        <MainButton onClick={onNext} style={{ gridArea: 'next' }}>
           Next
         </MainButton>
       </div>

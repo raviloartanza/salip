@@ -66,8 +66,10 @@ export function WindowMotion({
         })
         last = Math.max(last, columns.length - 1)
       }
-      const panels = [...root.querySelectorAll('[data-panel]')]
-      const ground = panels[0]?.closest('.window')
+      const all = [...root.querySelectorAll('[data-panel]')]
+      const ground = all[0]?.closest('.window')
+      // Where there are tabs, one panel is in view, and only that one takes a step.
+      const panels = all.filter((panel) => getComputedStyle(panel).visibility !== 'hidden')
       const behindScoreboard = toTable ? last : 0
       if (ground) {
         moves.push([ground, `translateX(${area.width}px)`, toTable, behindScoreboard])

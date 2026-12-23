@@ -14,22 +14,22 @@ import { flushSync } from 'react-dom'
 import {
   addPlayer,
   countPlayerScores,
-  countScoresAfter,
   parseScore,
   removePlayer,
   renamePlayer,
-  setRoundCount,
 } from '@/match/match'
 import { LIMITS, type Player } from '@/match/model'
 import { describeStandings } from '@/match/standings'
+import { useTravellingFrame } from '@/motion/frame'
+import { useLeaving } from '@/motion/leave'
 import { useMotion } from '@/motion/use-motion'
 import { type MatchStore, newId } from '@/store/store'
-import { IconButton, MainButton } from '@/ui/button'
+import { Button } from '@/ui/button'
 import { ConfirmDialog, type Question } from '@/ui/confirm-dialog'
+import { Panel } from '@/ui/panel'
 import { type Cell, tabStop } from './cells'
 import { type Entry, press, type PadKey } from './pad'
 import { type CellHandlers, PlayerRow } from './player-row'
-import { RoundStepper } from './round-stepper'
 import { ScorePad } from './score-pad'
 
 /** The score being written. */
@@ -48,7 +48,7 @@ const cellOf = (input: HTMLElement): Cell => ({
   round: Number(input.dataset.round),
 })
 
-const scores = (count: number) => (count === 1 ? '1 score' : `${count} scores`)
+export const countedScores = (count: number) => (count === 1 ? '1 score' : `${count} scores`)
 
 const never = () => () => {}
 const coarsePointer = () => window.matchMedia?.('(pointer: coarse)').matches ?? false
@@ -61,10 +61,19 @@ const ARROWS: Record<string, [rows: number, rounds: number]> = {
 }
 
 /**
- * The panel where the match is edited, and the one that decides when scores settle. An ended match is
- * shown locked, with the offer of a new one.
+ * The panel where players and scores are edited, and the one that decides when scores settle. An
+ * ended match is shown locked.
  */
-export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatch: () => void }) {
+export function TablePanel({
+  store,
+  shown = true,
+  tabbed = false,
+}: {
+  store: MatchStore
+  /** It is the panel that a tab has opened, where there are tabs. */
+  shown?: boolean
+  tabbed?: boolean
+}) {
   const { match, snapshot, settles, saved } = useSyncExternalStore(
     store.subscribe,
     store.getState,
@@ -80,6 +89,7 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
   const [said, setSaid] = useState({ settles, sentence: '' })
   const grid = useRef<HTMLDivElement>(null)
   const addPlayerButton = useRef<HTMLButtonElement>(null)
+  const hintLine = useRef<HTMLParagraphElement>(null)
   const motion = useMotion()
 
   // Set while rendering, so that it says what settled, and a later rename does not say it again.
@@ -89,7 +99,6 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
   const players = new Map(match.players.map((player) => [player.id, player]))
   const order = snapshot.standings.map((row) => row.id)
   const rounds = Array.from({ length: match.roundCount }, (_, index) => index + 1)
-  const addColumn = !locked && match.roundCount < LIMITS.rounds
   // Another tab may have removed the score being written.
   const active =
     cursor && players.has(cursor.playerId) && cursor.round <= match.roundCount ? cursor : null
@@ -112,11 +121,30 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
 
   const focusCell = (cell: Cell) => findCell(cell)?.focus()
 
-  // The pad shrinks the grid, and the sticky columns cover its edges.
+  // The pad shrinks the grid, and the sticky columns cover its edges. The last is as wide as the
+  // largest total needs.
   useLayoutEffect(() => {
     if (!active) return
+    const total = grid.current?.querySelector<HTMLElement>('th[data-col="total"]')
+    if (total) grid.current!.style.scrollPaddingRight = `${total.offsetWidth}px`
     findCell(active)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [padOpen, active, snapshot])
+
+  // A round that comes or goes is at the far end: it is brought into view, unless a score elsewhere
+  // is being written.
+  const seenRounds = useRef(match.roundCount)
+  useLayoutEffect(() => {
+    if (seenRounds.current === match.roundCount) return
+    seenRounds.current = match.roundCount
+    const element = grid.current!
+    if (!element.contains(document.activeElement)) element.scrollLeft = element.scrollWidth
+  }, [match.roundCount])
+
+  const frame = useTravellingFrame(
+    grid,
+    active ? `${active.playerId} ${active.round}` : null,
+    () => (active ? findCell(active) : null),
+  )
 
   // A key ends the pad: a score asks for no system keyboard while the pad is there, so the key came
   // from a keyboard of its own. The next touch on a score brings the pad back.
@@ -228,30 +256,15 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
   const askToRemove = (player: Player, name: string) => {
     const remove = () => {
       flushSync(() => store.change((now) => removePlayer(now, player.id)))
-      addPlayerButton.current?.focus()
+      // The rows are still where they were, so a focus that scrolls would jump the grid to them.
+      addPlayerButton.current?.focus({ preventScroll: true })
     }
     const lost = countPlayerScores(player)
     if (lost === 0) return remove()
     setQuestion({
-      sentence: `Remove ${name} and ${scores(lost)}?`,
+      sentence: `Remove ${name} and ${countedScores(lost)}?`,
       action: `Remove ${name}`,
       act: remove,
-    })
-  }
-
-  const changeRounds = (wanted: number) => {
-    const count = Math.min(LIMITS.rounds, Math.max(1, wanted))
-    const change = () => store.change((now) => setRoundCount(now, count))
-    const lost = countScoresAfter(match, count)
-    if (lost === 0) return change()
-    const gone = match.roundCount - count
-    setQuestion({
-      sentence:
-        gone === 1
-          ? `Remove round ${match.roundCount} and ${scores(lost)}?`
-          : `Remove rounds ${count + 1} to ${match.roundCount} and ${scores(lost)}?`,
-      action: gone === 1 ? `Remove round ${match.roundCount}` : `Remove ${gone} rounds`,
-      act: change,
     })
   }
 
@@ -261,143 +274,144 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
       : match.players.some((player) => !player.name.trim())
         ? 'Name your players, then enter round 1.'
         : 'Enter round 1.'
+  // It leaves at the first settle.
+  const line = useLeaving(hint, hintLine)
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      <div className="edge flex min-h-0 flex-1 flex-col">
-        <div ref={grid} data-panel className="table-scroll">
-          <table className="border-separate border-spacing-0">
-            <caption className="sr-only">Scores by player and round</caption>
-            <thead className="text-sm">
-              <tr>
-                <th scope="col" className="sticky top-0 left-0 z-30 bg-field">
-                  <div className="grid-head w-(--rank)">
-                    <span className="sr-only">Rank</span>
-                  </div>
-                </th>
-                <th scope="col" className="sticky top-0 left-(--rank) z-30 bg-field text-left">
-                  <div className="grid-head w-(--name) justify-start px-2">Player</div>
-                </th>
-                {rounds.map((round) => (
-                  <th
-                    key={round}
-                    scope="col"
-                    // The round being written.
-                    className={`sticky top-0 z-20 ${round === active?.round ? 'bg-ink text-field' : 'bg-field'}`}
-                  >
-                    <div className="grid-head w-(--round)">
-                      <span className="sr-only">Round </span>
-                      {round}
+    <>
+      <Panel name="table" title="Table" shown={shown} tabbed={tabbed} className="panel-table">
+        {/* What lies over the grid while it moves is put beside it, here. */}
+        <div className="table-area">
+          <div ref={grid} className="table-scroll">
+            <table className="border-separate border-spacing-0">
+              <caption className="sr-only">Scores by player and round</caption>
+              <thead className="text-sm">
+                <tr>
+                  <th scope="col" className="sticky top-0 left-0 z-30 bg-field">
+                    <div className="grid-head w-(--rank)">
+                      <span className="sr-only">Rank</span>
                     </div>
                   </th>
-                ))}
-                {addColumn && (
-                  <td className="sticky top-0 z-20 bg-field">
-                    <div className="grid-head w-11">
-                      <IconButton label="Add round" onClick={() => changeRounds(match.roundCount + 1)}>
-                        <Plus aria-hidden size={20} />
-                      </IconButton>
-                    </div>
-                  </td>
-                )}
-                <th scope="col" className="sticky top-0 right-0 z-30 bg-field">
-                  <div className="grid-head min-w-(--total) justify-end px-2">Total</div>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {snapshot.standings.map((standing) => {
-                const player = players.get(standing.id)
-                if (!player) return null
-                const mine = active?.playerId === player.id
-                return (
-                  <PlayerRow
-                    key={player.id}
-                    player={player}
-                    number={match.players.indexOf(player) + 1}
-                    standing={standing}
-                    texts={rounds.map((round) => textOf(player, round))}
-                    cursorRound={mine ? active.round : null}
-                    tabRound={stop.playerId === player.id ? stop.round : null}
-                    refused={mine && active.refused}
-                    // A locked score asks for no keyboard.
-                    inputMode={touch || locked ? 'none' : 'numeric'}
-                    locked={locked}
-                    addColumn={addColumn}
-                    handlers={handlers}
-                    onRename={(name) => store.change((now) => renamePlayer(now, player.id, name))}
-                    onRemove={
-                      !locked && match.players.length > 1
-                        ? () => askToRemove(player, standing.name)
-                        : undefined
-                    }
-                  />
-                )
-              })}
-              {!locked && match.players.length < LIMITS.players && (
-                <tr>
-                  <td colSpan={2} className="sticky left-0 z-10 bg-field">
-                    <button
-                      ref={addPlayerButton}
-                      type="button"
-                      onClick={() => store.change((now) => addPlayer(now, newId()))}
-                      className="grid-box flex w-full items-center gap-2 px-3 font-medium active:bg-ink active:text-field"
+                  <th scope="col" className="sticky top-0 left-(--rank) z-30 bg-field text-left">
+                    <div className="grid-head w-(--name) justify-start px-2">Player</div>
+                  </th>
+                  {rounds.map((round) => (
+                    <th
+                      key={round}
+                      scope="col"
+                      data-col={round}
+                      // The round being written.
+                      className={`sticky top-0 z-20 ${round === active?.round ? 'bg-ink text-field' : 'bg-field'}`}
                     >
-                      <Plus aria-hidden size={20} />
-                      Add player
-                    </button>
-                  </td>
+                      <div className="grid-head w-(--round)">
+                        <span className="sr-only">Round </span>
+                        {round}
+                      </div>
+                    </th>
+                  ))}
+                  <th scope="col" data-col="total" className="sticky top-0 right-0 z-30 bg-field">
+                    <div className="grid-head min-w-(--total) justify-end px-2">Total</div>
+                  </th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {snapshot.standings.map((standing) => {
+                  const player = players.get(standing.id)
+                  if (!player) return null
+                  const mine = active?.playerId === player.id
+                  return (
+                    <PlayerRow
+                      key={player.id}
+                      player={player}
+                      number={match.players.indexOf(player) + 1}
+                      standing={standing}
+                      texts={rounds.map((round) => textOf(player, round))}
+                      cursorRound={mine ? active.round : null}
+                      tabRound={stop.playerId === player.id ? stop.round : null}
+                      refused={mine && active.refused}
+                      // A locked score asks for no keyboard.
+                      inputMode={touch || locked ? 'none' : 'numeric'}
+                      locked={locked}
+                      handlers={handlers}
+                      onRename={(name) => store.change((now) => renamePlayer(now, player.id, name))}
+                      onRemove={
+                        !locked && match.players.length > 1
+                          ? () => askToRemove(player, standing.name)
+                          : undefined
+                      }
+                    />
+                  )
+                })}
+                {!locked && match.players.length < LIMITS.players && (
+                  <tr data-add>
+                    <td colSpan={2} className="sticky left-0 z-10 bg-field">
+                      <div className="grid-box flex items-center px-1">
+                        <Button
+                          ref={addPlayerButton}
+                          icon={<Plus aria-hidden size={20} />}
+                          onClick={() => store.change((now) => addPlayer(now, newId()))}
+                          className="add-player"
+                        >
+                          Add player
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <span
+              ref={frame}
+              aria-hidden
+              className="score-frame"
+              data-invalid={active?.refused || undefined}
+              data-locked={locked || undefined}
+              hidden
+            />
+          </div>
         </div>
 
-        {/* Clear of the navbar, which the score pad lies over. */}
-        <div
-          data-panel
-          className={`flex shrink-0 flex-col-reverse gap-3 md:flex-row-reverse md:items-center md:justify-between md:gap-6 ${padOpen ? 'py-3 max-md:py-2' : 'pt-3 pb-[calc(3.5rem+env(safe-area-inset-bottom))]'}`}
-        >
-          <div className={padOpen ? 'max-md:hidden' : ''}>
-            {locked ? (
-              // The one main action of an ended match: what comes after it.
-              <MainButton onClick={onNewMatch} className="max-md:w-full">
-                New match
-              </MainButton>
-            ) : (
-              <RoundStepper count={match.roundCount} onCount={changeRounds} />
-            )}
-          </div>
-          <div className="flex flex-col gap-1 text-sm">
-            {!saved && (
-              <p role="alert" className="text-accent-text">
-                This browser is not saving the match. Keep the page open.
-              </p>
-            )}
-            {active?.refused && (
-              <p role="alert" id="refused" className="text-accent-text">
-                A score is a whole number from −99,999 to 99,999. The old score is kept.
-              </p>
-            )}
-            {hint && <p className={padOpen ? 'max-md:hidden' : ''}>{hint}</p>}
-            {locked && <p>The match has ended. Scores are locked.</p>}
-          </div>
+        <div className="table-status edge text-sm" data-pad={padOpen || undefined}>
+          {!saved && (
+            <p role="alert" className="text-accent-text">
+              This browser is not saving the match. Keep the page open.
+            </p>
+          )}
+          {active?.refused && (
+            <p role="alert" id="refused" className="text-accent-text">
+              A score is a whole number from −99,999 to 99,999. The old score is kept.
+            </p>
+          )}
+          {line.shown && (
+            <p ref={hintLine} className="hint" data-leaving={line.leaving || undefined}>
+              {line.shown}
+            </p>
+          )}
+          {locked && <p>The match has ended. Scores are locked.</p>}
         </div>
-      </div>
 
-      {padOpen && (
-        <ScorePad
-          onKey={pressPad}
-          onNext={() => advance(active)}
-          onDone={done}
-          onBlur={(event) => left(active.round, event.relatedTarget)}
-        />
-      )}
+        {padOpen && (
+          <ScorePad
+            onKey={pressPad}
+            onNext={() => advance(active)}
+            onDone={done}
+            onBlur={(event) => left(active.round, event.relatedTarget)}
+          />
+        )}
+      </Panel>
+      {/* Outside the panel: a settle is also said as its panel goes out of view. */}
       <p data-testid="announcement" aria-live="polite" className="sr-only">
         {said.sentence}
       </p>
       {question && <ConfirmDialog question={question} onClose={() => setQuestion(null)} />}
-      {motion && <motion.TableMotion store={store} root={grid} snapshot={snapshot} />}
-    </main>
+      {motion && (
+        <motion.TableMotion
+          store={store}
+          root={grid}
+          snapshot={snapshot}
+          rounds={match.roundCount}
+        />
+      )}
+    </>
   )
 }

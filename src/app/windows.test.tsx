@@ -44,7 +44,7 @@ const type = (input: HTMLInputElement, value: string) =>
     fireEvent.change(input, { target: { value } })
   })
 /** The Table is there all along, and takes no input while it is away. */
-const tableAway = () => document.querySelector('header')!.closest('.window')!.hasAttribute('inert')
+const tableAway = () => document.getElementById('panel-table')!.closest('.window')!.hasAttribute('inert')
 
 describe('a first visit', () => {
   it('opens on the Scoreboard, with one way on in the place of the navbar', async () => {
@@ -143,7 +143,8 @@ describe('a running share', () => {
   it('is sent nothing but the match of this browser', async () => {
     const server = fakeServer()
     vi.stubGlobal('fetch', server.fetch)
-    const share = (name: string | RegExp) => screen.getByRole('button', { name, hidden: true })
+    const share = (name: string) => screen.getByRole('button', { name, hidden: true })
+    const live = () => screen.getByText('Live')
     await open()
     await click(button('Enter scores'))
     await act(async () => {
@@ -152,10 +153,10 @@ describe('a running share', () => {
       })
     })
     await click(share('Start sharing'))
-    await vi.waitFor(() => expect(share('Share: live')).toBeTruthy())
+    await vi.waitFor(() => expect(live()).toBeTruthy())
 
     await open()
-    await vi.waitFor(() => expect(share('Share: live')).toBeTruthy())
+    await vi.waitFor(() => expect(live()).toBeTruthy())
 
     expect(new Set(server.log())).toEqual(new Set(['PUT Raka']))
   })

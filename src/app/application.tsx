@@ -15,6 +15,7 @@ import { useStore, useStoreState } from '@/store/use-store'
 import { Button, MainButton } from '@/ui/button'
 import { ConfirmDialog } from '@/ui/confirm-dialog'
 import { Message, type Said } from '@/ui/message'
+import type { PanelName } from '@/ui/panel'
 import type { AppWindow } from './app-window'
 import { readMatchFile, saveMatchFile } from './match-file'
 import { Navbar } from './navbar'
@@ -89,14 +90,19 @@ export function Application() {
   const windows = useRef<HTMLDivElement>(null)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
   const table = useRef<HTMLDivElement>(null)
-  const focusName = useCallback(
-    () => table.current?.querySelector<HTMLInputElement>('[data-name]')?.focus(),
-    [],
-  )
-  const { question, close, askToEnd, askForNew, askToImport } = useMatchEnd(
+  // The panel that is open where there are tabs.
+  const [panel, setPanel] = useState<PanelName>('table')
+  // Drawn at once: a field in a panel that is away takes no focus.
+  const showTable = useCallback(() => flushSync(() => setPanel('table')), [])
+  const focusName = useCallback(() => {
+    showTable()
+    table.current?.querySelector<HTMLInputElement>('[data-name]')?.focus()
+  }, [showTable])
+  const { question, close, askToEnd, askForNew, askToImport, reopen } = useMatchEnd(
     store,
     memory,
     showScoreboard,
+    showTable,
     focusName,
   )
   const { message, say, dismiss } = useNews(store)
@@ -115,6 +121,7 @@ export function Application() {
   const enterScores = (byKeyboard: boolean) => {
     // Drawn at once: a field in a window that is away takes no focus.
     flushSync(() => choose('table'))
+    showTable()
     if (byKeyboard) focusName()
   }
 
@@ -162,11 +169,15 @@ export function Application() {
           >
             <TableWindow
               store={store}
+              panel={panel}
+              onPanel={setPanel}
               onNewMatch={askForNew}
               onEnd={askToEnd}
+              onReopen={reopen}
               onExport={exportMatch}
               onImport={() => fileInput.current!.click()}
               onFullscreen={full.enter}
+              say={say}
             />
           </div>
         )}

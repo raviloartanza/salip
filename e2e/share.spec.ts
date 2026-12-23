@@ -7,8 +7,10 @@ import {
   columns,
   enter,
   errorsOf,
+  isTouch,
   leaveScores,
   openTable,
+  panel,
   ready,
   seed,
   standings,
@@ -28,17 +30,24 @@ const announced = (page: Page) => page.getByTestId('board-announcement')
 const unexpected = (errors: string[]) =>
   errors.filter((error) => !error.includes('ERR_INTERNET_DISCONNECTED'))
 
+/** What the Display panel says of the share. */
+const says = (page: Page, state: 'Live' | 'Reconnecting') =>
+  expect(page.getByText(state, { exact: true })).toBeVisible()
+
 async function start(page: Page) {
-  await act(page, 'button', 'Share')
+  await panel(page, 'Display')
   await act(page, 'button', 'Start sharing')
-  await expect(button(page, 'Share: live')).toBeVisible()
+  await says(page, 'Live')
   // Shown without the scheme.
   return `http://${await page.getByTestId('share-link').textContent()}`
 }
 
 /** The dark modules of the drawn QR code, and of the code that holds `link`, as "x,y". */
 async function modules(page: Page, link: string) {
-  const path = (await page.locator('.qr-code path').getAttribute('d'))!
+  // One path to a row, so that the code can build up row by row.
+  const path = await page
+    .locator('.qr-code path')
+    .evaluateAll((rows) => rows.map((row) => row.getAttribute('d')).join(''))
   const drawn = [...path.matchAll(/M(\d+) (\d+)/g)].map(([, x, y]) => `${x},${y}`)
   const held = encode(link, { ecc: 'M', border: 4 }).data.flatMap((row, y) =>
     row.flatMap((dark, x) => (dark ? [`${x},${y}`] : [])),
@@ -79,9 +88,12 @@ test('a share is watched live on another device, until it is stopped', async ({
   await act(page, 'button', 'Copy link')
   await expect(page.getByText('Link copied.')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
-  await act(page, 'button', 'Close')
-  // The control says it while the panel is closed.
-  await expect(button(page, 'Share: live')).toHaveText('Live')
+  // With its panel behind a tab, the tab says it.
+  await panel(page, 'Table')
+  if (isTouch()) {
+    const tab = page.getByRole('tab', { name: 'Display', exact: true })
+    await expect(tab).toHaveAccessibleDescription('Sharing is live.')
+  }
 
   const viewer = await device(browser)
   await viewer.page.goto(link)
@@ -105,7 +117,9 @@ test('a share is watched live on another device, until it is stopped', async ({
   // The share goes on after a reload, under the same link.
   await page.reload()
   await ready(page)
-  await expect(button(page, 'Share: live')).toBeVisible()
+  await panel(page, 'Display')
+  await says(page, 'Live')
+  await panel(page, 'Table')
   await enter(page, 'Saka', 3, 50)
   await leaveScores(page)
   await expect.poll(() => standings(viewer.page)).toEqual(['1 Saka 70', '2 Dina 40'])
@@ -124,19 +138,21 @@ test('a share is watched live on another device, until it is stopped', async ({
   await expect(reconnecting).toHaveCount(0)
 
   // So does the operator.
+  await panel(page, 'Display')
   await context.setOffline(true)
-  await expect(button(page, 'Share: reconnecting')).toBeVisible()
+  await says(page, 'Reconnecting')
   await context.setOffline(false)
-  await expect(button(page, 'Share: live')).toBeVisible()
+  await says(page, 'Live')
 
   // Typed by hand, in capitals and without the hyphen.
   const typed = await device(browser)
   await typed.page.goto(`/S/${link.split('/s/')[1].replace('-', '').toUpperCase()}`)
   await expect.poll(() => standings(typed.page)).toEqual(['1 Dina 100', '2 Saka 70'])
 
-  await act(page, 'button', 'Share: live')
   await act(page, 'button', 'Stop sharing')
-  await expect(button(page, 'Share')).toBeVisible()
+  await expect(button(page, 'Start sharing')).toBeVisible()
+  // The code leaves as it came, and is gone.
+  await expect(page.locator('.qr-code')).toHaveCount(0)
   for (const watching of [viewer, typed]) {
     await expect(heading(watching.page, 'Sharing ended')).toBeVisible()
     await expect(columns(watching.page)).toHaveCount(0)
@@ -145,7 +161,7 @@ test('a share is watched live on another device, until it is stopped', async ({
   await viewer.page.reload()
   await expect(heading(viewer.page, 'Not live')).toBeVisible()
   await act(page, 'button', 'Start sharing')
-  await expect(button(page, 'Share: live')).toBeVisible()
+  await says(page, 'Live')
   expect(`http://${await page.getByTestId('share-link').textContent()}`).not.toBe(link)
 
   expect(unexpected(errors)).toEqual([])

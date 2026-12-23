@@ -2,7 +2,7 @@
 // to FR-17 and FR-19).
 import { useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { endMatch, hasScore, newMatch } from '@/match/match'
+import { endMatch, hasScore, newMatch, reopenMatch } from '@/match/match'
 import type { Match } from '@/match/model'
 import type { Memory } from '@/scoreboard/memory'
 import { type MatchStore, newId } from '@/store/store'
@@ -25,6 +25,7 @@ export function useMatchEnd(
   store: MatchStore,
   memory: Memory,
   showScoreboard: () => void,
+  showTable: () => void,
   focusName: () => void,
 ) {
   const [question, setQuestion] = useState<MatchQuestion | null>(null)
@@ -63,6 +64,7 @@ export function useMatchEnd(
       afterPaint(() => {
         // Drawn at once: the field that takes the focus belongs to a player of the new match.
         flushSync(() => store.change((now) => newMatch(now, newId, order)))
+        showTable()
         // What was pressed may have gone with the old match. A finger gets no keyboard opened.
         if (byKeyboard) focusName()
       })
@@ -75,7 +77,7 @@ export function useMatchEnd(
       other: { action: 'Empty match', act: (byKeyboard) => start(null, byKeyboard) },
       exportFirst: true,
     })
-  }, [store, focusName])
+  }, [store, showTable, focusName])
 
   /** `imported` has been read and checked whole. */
   const askToImport = useCallback(
@@ -85,14 +87,21 @@ export function useMatchEnd(
       setQuestion({
         sentence: `Replace this match with the one in the file? ${lost(store.getState().match)} of this one are lost.`,
         action: 'Replace match',
-        act: () => afterPaint(() => store.change(() => imported)),
+        act: () =>
+          afterPaint(() => {
+            store.change(() => imported)
+            showTable()
+          }),
         exportFirst: true,
       })
     },
-    [store],
+    [store, showTable],
   )
+
+  /** Nothing is lost by it, so it asks nothing. */
+  const reopen = useCallback(() => afterPaint(() => store.change(reopenMatch)), [store])
 
   const close = useCallback(() => setQuestion(null), [])
 
-  return { question, close, askToEnd, askForNew, askToImport }
+  return { question, close, askToEnd, askForNew, askToImport, reopen }
 }

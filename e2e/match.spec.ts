@@ -9,6 +9,7 @@ import {
   leaveScores,
   openTable,
   pad,
+  panel,
   ready,
   rows,
   seed,
@@ -63,9 +64,9 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
   await leaveScores(page)
   expect(await rows(page)).toEqual(['1 Dina 35', '2 Bimo 21', '3 Raka 20'])
 
-  await act(page, 'button', 'Menu')
+  await panel(page, 'Match')
   await act(page, 'radio', 'Lowest wins')
-  await page.keyboard.press('Escape')
+  await panel(page, 'Table')
   expect(await rows(page)).toEqual(['1 Raka 20', '2 Bimo 21', '3 Dina 35'])
 
   await act(page, 'textbox', 'Name of player 3')
@@ -85,7 +86,7 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
 
   expect(await rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
   await expect(cell(page, 'Dina', 1)).toHaveValue('-5')
-  await act(page, 'button', 'Menu')
+  await panel(page, 'Match')
   await expect(page.getByRole('radio', { name: 'Lowest wins' })).toBeChecked()
   expect(errors).toEqual([])
 })

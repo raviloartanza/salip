@@ -49,12 +49,12 @@ export function ConfirmDialog({
 
   return (
     <dialog ref={dialog} className="dialog on-ink" onCancel={onClose} aria-labelledby="question">
-      <p id="question" className="text-lg">
+      <p id="question" className="dialog-question">
         {question.sentence}
       </p>
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
-        {/* What can be done first stands apart from the answers. */}
-        {children && <div className="mr-auto">{children}</div>}
+      <div className="dialog-answers">
+        {/* What can be done first stands before the answers. */}
+        {children}
         <Button ref={keep} onClick={onClose}>
           {question.keep ?? 'Keep'}
         </Button>

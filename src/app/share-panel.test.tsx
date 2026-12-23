@@ -22,7 +22,8 @@ const link = () => `${location.origin}/s/abcde-fghjk`
 
 /** The dark modules of the drawn code, as "x,y". */
 const drawn = () =>
-  [...screen.getByRole('img').querySelector('path')!.getAttribute('d')!.matchAll(/M(\d+) (\d+)/g)]
+  [...screen.getByRole('img').querySelectorAll('path')]
+    .flatMap((row) => [...row.getAttribute('d')!.matchAll(/M(\d+) (\d+)/g)])
     .map(([, x, y]) => `${x},${y}`)
     .sort()
 
@@ -87,10 +88,15 @@ describe('the share panel', () => {
     expect(on.stop).toHaveBeenCalledOnce()
   })
 
-  it('moves the focus on to the copy button once the share is live', () => {
+  it('draws the code row by row, each row in its own turn', () => {
     show({ status: 'live', id: ID })
 
-    expect(document.activeElement).toBe(button('Copy link'))
+    const rows = [...screen.getByRole('img').querySelectorAll<SVGPathElement>('path')]
+    const turns = rows.map((row) => Number(row.style.getPropertyValue('--r')))
+
+    expect(rows.length).toBeGreaterThan(20)
+    expect(turns).toEqual([...turns].sort((a, b) => a - b))
+    expect(new Set(turns).size).toBe(turns.length)
   })
 
   it('leaves the quiet zone of four modules that a scanner needs', () => {

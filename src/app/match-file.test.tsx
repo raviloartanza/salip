@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Export, import, and the rest of what the menu and the top bar do with the match and the page.
+// Export, import, and the rest of what the Match and Display panels do with the match and the page.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -47,8 +47,8 @@ async function open() {
   await click(screen.getByRole('button', { name: /^(Enter scores|Table)$/ }))
 }
 
-const header = () => within(document.querySelector('header')!)
-const menu = () => within(document.getElementById('menu')!)
+const match = () => within(document.getElementById('panel-match')!)
+const display = () => within(document.getElementById('panel-display')!)
 const click = (element: HTMLElement, detail = 1) =>
   act(async () => {
     element.focus()
@@ -60,7 +60,7 @@ const press = async (element: HTMLElement, detail = 1) => {
   await click(element, detail)
   await painted()
 }
-const inMenu = (name: string) => menu().getByRole('button', { name, hidden: true })
+const inMatch = (name: string) => match().getByRole('button', { name })
 const dialog = () => screen.getByRole('dialog', { name: /\?/ })
 const inDialog = (name: string) => within(dialog()).getByRole('button', { name })
 const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of player 1' })
@@ -100,7 +100,7 @@ describe('Export CSV', () => {
     await open()
     await type(score('Player 2', 1), '9')
 
-    await press(inMenu('Export CSV'))
+    await press(inMatch('Export CSV'))
     vi.useRealTimers()
 
     expect(saved.map((file) => file.name)).toEqual(['salip-2026-12-22.csv'])
@@ -182,7 +182,7 @@ describe('a new match', () => {
   it('offers an export first', async () => {
     await open()
 
-    await press(inMenu('New match'))
+    await press(inMatch('New match'))
     await click(inDialog('Export first'))
 
     expect(saved).toHaveLength(1)
@@ -193,7 +193,7 @@ describe('a new match', () => {
     await open()
     await type(score('Player 1', 1), '3')
 
-    await press(inMenu('New match'), 0)
+    await press(inMatch('New match'), 0)
     await press(inDialog('Empty match'), 0)
 
     expect(document.activeElement).toBe(nameField())
@@ -203,7 +203,7 @@ describe('a new match', () => {
     await open()
     await type(score('Player 1', 1), '3')
 
-    await press(inMenu('New match'))
+    await press(inMatch('New match'))
     await press(inDialog('Empty match'))
 
     expect(document.activeElement).not.toBe(nameField())
@@ -253,13 +253,13 @@ describe('the Safari note beside the export', () => {
 
     await open()
 
-    expect(menu().getByText(NOTE)).toBeTruthy()
+    expect(match().getByText(NOTE)).toBeTruthy()
   })
 
   it('is not there elsewhere, nor in the application on the home screen', async () => {
     vendor('Google Inc.')
     await open()
-    expect(menu().queryByText(NOTE)).toBeNull()
+    expect(match().queryByText(NOTE)).toBeNull()
 
     cleanup()
     vi.resetModules()
@@ -267,23 +267,22 @@ describe('the Safari note beside the export', () => {
     Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
     await open()
 
-    expect(menu().queryByText(NOTE)).toBeNull()
+    expect(match().queryByText(NOTE)).toBeNull()
     delete (navigator as { standalone?: boolean }).standalone
     vendor('Google Inc.')
   })
 })
 
-describe('the theme control in the menu', () => {
+describe('the theme choice', () => {
   it('shows the mode that is on, and changes it at once', async () => {
     await open()
-    const choice = (name: string) => inMenu(name)
-    const pressed = () =>
-      ['Dark', 'Light', 'System'].filter((name) => choice(name).getAttribute('aria-pressed') === 'true')
-    expect(pressed()).toEqual(['System'])
+    const choice = (name: string) => display().getByRole<HTMLInputElement>('radio', { name })
+    const chosen = () => ['Dark', 'Light', 'System'].filter((name) => choice(name).checked)
+    expect(chosen()).toEqual(['System'])
 
     await click(choice('Light'))
 
-    expect(pressed()).toEqual(['Light'])
+    expect(chosen()).toEqual(['Light'])
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(localStorage.getItem('salip.theme')).toBe('light')
   })
@@ -292,24 +291,21 @@ describe('the theme control in the menu', () => {
 describe('fullscreen', () => {
   const exit = () => screen.queryByRole('button', { name: 'Exit fullscreen' })
 
-  it('adds Exit to the navbar, from the Table and from the menu', async () => {
+  it('adds Exit to the navbar, from the Display panel', async () => {
     await open()
     expect(exit()).toBeNull()
 
     // jsdom has no Fullscreen API, as an iPhone has none: the clean view.
-    await click(header().getByRole('button', { name: 'Fullscreen' }))
+    await click(display().getByRole('button', { name: 'Fullscreen' }))
     expect(exit()).not.toBeNull()
     await click(exit()!)
     expect(exit()).toBeNull()
-
-    await click(inMenu('Fullscreen'))
-    expect(exit()).not.toBeNull()
   })
 
   // The navbar is where the way out is, so a match without a score has the navbar too.
   it('shows the navbar on the Scoreboard of a match that has no score yet', async () => {
     await open()
-    await click(header().getByRole('button', { name: 'Fullscreen' }))
+    await click(display().getByRole('button', { name: 'Fullscreen' }))
 
     await click(screen.getByRole('button', { name: 'Scoreboard' }))
 
@@ -319,7 +315,7 @@ describe('fullscreen', () => {
 
   it('takes the focus to Exit and gives it back, when it was opened by keyboard', async () => {
     await open()
-    const button = header().getByRole('button', { name: 'Fullscreen' })
+    const button = display().getByRole('button', { name: 'Fullscreen' })
 
     await click(button, 0)
     expect(document.activeElement).toBe(exit())

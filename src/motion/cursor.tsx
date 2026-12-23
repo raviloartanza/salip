@@ -25,10 +25,18 @@ export function formOf(target: Element): Form {
 
 /** Where the page is painted in the accent, and where in the 30. Elsewhere it is the field. */
 const ACCENT =
-  '.main-button:not(:disabled), [aria-current], [aria-pressed="true"], .rank-cell[data-lead], .column[data-lead]'
-const INK = '.on-ink, .bg-ink, [data-state="live"]'
+  '.main-button:not(:disabled), [aria-current], [aria-selected="true"], .choice input:checked:not(:disabled), .rank-cell[data-lead], .column[data-lead]'
+const INK = '.on-ink, .bg-ink'
 
-function groundOf(target: Element) {
+/** A modal dialog takes the pointer all over the screen; its box is only a part of it. */
+function beside(target: Element, x: number, y: number) {
+  if (!(target instanceof HTMLDialogElement)) return false
+  const box = target.getBoundingClientRect()
+  return x < box.left || x > box.right || y < box.top || y > box.bottom
+}
+
+function groundOf(target: Element, x: number, y: number) {
+  if (beside(target, x, y)) return 'field'
   const ground = target.closest(`${ACCENT}, ${INK}`)
   return ground ? (ground.matches(ACCENT) ? 'accent' : 'ink') : 'field'
 }
@@ -42,6 +50,7 @@ export function Cursor() {
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
     const forced = window.matchMedia('(forced-colors: active)')
     let over: Element | null = null
+    let [x, y] = [0, 0]
     let frame = 0
 
     /** To the top of the top layer, over what has been opened since. */
@@ -61,12 +70,13 @@ export function Cursor() {
     const read = () => {
       if (!over?.isConnected) return
       cursor.dataset.form = formOf(over)
-      cursor.dataset.ground = groundOf(over)
+      cursor.dataset.ground = groundOf(over, x, y)
     }
 
     const at = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || !fine.matches || forced.matches) return run(false)
-      cursor.style.transform = `translate3d(${event.clientX}px,${event.clientY}px,0)`
+      ;[x, y] = [event.clientX, event.clientY]
+      cursor.style.transform = `translate3d(${x}px,${y}px,0)`
       over = event.target as Element
       read()
       run(true)

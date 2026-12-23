@@ -7,6 +7,7 @@ import {
   errorsOf,
   leaveScores,
   openTable,
+  panel,
   rows,
   toWindow,
   visit,
@@ -14,8 +15,8 @@ import {
 
 const dialog = (page: Page) => page.getByRole('dialog').filter({ hasText: '?' })
 
-async function fromMenu(page: Page, name: string) {
-  await act(page, 'button', 'Menu')
+async function fromMatch(page: Page, name: string) {
+  await panel(page, 'Match')
   await act(page, 'button', name)
 }
 
@@ -29,7 +30,7 @@ async function exported(page: Page, press: () => Promise<void>) {
 
 async function choose(page: Page, text: string) {
   const chooser = page.waitForEvent('filechooser')
-  await fromMenu(page, 'Import CSV')
+  await fromMatch(page, 'Import CSV')
   await (await chooser).setFiles({
     name: 'match.csv',
     mimeType: 'text/csv',
@@ -50,7 +51,7 @@ test('exports a match, starts a new one, imports the file, and finds the same ma
   const before = await rows(page)
   expect(before).toEqual(['1 Дина 日本 35', '2 =Raka, the "fast" −20'])
 
-  const file = await exported(page, () => fromMenu(page, 'Export CSV'))
+  const file = await exported(page, () => fromMatch(page, 'Export CSV'))
   expect(file.name).toMatch(/^salip-\d{4}-\d{2}-\d{2}\.csv$/)
   expect(file.text).toBe(
     '\uFEFFSalip match,1\r\nWin rule,Highest wins\r\nStatus,Live\r\n\r\n' +
@@ -59,7 +60,7 @@ test('exports a match, starts a new one, imports the file, and finds the same ma
       `2,"'=Raka, the ""fast""",-20${','.repeat(19)},-20\r\n`,
   )
 
-  await fromMenu(page, 'New match')
+  await fromMatch(page, 'New match')
   // The new match offers the export too, and waits.
   await exported(page, () => dialog(page).getByRole('button', { name: 'Export first' }).click())
   await dialog(page).getByRole('button', { name: 'Empty match' }).click()
@@ -110,6 +111,8 @@ test('brings an ended match back ended, with its last picture', async ({ page })
     'Salip match,1\nWin rule,Lowest wins\nStatus,Ended\n\nRank,Player,Round 1,Total\n1,Sari,3,3\n2,Tono,9,9',
   )
   await dialog(page).getByRole('button', { name: 'Replace match' }).click()
+  await expect(page.getByText('The match has ended. Scores are locked.')).toBeVisible()
+  await panel(page, 'Match')
   await expect(button(page, 'Reopen')).toBeVisible()
 
   await toWindow(page, 'Scoreboard')
@@ -123,7 +126,7 @@ test.describe('where decimals are written with a comma', () => {
   test('separates the fields with a semicolon', async ({ page }) => {
     await openTable(page)
 
-    const file = await exported(page, () => fromMenu(page, 'Export CSV'))
+    const file = await exported(page, () => fromMatch(page, 'Export CSV'))
 
     expect(file.text).toContain('Salip match;1\r\n')
   })
@@ -134,7 +137,7 @@ test('says beside the export, in Safari alone, that Safari may delete the match'
 }) => {
   const note = page.getByText('Safari may delete the match after 7 days of use without a visit.')
   await openTable(page)
-  await act(page, 'button', 'Menu')
+  await panel(page, 'Match')
   await expect(button(page, 'Export CSV')).toBeVisible()
   await expect(note).toHaveCount(0)
 
@@ -142,7 +145,7 @@ test('says beside the export, in Safari alone, that Safari may delete the match'
     Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' }),
   )
   await visit(page)
-  await act(page, 'button', 'Menu')
+  await panel(page, 'Match')
 
   await expect(note).toBeVisible()
 })

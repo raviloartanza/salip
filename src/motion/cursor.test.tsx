@@ -138,3 +138,39 @@ describe('the drawn cursor', () => {
     expect(running()).toBe(false)
   })
 })
+
+describe('the ground under the cursor', () => {
+  const over = (markup: string, more: object = {}) => {
+    render(<Cursor />)
+    const host = document.body.appendChild(document.createElement('div'))
+    host.innerHTML = markup
+    const target = host.querySelector('[data-on]')!
+    act(() => {
+      const event = new Event('pointermove', { bubbles: true })
+      Object.assign(event, { pointerType: 'mouse', clientX: 40, clientY: 30, ...more })
+      fireEvent(target, event)
+    })
+    return drawn().dataset.ground
+  }
+
+  it.each([
+    ['the selected tab', '<div class="on-ink"><button aria-selected="true" data-on>T</button></div>'],
+    ['the chosen word of a choice', '<div class="choice"><input type="radio" checked data-on /></div>'],
+  ])('is the accent on %s', (_, markup) => expect(over(markup)).toBe('accent'))
+
+  it('is the ink on a word that is not chosen, in an ink panel', () => {
+    expect(over('<div class="on-ink choice"><input type="radio" data-on /></div>')).toBe('ink')
+  })
+
+  // A modal dialog answers for the whole screen: around its box lies the field it pushed before it.
+  it('is the field beside the box of a dialog, and the ink in it', () => {
+    const box = { left: 0, top: 0, right: 100, bottom: 100 }
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(box as DOMRect)
+    const markup = '<dialog class="on-ink" open data-on></dialog>'
+
+    expect(over(markup, { clientX: 40, clientY: 30 })).toBe('ink')
+    expect(over(markup, { clientX: 400, clientY: 30 })).toBe('field')
+
+    vi.restoreAllMocks()
+  })
+})

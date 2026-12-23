@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { endMatch } from '@/match/match'
 import { createStore } from '@/store/store'
 import { memoryStorage } from '@/store/testing'
@@ -8,10 +8,10 @@ import { TablePanel } from './table-panel'
 
 afterEach(cleanup)
 
-function open(storage = memoryStorage(), onNewMatch = () => {}) {
+function open(storage = memoryStorage()) {
   let next = 0
   const store = createStore({ storage, channel: null, newId: () => `id${next++}` })
-  render(<TablePanel store={store} onNewMatch={onNewMatch} />)
+  render(<TablePanel store={store} />)
   return store
 }
 
@@ -50,7 +50,7 @@ describe('the empty match', () => {
     expect(score('Player 1', 1).value).toBe('')
   })
 
-  it('names the next step until the first settle', () => {
+  it('names the next step until the first settle', async () => {
     open()
     expect(screen.getByText('Name your players, then enter round 1.')).toBeTruthy()
     enter(screen.getByRole('textbox', { name: 'Name of player 1' }), 'Raka')
@@ -61,6 +61,8 @@ describe('the empty match', () => {
 
     enter(score('Player 1', 1), '5')
     blur()
+    // It stays for as long as it takes to leave.
+    await act(async () => {})
 
     expect(screen.queryByText(/enter round 1\.$/)).toBeNull()
   })
@@ -305,66 +307,6 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const asked = () => screen.queryByRole('dialog')
 
-describe('rounds', () => {
-  const count = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Number of rounds' })
-  const typeCount = (value: string) => {
-    enter(count(), value)
-    blur()
-  }
-
-  it('are added by the column and the stepper, and removed by the stepper', () => {
-    const store = open()
-
-    click('Add round')
-    click('More rounds')
-    expect(store.getState().match.roundCount).toBe(22)
-
-    click('Fewer rounds')
-    expect(store.getState().match.roundCount).toBe(21)
-    expect(asked()).toBeNull()
-  })
-
-  it('take a typed number when the field is left, within 1 to 100', () => {
-    const store = open()
-
-    enter(count(), '1')
-    // Nothing happens while the number is being typed.
-    expect(store.getState().match.roundCount).toBe(20)
-    fireEvent.change(count(), { target: { value: '12' } })
-    key('Enter')
-    expect(store.getState().match.roundCount).toBe(12)
-
-    typeCount('500')
-    expect(count().value).toBe('100')
-    expect(screen.queryByRole('button', { name: 'Add round' })).toBeNull()
-
-    typeCount('many')
-    expect(count().value).toBe('100')
-  })
-
-  it.each([
-    ['19', 'Remove round 20 and 1 score?', 'Remove round 20'],
-    ['18', 'Remove rounds 19 to 20 and 1 score?', 'Remove 2 rounds'],
-  ])('ask before a score is lost, down to %s', (wanted, sentence, action) => {
-    const store = open()
-    enter(score('Player 1', 20), '4')
-    blur()
-
-    typeCount(wanted)
-
-    expect(asked()!.textContent).toContain(sentence)
-    expect(document.activeElement!.textContent).toBe('Keep')
-    click('Keep')
-    expect(store.getState().match.roundCount).toBe(20)
-    expect(count().value).toBe('20')
-
-    typeCount(wanted)
-    click(action)
-    expect(store.getState().match.roundCount).toBe(Number(wanted))
-    expect(rows()).toEqual(UNSETTLED)
-  })
-})
-
 describe('players', () => {
   const add = () => screen.queryByRole('button', { name: 'Add player' })
 
@@ -386,6 +328,18 @@ describe('players', () => {
     expect(rows()).toEqual(['–No rank Player 1 0'])
     expect(document.activeElement).toBe(add())
     expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()
+  })
+
+  // The rows are still moving then, and a focus that scrolls would jump the grid to them.
+  it('leave the focus on Add player without scrolling the grid', () => {
+    open()
+    const taken = vi.spyOn(HTMLElement.prototype, 'focus')
+
+    click('Remove Player 1')
+
+    expect(taken.mock.contexts.at(-1)).toBe(screen.getByRole('button', { name: 'Add player' }))
+    expect(taken.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
+    taken.mockRestore()
   })
 
   it('are removed after a question when they have scores', () => {
@@ -435,23 +389,20 @@ describe('a browser that does not save', () => {
 
 describe('an ended match', () => {
   const ended = () => {
-    const store = open(memoryStorage(), () => (offered += 1))
+    const store = open()
     enter(score('Player 1', 1), '5')
     blur()
     act(() => store.change(endMatch))
     return store
   }
-  let offered = 0
 
-  it('locks the scores, the players, and the rounds', () => {
+  it('locks the scores and the players', () => {
     ended()
 
     expect(score('Player 1', 1).readOnly).toBe(true)
     expect(score('Player 1', 2).readOnly).toBe(true)
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of player 1' }).readOnly).toBe(true)
     expect(screen.queryByRole('button', { name: 'Add player' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Add round' })).toBeNull()
-    expect(screen.queryByRole('textbox', { name: 'Number of rounds' })).toBeNull()
     focus(screen.getByRole('textbox', { name: 'Name of player 1' }))
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
   })
@@ -466,19 +417,9 @@ describe('an ended match', () => {
     expect(score('Player 1', 1).getAttribute('inputmode')).toBe('none')
   })
 
-  it('says so, and offers a new match', () => {
-    offered = 0
+  it('says so', () => {
     ended()
 
     expect(screen.getByText('The match has ended. Scores are locked.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'New match' }))
-
-    expect(offered).toBe(1)
-  })
-
-  it('offers no new match while it is live', () => {
-    open(memoryStorage(), () => {})
-
-    expect(screen.queryByRole('button', { name: 'New match' })).toBeNull()
   })
 })

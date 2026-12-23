@@ -7,6 +7,7 @@ import {
   errorsOf,
   leaveScores,
   openTable,
+  panel,
   seed,
   toTable,
   visit,
@@ -102,7 +103,8 @@ test('leaves the focus on the first name after a new match by keyboard', async (
   await enter(page, 'Player 1', 1, 4)
   await leaveScores(page)
   const press = async (name: string) => {
-    await button(page, name).last().focus()
+    await panel(page, 'Match')
+    await button(page, name).focus()
     await page.keyboard.press('Enter')
   }
   await press('End match')

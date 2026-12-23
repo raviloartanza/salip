@@ -2,8 +2,9 @@ import { X } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import type { Player, Standing } from '@/match/model'
 import { formatScore } from '@/match/standings'
-import { NameField } from '@/ui/name-field'
+import { Figure } from '@/motion/roll'
 import { IconButton } from '@/ui/button'
+import { NameField } from '@/ui/name-field'
 
 export type CellHandlers = Pick<
   ComponentProps<'input'>,
@@ -21,7 +22,6 @@ export function PlayerRow({
   refused,
   inputMode,
   locked,
-  addColumn,
   handlers,
   onRename,
   onRemove,
@@ -39,7 +39,6 @@ export function PlayerRow({
   inputMode: 'none' | 'numeric'
   /** The match has ended: the name and the scores are read, not written. */
   locked: boolean
-  addColumn: boolean
   handlers: CellHandlers
   onRename: (name: string) => void
   /** Absent for the last player of a match, who cannot be removed. */
@@ -66,7 +65,7 @@ export function PlayerRow({
         </div>
       </td>
       <th scope="row" className="sticky left-(--rank) z-10 bg-field text-left font-normal">
-        <div className="group/name grid-box relative w-(--name)">
+        <div className="group/name grid-box relative flex w-(--name)">
           <NameField
             data-name
             aria-label={`Name of player ${number}`}
@@ -75,11 +74,13 @@ export function PlayerRow({
             value={player.name}
             onRename={onRename}
             readOnly={locked}
-            className={`size-full min-w-0 truncate bg-transparent px-2 text-base ${onRemove ? 'group-focus-within/name:pr-11 pointer-fine:group-hover/row:pr-11' : ''}`}
+            className={`${onRemove ? 'group-focus-within/name:pr-11 pointer-fine:group-hover/row:pr-11' : ''}`}
           />
           {onRemove && (
             <IconButton
               label={`Remove ${name}`}
+              // The row closes to the left.
+              nudge="left"
               // On touch the name keeps the focus, so the button does not vanish under the finger.
               onMouseDown={(event) => event.preventDefault()}
               onClick={onRemove}
@@ -94,7 +95,7 @@ export function PlayerRow({
         const round = index + 1
         const cursor = round === cursorRound
         return (
-          <td key={round}>
+          <td key={round} data-col={round}>
             <input
               {...handlers}
               data-player={player.id}
@@ -117,17 +118,13 @@ export function PlayerRow({
           </td>
         )
       })}
-      {addColumn && (
-        <td>
-          <div className="grid-box w-11" />
-        </td>
-      )}
-      <td className="sticky right-0 z-10 bg-field">
+      <td data-col="total" className="sticky right-0 z-10 bg-field">
         <div
           data-total
-          className="grid-box flex min-w-(--total) items-center justify-end px-2 text-lg font-extrabold tabular-nums"
+          className={`grid-box flex min-w-(--total) items-center justify-end px-2 text-lg font-extrabold tabular-nums ${formatScore(total).length > 6 ? 'max-md:font-stretch-[75%]' : ''}`}
         >
-          {formatScore(total)}
+          {/* A settled score rolls in. */}
+          <Figure value={total}>{formatScore(total)}</Figure>
         </div>
       </td>
     </tr>

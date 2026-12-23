@@ -3,6 +3,11 @@ import { expect, type Page, test } from '@playwright/test'
 /** On the touch sizes scores are entered with the score pad, on the laptop with the keyboard. */
 export const isTouch = () => test.info().project.name !== 'laptop'
 
+/** Bring a panel of the Table window into view: below the laptop's width it is behind a tab. */
+export async function panel(page: Page, name: 'Table' | 'Match' | 'Display') {
+  if (isTouch()) await page.getByRole('tab', { name, exact: true }).tap()
+}
+
 export const act = async (page: Page, role: 'button' | 'textbox' | 'radio', name: string) => {
   const target = page.getByRole(role, { name, exact: true })
   await (isTouch() ? target.tap() : target.click())
@@ -89,10 +94,14 @@ export async function toWindow(page: Page, name: 'Scoreboard' | 'Table') {
   await switched(page)
 }
 
-/** Until the match holds a score, "Enter scores" stands in the navbar's place. */
+/**
+ * To the Table window, with the Table panel in view. Until the match holds a score, "Enter scores"
+ * stands in the navbar's place.
+ */
 export async function toTable(page: Page) {
   if (await button(page, 'Enter scores').isVisible()) await act(page, 'button', 'Enter scores')
   else await toWindow(page, 'Table')
+  await panel(page, 'Table')
   await expect(page.getByRole('table')).toBeVisible()
 }
 

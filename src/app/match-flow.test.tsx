@@ -31,9 +31,9 @@ async function open() {
 const goTo = (name: 'Scoreboard' | 'Table') =>
   click(within(screen.getByRole('navigation', { name: 'Windows' })).getByRole('button', { name }))
 const inView = () => (screen.queryByRole('main', { name: 'Scoreboard' }) ? 'Scoreboard' : 'Table')
-/** A control of the Table window. */
-const control = (name: string) =>
-  within(document.querySelector('header')!).getByRole<HTMLButtonElement>('button', { name })
+/** A control of the Match panel. */
+const control = (name: string, role: 'button' | 'radio' = 'button') =>
+  within(document.getElementById('panel-match')!).getByRole<HTMLButtonElement>(role, { name })
 const click = (element: HTMLElement) =>
   act(async () => {
     element.focus()
@@ -46,9 +46,6 @@ const press = async (element: HTMLElement) => {
   await painted()
 }
 const dialog = () => screen.getByRole('dialog', { name: /\?/ })
-/** The menu is closed here, so what is in it is hidden from a role query. */
-const menu = (role: 'button' | 'radio', name: string) =>
-  within(document.getElementById('menu')!).getByRole(role, { name, hidden: true })
 const answer = (name: string) => press(within(dialog()).getByRole('button', { name }))
 const score = (player: string, round: number) =>
   screen.getByRole<HTMLInputElement>('textbox', { name: `${player}, round ${round}` })
@@ -146,8 +143,7 @@ describe('a new match', () => {
   it('keeps the players in the order in which they stood, without their scores', async () => {
     await ended()
 
-    // Offered under the locked scores, and in the menu.
-    await press(within(screen.getByRole('main')).getByRole('button', { name: 'New match' }))
+    await press(control('New match'))
     expect(dialog().textContent).toContain('Start a new match? The scores of this one are lost.')
     expect(document.activeElement?.textContent).toBe('Keep')
     await answer('Same players')
@@ -158,10 +154,10 @@ describe('a new match', () => {
     expect(columns()).toEqual(['Dina 0', 'Player 2 0'])
   })
 
-  it('can be empty, from the menu', async () => {
+  it('can be empty', async () => {
     await ended()
 
-    await press(menu('button', 'New match'))
+    await press(control('New match'))
     await answer('Empty match')
 
     await goTo('Scoreboard')
@@ -171,21 +167,21 @@ describe('a new match', () => {
   it('does not ask to lose scores where there are none', async () => {
     await open()
 
-    await press(menu('button', 'New match'))
+    await press(control('New match'))
 
     expect(dialog().textContent).toContain('Start a new match? The players of this one are lost.')
   })
 
   it('leaves the win rule locked while the match is ended, and keeps it', async () => {
     await open()
-    await press(menu('radio', 'Lowest wins'))
+    await press(control('Lowest wins', 'radio'))
     await type(score('Player 1', 1), '1')
     await press(control('End match'))
     await answer('End match')
     await goTo('Table')
 
-    expect(menu('radio', 'Highest wins').matches(':disabled')).toBe(true)
-    await press(menu('button', 'New match'))
+    expect(control('Highest wins', 'radio').matches(':disabled')).toBe(true)
+    await press(control('New match'))
     await answer('Empty match')
 
     expect(stored().winRule).toBe('lowest')

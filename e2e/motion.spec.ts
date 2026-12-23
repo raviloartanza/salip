@@ -56,6 +56,26 @@ const THREE: [string, ...number[]][] = [
   ['Bimo', 10],
 ]
 
+test('a player is removed without the table scrolling or cutting off its rows', async ({ page }) => {
+  await seed(page, THREE)
+  await page.clock.install()
+  await openTable(page)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('textbox', { name: 'Name of player 1' }).focus()
+  await button(page, 'Remove Raka').click()
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100)
+
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove Raka' }).click()
+
+  const grid = page.locator('.table-scroll')
+  await expect(grid).toHaveAttribute('data-motion')
+  const over = () => grid.evaluate((g) => [g.scrollHeight - g.clientHeight, g.scrollTop])
+  expect(await over()).toEqual([0, 0])
+  await page.clock.runFor(1000)
+  await expect(grid).not.toHaveAttribute('data-motion')
+  expect(await over()).toEqual([0, 0])
+})
+
 /** The list as it is drawn, with every style that is on it. */
 const drawn = (page: Page) => page.locator('[data-columns]').evaluate((list) => list.outerHTML)
 
@@ -220,11 +240,11 @@ test('the cursor takes the form of what lies under the pointer', async ({ page }
   expect(await form()).toBe('link on accent')
 
   // Over what is opened on top, it is still on top.
-  await button(page, 'Menu').click()
-  await button(page, 'New match').hover()
+  await button(page, 'New match').click()
+  await button(page, 'Keep').hover()
   expect(await form()).toBe('link on ink')
   const under = await page.evaluate(() => ({
-    cursor: getComputedStyle(document.querySelector('.menu button')!).cursor,
+    cursor: getComputedStyle(document.querySelector('.dialog button')!).cursor,
     open: document.querySelector('.cursor')!.matches(':popover-open'),
   }))
   expect(under).toEqual({ cursor: 'none', open: true })

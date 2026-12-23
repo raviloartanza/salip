@@ -2,6 +2,7 @@
 
 import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useLeaving } from '@/motion/leave'
 import { IconButton } from './button'
 
 export type Said = { text: string; failed?: boolean }
@@ -14,6 +15,8 @@ const SHOWN_MS = 5000
  */
 export function Message({ message, onDismiss }: { message: Said | null; onDismiss: () => void }) {
   const block = useRef<HTMLDivElement>(null)
+  // It stays for as long as it takes to slide out.
+  const { shown, leaving } = useLeaving(message, block)
 
   useEffect(() => {
     if (!message) return
@@ -29,11 +32,19 @@ export function Message({ message, onDismiss }: { message: Said | null; onDismis
     // There before there is anything to say, or the first message would not be announced. Out of
     // the flow, so that it takes no room where it stands.
     <div role="status" className="absolute">
-      {message && (
-        <div ref={block} popover="manual" className="message on-ink" data-failed={message.failed}>
-          <p>{message.text}</p>
-          {message.failed && (
-            <IconButton label="Dismiss" onClick={onDismiss}>
+      {shown && (
+        <div
+          ref={block}
+          popover="manual"
+          className="message on-ink"
+          data-failed={shown.failed}
+          data-leaving={leaving || undefined}
+          // What is on its way out is said no more.
+          aria-hidden={leaving || undefined}
+        >
+          <p>{shown.text}</p>
+          {shown.failed && (
+            <IconButton label="Dismiss" nudge="left" onClick={onDismiss}>
               <X aria-hidden size={20} />
             </IconButton>
           )}
