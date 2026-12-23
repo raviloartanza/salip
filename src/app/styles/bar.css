@@ -593,6 +593,7 @@
       }
 
       & > .main-button {
+        min-height: 2.75rem;
         flex: 0 0 auto;
       }
 

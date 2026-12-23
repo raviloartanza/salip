@@ -3,7 +3,7 @@
 // How the rounds lie on the board and which of them is in view. The stylesheet gives the widths
 // (DESIGN.md, Layout: they share the width, or a phone shows one); here they are counted and the
 // board is scrolled, a round at a time.
-import { type RefObject, useLayoutEffect, useState } from 'react'
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
 
 /** The narrowest a round is where several stand side by side, in px. */
 const NARROWEST = 72
@@ -51,18 +51,36 @@ export function showRound(scroller: HTMLElement, round: number) {
   if (head) across(scroller, head)
 }
 
-/** The round at the left of those in view, and what reads it anew. */
-export function useRounds(scroller: RefObject<HTMLElement | null>, count: number) {
+/**
+ * The round at the left of those in view, and what reads it anew. `refit` runs where another number
+ * of rounds comes to fit, as when a device turns: the board keeps its place in px, which is then
+ * another round.
+ */
+export function useRounds(
+  scroller: RefObject<HTMLElement | null>,
+  count: number,
+  refit: () => void,
+) {
   const [first, setFirst] = useState(1)
+  const refitted = useRef(refit)
+  useLayoutEffect(() => {
+    refitted.current = refit
+  })
 
   // As many rounds as fit at their narrowest share the width, whole.
   useLayoutEffect(() => {
     const element = scroller.current
     if (!element || !window.ResizeObserver) return
+    let before = 0
     const fit = () => {
       const { rank, name, total } = columns(element)
+      // A board that is not laid out, behind the Scoreboard, has nothing to count.
+      if (!rank) return
       const room = element.clientWidth - rank - name - total
-      if (rank) element.style.setProperty('--visible', `${Math.max(1, Math.floor(room / NARROWEST))}`)
+      const visible = Math.max(1, Math.floor(room / NARROWEST))
+      element.style.setProperty('--visible', `${visible}`)
+      if (before && visible !== before) refitted.current()
+      before = visible
     }
     // Before the first scroll that reads the widths.
     fit()

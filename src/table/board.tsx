@@ -147,7 +147,19 @@ export function Board({
   )
   const addable = !locked && match.players.length < LIMITS.players
 
-  const { first, onScroll } = useRounds(scroller, match.roundCount)
+  const findCell = ({ playerId, round }: Cell) =>
+    Array.from(
+      scroller.current?.querySelectorAll<HTMLInputElement>(`input[data-round="${round}"]`) ?? [],
+    ).find((input) => input.dataset.player === playerId)
+
+  // The round whose turn it is, or once none is left, the last one that holds a score.
+  const inPlay = () => filled ?? lastScoredRound(match)
+
+  const { first, onScroll } = useRounds(scroller, match.roundCount, () => {
+    const field = active && findCell(active)
+    if (field) reveal(scroller.current!, field)
+    else showRound(scroller.current!, inPlay())
+  })
 
   const textOf = (player: Player, round: number): string => {
     const score = player.scores[round - 1]
@@ -157,11 +169,6 @@ export function Board({
     }
     return score === null ? '' : formatScore(score)
   }
-
-  const findCell = ({ playerId, round }: Cell) =>
-    Array.from(
-      scroller.current?.querySelectorAll<HTMLInputElement>(`input[data-round="${round}"]`) ?? [],
-    ).find((input) => input.dataset.player === playerId)
 
   const focusCell = (cell: Cell) => findCell(cell)?.focus({ preventScroll: true })
 
@@ -177,7 +184,7 @@ export function Board({
   useFittedNames(scroller, match.players.map((player) => player.name).join('\n'))
 
   useLayoutEffect(() => {
-    if ((shown || coming) && !active) showRound(scroller.current!, filled ?? lastScoredRound(match))
+    if ((shown || coming) && !active) showRound(scroller.current!, inPlay())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, coming, filled, match.roundCount])
 
