@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
 
 const STAYS_MS = 3000
 /** A touch, a key, or a movement of the pointer. */
@@ -12,7 +12,16 @@ const SIGNS = ['pointerdown', 'keydown', 'pointermove'] as const
  * sinks out of the screen when nothing has happened for 3 seconds, and rises at the next sign. The
  * stylesheet keeps it while the keyboard is in it.
  */
-export function Bar({ leaves, children }: { leaves: boolean; children: ReactNode }) {
+export function Bar({
+  leaves,
+  onPress,
+  children,
+}: {
+  leaves: boolean
+  /** A button or a link of the bar was pressed. */
+  onPress?: () => void
+  children: ReactNode
+}) {
   const [quiet, setQuiet] = useState(false)
 
   // Counted also while it stays, so that the sign that lets it leave has just been seen.
@@ -32,15 +41,26 @@ export function Bar({ leaves, children }: { leaves: boolean; children: ReactNode
 
   return (
     <div className="bar-dock" data-away={(leaves && quiet) || undefined}>
-      <div className="bar on-ink">{children}</div>
+      <div
+        className="bar on-ink"
+        onClick={(event) => (event.target as Element).closest('button, a') && onPress?.()}
+      >
+        {children}
+      </div>
     </div>
   )
 }
 
-/** The logo in the middle of a bar. The bar is ink, so it takes the other one of the two. */
-export function BarLogo() {
+/**
+ * The logo in the middle of a bar. The bar is ink, so it takes the other one of the two. Each turn
+ * is half of a full one.
+ */
+export function BarLogo({ turns }: { turns?: number }) {
   return (
-    <span className="bar-logo">
+    <span
+      className="bar-logo"
+      style={turns === undefined ? undefined : ({ '--turns': turns } as CSSProperties)}
+    >
       <Image
         src="/logo/salip_white.svg"
         alt=""

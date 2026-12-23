@@ -181,6 +181,60 @@ describe('the shared Scoreboard', () => {
     })
   })
 
+  it('turns the logo by half a turn at every press of the bar, and only there', () => {
+    open()
+    arrive()
+    const turns = () =>
+      document.querySelector<HTMLElement>('.bar-logo')!.style.getPropertyValue('--turns')
+    expect(turns()).toBe('0')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Theme' }))
+    expect(turns()).toBe('1')
+    fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
+    expect(turns()).toBe('2')
+
+    fireEvent.click(columns()[0])
+    fireEvent.click(document.querySelector('.bar')!)
+    expect(turns()).toBe('2')
+  })
+
+  describe('the heading of a state without standings', () => {
+    const leaving = () => document.querySelector('.notice-leaving')
+    /** What the stylesheet plays is over. React knows the event by this name in jsdom. */
+    const rolled = () =>
+      fireEvent(leaving()!, new Event('webkitAnimationEnd', { bubbles: true }))
+
+    it('rolls from one state to the next, and is read as the new one alone', () => {
+      open()
+      expect(leaving()).toBeNull()
+
+      tell('full')
+
+      expect(heading('Sharing is full')).toBeTruthy()
+      expect(leaving()!.textContent).toBe('Connecting')
+      expect(leaving()!.getAttribute('aria-hidden')).toBe('true')
+      rolled()
+      expect(leaving()).toBeNull()
+      expect(heading('Sharing is full')).toBeTruthy()
+    })
+
+    it('rolls in where it takes the standings’ place', () => {
+      open()
+      arrive()
+
+      tell('ended')
+
+      expect(heading('Sharing ended').firstElementChild!.className).toBe('notice-arriving')
+      expect(leaving()).toBeNull()
+    })
+
+    it('stands still on the page as it arrives', () => {
+      open()
+
+      expect(heading('Connecting').firstElementChild!.className).toBe('')
+    })
+  })
+
   it('lets the stream go when the page is left', () => {
     const view = open()
 

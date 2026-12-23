@@ -646,8 +646,12 @@
       font-stretch var(--transition-duration-step) var(--ease-step);
   }
 
-  /* Half turn: at every change of window the logo turns by 180 degrees and stands as before. */
-  .bar-windows .bar-logo {
+  /*
+   * Half turn: at every change of window, and on the shared page at every press of the bar, the logo
+   * turns by 180 degrees and stands as before.
+   */
+  .bar-logo {
+    rotate: calc(var(--turns, 0) * 180deg);
     transition: rotate var(--transition-duration-step) var(--ease-step);
   }
 
@@ -660,7 +664,7 @@
     .bar-mark,
     .bar-knockout,
     .bar-copy,
-    .bar-windows .bar-logo {
+    .bar-logo {
       transition: none;
     }
   }
@@ -1371,11 +1375,39 @@
     gap: 1rem;
     padding-bottom: 4rem;
 
+    /* The one before it and the one that follows share a place, and pass through its line. */
     & h2 {
+      display: grid;
+      overflow: clip;
+      align-items: end;
+      margin-block: -0.1em;
+      padding-block: 0.1em;
       font-size: clamp(2.5rem, 13vw, 10rem);
       font-weight: 800;
       line-height: 0.9;
       letter-spacing: -0.02em;
+
+      & > span {
+        grid-area: 1 / 1;
+      }
+
+      & > .notice-arriving {
+        animation: notice-in var(--transition-duration-step) var(--ease-step) backwards;
+      }
+
+      & > .notice-leaving {
+        animation: notice-out var(--transition-duration-step) var(--ease-step) forwards;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        & > .notice-arriving {
+          animation: fade-in 150ms;
+        }
+
+        & > .notice-leaving {
+          display: none;
+        }
+      }
     }
 
     & p {
@@ -1421,6 +1453,19 @@
 @keyframes fade-out {
   to {
     opacity: 0;
+  }
+}
+
+/* Further than a line, so that no part of the letters shows in the room around it. */
+@keyframes notice-in {
+  from {
+    translate: 0 130%;
+  }
+}
+
+@keyframes notice-out {
+  to {
+    translate: 0 -130%;
   }
 }
 

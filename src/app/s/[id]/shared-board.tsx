@@ -22,6 +22,33 @@ const NOTICES = {
 }
 
 /**
+ * The heading of a state without standings, which rolls from the one before it. The first one of the
+ * page stands still: it is what the server sends.
+ */
+function Heading({ text }: { text: string }) {
+  const [said, setSaid] = useState({ text, before: null as string | null })
+  if (said.text !== text) setSaid({ text, before: said.text })
+  const arrives = said.before !== null || text !== NOTICES.connecting[0]
+
+  return (
+    <h2>
+      <span key={text} className={arrives ? 'notice-arriving' : ''}>
+        {text}
+      </span>
+      {said.before !== null && (
+        <span
+          aria-hidden
+          className="notice-leaving"
+          onAnimationEnd={() => setSaid({ text, before: null })}
+        >
+          {said.before}
+        </span>
+      )}
+    </h2>
+  )
+}
+
+/**
  * The Scoreboard of the share that `id` names, as a viewer has it: nothing on it changes anything.
  * The viewer chooses only how it is shown on this device.
  */
@@ -31,6 +58,8 @@ export function SharedBoard({ id }: { id: string }) {
   useTheme()
   const full = useFullscreen()
   const standalone = useStandalone()
+  // The presses of the bar, at each of which the logo turns.
+  const [turns, setTurns] = useState(0)
 
   useEffect(() => {
     const viewer = watchShare(id)
@@ -81,7 +110,7 @@ export function SharedBoard({ id }: { id: string }) {
             Salip
           </p>
           <div className="notice-body">
-            <h2>{notice[0]}</h2>
+            <Heading text={notice[0]} />
             <p>{notice[1]}</p>
             {standalone && (
               <Link href="/" className="plain-button flex items-center gap-2">
@@ -96,14 +125,14 @@ export function SharedBoard({ id }: { id: string }) {
       )}
       {(!notice || full.on) && (
         // While the connection is down its word stands in the bar's place, and stays.
-        <Bar leaves={!reconnecting}>
+        <Bar leaves={!reconnecting} onPress={() => setTurns(turns + 1)}>
           {reconnecting && (
             <p aria-hidden className="bar-word">
               Reconnecting
             </p>
           )}
           {fullscreen}
-          {!reconnecting && <BarLogo />}
+          {!reconnecting && <BarLogo turns={turns} />}
           {!notice && !reconnecting && (
             <button type="button" className="bar-word" popoverTarget="theme">
               Theme
