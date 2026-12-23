@@ -541,6 +541,8 @@
     z-index: 40;
     display: flex;
     justify-content: center;
+    /* Clear of the screen's edges where the toggle and its button take nearly all of its width. */
+    padding-inline: 0.25rem;
     white-space: nowrap;
     pointer-events: none;
     transition: translate var(--transition-duration-step) var(--ease-step);
@@ -699,11 +701,13 @@
 
     & .dock-word {
       width: var(--word);
+      font-stretch: 90%;
     }
 
+    /* Wider under the accent block, and no wider than leaves "Scoreboard" room inside it. */
     & [aria-current],
-    & [data-current] {
-      font-stretch: 110%;
+    & .dock-copy[data-current] {
+      font-stretch: 100%;
     }
 
     /* The first visit: the word's letters widen and narrow three times within 5 seconds. */
@@ -712,7 +716,7 @@
     }
 
     &:has([aria-current]:focus-visible) .dock-mark {
-      outline: 2px solid var(--color-black);
+      outline: 3px solid var(--color-black);
       outline-offset: -5px;
     }
   }
@@ -756,6 +760,7 @@
     justify-content: center;
     font-size: var(--text-base);
     font-weight: 700;
+    font-stretch: 90%;
     transition: font-stretch var(--transition-duration-step) var(--ease-step);
   }
 
