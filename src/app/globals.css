@@ -784,7 +784,8 @@
   /*
    * Column rise and letter roll, the first view: the columns rise one after another, the names roll
    * in letter by letter, and the totals roll up. CSS alone, so that it starts with the first paint.
-   * The name and the total stay where a reader of the screen finds them, unseen until it is over.
+   * The name and the total stay where a reader of the screen finds them, out of sight until what
+   * rolls in over them has arrived, and then they take its place, by the stylesheet too.
    */
   .columns[data-rise] {
     & .column {
@@ -792,8 +793,30 @@
       animation-delay: calc(var(--i) * 60ms);
     }
 
-    & :is([data-name], [data-total]) {
-      opacity: 0;
+    /*
+     * Moved aside, not made clear, and brought back with no script. A browser takes a word that
+     * opacity or a script reveals for a new and late paint of the page, and a script would keep the
+     * words from the page until it had arrived.
+     */
+    & :is(.column-name, .column-total):not(.column-over) {
+      animation: held var(--end) step-end backwards;
+    }
+
+    & .column-over {
+      animation: held 0s var(--end) forwards;
+    }
+
+    /* When the last letter of the name, or the last figure of the total, is in. */
+    & .column-name {
+      --end: calc(
+        var(--i) * 60ms + 240ms + (var(--letters) - 1) * 24ms + var(--transition-duration-step)
+      );
+    }
+
+    & .column-total {
+      --end: calc(
+        var(--i) * 60ms + 300ms + (var(--figures) - 1) * 60ms + var(--transition-duration-step)
+      );
     }
 
     & [data-letters] [data-ch] {
@@ -811,8 +834,8 @@
         animation: fade-in 150ms both;
       }
 
-      & :is([data-name], [data-total]) {
-        opacity: 1;
+      & :is(.column-name, .column-total):not(.column-over) {
+        animation: none;
       }
 
       & .column-over {
@@ -931,6 +954,14 @@
 }
 
 /* From a start in which the ranks already stand in a row, above the navbar: no frame is empty. */
+/* Out of sight below the screen. */
+@keyframes held {
+  from,
+  to {
+    translate: 0 100vh;
+  }
+}
+
 @keyframes column-rise {
   from {
     translate: 0 calc(100% - var(--top) - var(--cap) * 0.36 - 0.5rem - var(--foot));

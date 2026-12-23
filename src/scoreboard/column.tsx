@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { Standing } from '@/match/model'
 import { formatScore } from '@/match/standings'
 import { RollingName, RollingTotal } from '@/motion/rise'
+import { graphemes } from '@/motion/text'
 import { wideShare } from './fit'
 
 /** A row of standing columns, rank 1 at the far left. */
@@ -66,11 +67,14 @@ function Column({
   rising: boolean
 }) {
   const lead = row.rank === 1
+  const total = formatScore(row.total)
+  // The stylesheet times the hand-over by how much there is to roll in.
+  const rolls = rising && { '--letters': graphemes(row.name).length, '--figures': total.length }
   return (
     <li
       className="column"
-      // It stays after the first view: taken away, it would leave an empty style behind.
-      style={{ '--i': place } as CSSProperties}
+      // `--i` stays after the first view: taken away, it would leave an empty style behind.
+      style={{ '--i': place, ...rolls } as CSSProperties}
       data-column={row.id}
       data-lead={lead || undefined}
       data-wide={wide || undefined}
@@ -83,12 +87,12 @@ function Column({
         <span data-name>{row.name}</span>
       </span>
       <span data-total className="column-total">
-        {formatScore(row.total)}
+        {total}
       </span>
       {rising && (
         <>
           <RollingName name={row.name} />
-          <RollingTotal total={formatScore(row.total)} />
+          <RollingTotal total={total} />
         </>
       )}
     </li>

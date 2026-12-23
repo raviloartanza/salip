@@ -271,3 +271,24 @@ test('the letters that roll in take the room of the word they give way to', asyn
     )
   await expect.poll(async () => Math.max(...(await apart()))).toBeLessThan(2)
 })
+
+test.describe('without its script, as before it has arrived', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the first view hands over to the plain words by the stylesheet alone', async ({ page }) => {
+    await page.goto('/')
+
+    const inSight = () =>
+      page.evaluate(() => {
+        const count = (selector: string) =>
+          [...document.querySelectorAll(`[data-columns] ${selector}`)].filter((element) => {
+            const box = element.getBoundingClientRect()
+            const drawn = getComputedStyle(element).opacity === '1'
+            return drawn && box.width > 0 && box.bottom > 0 && box.top < window.innerHeight
+          }).length
+        return { words: count('[data-name], [data-columns] [data-total]'), rolled: count('.column-over') }
+      })
+    // Two players: two names and two totals, and nothing left lying over them.
+    await expect.poll(inSight).toEqual({ words: 4, rolled: 0 })
+  })
+})
