@@ -82,12 +82,12 @@ function end(props: { hold?: number } = {}) {
 }
 
 describe('the finale on the Scoreboard', () => {
-  it('plays over the last picture, from the standings in their columns', () => {
+  it('plays over the last picture, from the standings on their blocks', () => {
     end({ hold: 0.9 })
 
     expect([played!.snapshot, played!.hold]).toEqual([ended, 0.9])
-    const columns = [...picture()!.querySelectorAll('[data-name]')]
-    expect(columns.map((name) => name.textContent)).toEqual(['Dina', 'Raka', 'Bimo'])
+    const names = [...picture()!.querySelectorAll('[data-name]')]
+    expect(names.map((name) => name.textContent)).toEqual(['Dina', 'Raka', 'Bimo'])
     expect(picture()!.getAttribute('aria-hidden')).toBe('true')
     expect(picture()!.hasAttribute('inert')).toBe(true)
     // The last picture is underneath, for a reader of the screen.

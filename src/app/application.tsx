@@ -67,7 +67,7 @@ function useWindowChange(inView: AppWindow, preview: boolean, players: number) {
       preview,
       from: plays ? change.shown : null,
       n: change.n + (switched ? 1 : 0),
-      // What the columns take to arrive, before which nothing settles on them.
+      // What the blocks take to arrive, before which nothing settles on them.
       hold: plays && inView === 'scoreboard' ? tokens().travel + BEATS.window * (players - 1) : 0,
     })
   }

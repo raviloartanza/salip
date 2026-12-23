@@ -59,7 +59,7 @@ const pictured = () =>
 const standings = () =>
   within(screen.getByRole('list', { name: 'Standings' }))
     .getAllByRole('listitem')
-    .map((column) => column.querySelector('[data-name]')!.textContent)
+    .map((block) => block.querySelector('[data-name]')!.textContent)
 
 describe('a settle on the Scoreboard', () => {
   it('plays from what was last drawn, which is shown over the new standings meanwhile', () => {
@@ -73,7 +73,7 @@ describe('a settle on the Scoreboard', () => {
     expect([played!.from, played!.to, played!.hold]).toEqual([before, after, 0])
   })
 
-  it('is read once: a reader of the screen finds neither the old picture nor its columns', () => {
+  it('is read once: a reader of the screen finds neither the old picture nor its blocks', () => {
     const view = render(<Scoreboard snapshot={before} />)
 
     view.rerender(<Scoreboard snapshot={after} />)

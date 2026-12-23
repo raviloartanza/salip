@@ -6,7 +6,7 @@ describe('what a view of the Scoreboard plays', () => {
   const first = snapshotOf({ Raka: [10], Dina: [5] })
   const third = snapshotOf({ Raka: [10, 1, 30], Dina: [5, 20, 0] })
 
-  it('has its columns rise when nothing was shown yet', () => {
+  it('has its blocks rise when nothing was shown yet', () => {
     expect(viewOf(null, first)).toEqual({ play: 'rise' })
   })
 
@@ -46,7 +46,7 @@ describe('when a finale plays', () => {
     expect(viewOf(ended, live)).toEqual({ play: 'reopen' })
   })
 
-  it('has the columns rise when another match has taken its place, ended or not', () => {
+  it('has the blocks rise when another match has taken its place, ended or not', () => {
     const next = snapshotOf({ Bimo: [], Sari: [] })
 
     expect(viewOf(ended, next)).toEqual({ play: 'rise' })

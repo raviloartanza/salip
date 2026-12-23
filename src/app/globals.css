@@ -503,7 +503,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    /* Filled backwards only: an opacity that stays would hold the score pad under the navbar. */
+    /* Filled backwards only: an opacity that stays would hold the score pad under the toggle. */
     .windows[data-switched] .window:not([data-away]) {
       animation: fade-in 150ms backwards;
     }
@@ -1498,7 +1498,7 @@
   }
 }
 
-/* From a start in which the ranks already stand in a row, above the navbar: no frame is empty. */
+/* From a start in which the ranks already stand in a row, above the toggle: no frame is empty. */
 /* Out of sight below the screen. */
 /* Along the line, past its start: under the foot of the block. */
 @keyframes held {
@@ -1883,7 +1883,7 @@
     }
   }
 
-  /* The score pad lies over the navbar, and rises from the bottom edge. */
+  /* The score pad lies over the toggle, and rises from the bottom edge. */
   .score-pad {
     position: relative;
     z-index: 45;
@@ -2016,7 +2016,7 @@
     }
   }
 
-  /* What is under the navbar stays clear of it; the score pad lies over it. */
+  /* What is under the toggle stays clear of it; the score pad lies over it. */
   .panel-table {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
 
@@ -2030,7 +2030,7 @@
     overscroll-behavior: contain;
     scrollbar-color: var(--color-field) transparent;
     scrollbar-width: thin;
-    /* The band the navbar lies in, on the field as everywhere: what scrolls ends above it. */
+    /* The band the toggle lies in, on the field as everywhere: what scrolls ends above it. */
     border-bottom: calc(3.5rem + env(safe-area-inset-bottom)) solid var(--color-field);
   }
 
@@ -2149,7 +2149,7 @@
       scrollbar-width: thin;
     }
 
-    /* The navbar lies beside this column. */
+    /* The toggle lies beside this column. */
     .side > .panel-side {
       flex: none;
       overflow: visible;
@@ -2440,7 +2440,7 @@
   }
 }
 
-/* A block at the bottom left, above the navbar. It slides in from the left edge and out again. */
+/* A block at the bottom left, above the toggle. It slides in from the left edge and out again. */
 @layer components {
   .message {
     position: fixed;

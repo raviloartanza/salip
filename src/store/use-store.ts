@@ -14,7 +14,7 @@ const blocked = {
 
 /**
  * The two players of a first visit. The server draws them and the browser's own store takes them
- * over under the same identifiers, so their columns stay and nothing is painted a second time.
+ * over under the same identifiers, so their blocks stay and nothing is painted a second time.
  */
 const FIRST_IDS: [string, string] = ['first', 'second']
 

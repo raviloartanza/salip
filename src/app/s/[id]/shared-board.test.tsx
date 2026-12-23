@@ -29,7 +29,7 @@ const buttons = () =>
   screen
     .queryAllByRole('button')
     .map((button) => button.getAttribute('aria-label') ?? button.textContent)
-const columns = () =>
+const blocks = () =>
   within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem')
 const announced = () => screen.getByTestId('connection').textContent
 const heading = (name: string) => screen.getByRole('heading', { level: 2, name })
@@ -55,7 +55,7 @@ describe('the shared Scoreboard', () => {
 
     arrive()
 
-    expect(columns()).toHaveLength(2)
+    expect(blocks()).toHaveLength(2)
     expect(document.title).toBe('Scoreboard | Salip')
     expect(announced()).toBe('')
   })
@@ -66,7 +66,7 @@ describe('the shared Scoreboard', () => {
 
     act(() => streams.drop())
 
-    expect(columns()).toHaveLength(2)
+    expect(blocks()).toHaveLength(2)
     expect(document.querySelector('.dock')!.textContent).toBe('Reconnecting')
     expect(announced()).toBe('Reconnecting.')
     act(() => vi.advanceTimersByTime(10_000))
@@ -154,7 +154,7 @@ describe('the shared Scoreboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
 
     expect(buttons()).toEqual(['Switch to dark', 'Exit fullscreen'])
-    expect(columns()).toHaveLength(2)
+    expect(blocks()).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
     expect(buttons()).toEqual(['Switch to dark', 'Fullscreen'])
   })
@@ -208,7 +208,7 @@ describe('the shared Scoreboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
     expect(turns()).toBe('2')
 
-    fireEvent.click(columns()[0])
+    fireEvent.click(blocks()[0])
     fireEvent.click(document.querySelector('.dock-block')!)
     expect(turns()).toBe('2')
     delete document.documentElement.dataset.theme

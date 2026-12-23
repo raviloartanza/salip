@@ -28,7 +28,7 @@ describe('a first visit', () => {
     expect(storage.getItem('salip.match')).toBeNull()
   })
 
-  // The page is drawn before there is a store: the same identifiers keep its columns where they are.
+  // The page is drawn before there is a store: the same identifiers keep its blocks where they are.
   it('takes the identifiers it is given for those two players', () => {
     const store = createStore({
       storage: memoryStorage(),
