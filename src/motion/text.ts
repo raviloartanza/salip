@@ -4,6 +4,23 @@
 export const graphemes = (text: string): string[] =>
   Array.from(new Intl.Segmenter().segment(text), (part) => part.segment)
 
+/**
+ * The room each letter takes along a word set up a column, kerned as the word is. Drawn one by one
+ * they are not, and the word would jump as they give way to it. Empty where nothing is laid out.
+ */
+export function advancesOf(word: Element, letters: string[]): number[] {
+  const text = word.firstChild
+  if (!(text instanceof Text)) return []
+  const range = document.createRange()
+  let at = 0
+  return letters.map((letter) => {
+    range.setStart(text, at)
+    at += letter.length
+    range.setEnd(text, at)
+    return range.getBoundingClientRect?.().height ?? 0
+  })
+}
+
 export type Cell = {
   from: string
   to: string

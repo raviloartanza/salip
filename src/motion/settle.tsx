@@ -24,7 +24,7 @@ import {
   type Reshape,
   type View,
 } from './stage'
-import { graphemes } from './text'
+import { advancesOf, graphemes } from './text'
 import { BEATS } from './timing'
 
 /** How far a climbing column leaves the row: what lies above the ranks, so that none is cut. */
@@ -358,9 +358,12 @@ function playSettle(
     if (plan.renamed.includes(id) && plan.take) {
       for (const next of each(card, (view) => view.to)) {
         const name = partOf(next, 'name')!.querySelector<HTMLElement>('[data-name]')!
-        const letters = graphemes(name.textContent!).map((letter) => {
+        const said = graphemes(name.textContent!)
+        const advances = advancesOf(name, said)
+        const letters = said.map((letter, i) => {
           const span = document.createElement('span')
           span.dataset.ch = letter
+          if (advances[i]) span.style.inlineSize = `${advances[i]}px`
           return span
         })
         name.replaceChildren(...letters)

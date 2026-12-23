@@ -2,6 +2,8 @@
 // typeface, so the text is measured: one size for the names and one for the totals, the leader's
 // sized by the same rule in the wider column.
 
+import { advancesOf } from '@/motion/text'
+
 const NARROWEST = 62
 const SPARE = 2
 /** The most that a total takes of the height, in a column and in a wider one. */
@@ -171,6 +173,7 @@ export function fitColumns(list: HTMLElement) {
     )
   }
   columns.forEach(dress)
+  columns.forEach(kern)
 }
 
 /**
@@ -186,4 +189,17 @@ function dress({ column, name, total }: Record<'column' | 'name' | 'total', HTML
   if (letters) letters.style.cssText = name.style.cssText
   const figures = column.querySelector<HTMLElement>('.column-over.column-total')
   if (figures) figures.style.cssText = total.style.cssText
+}
+
+/** The letters that roll in over a name, spaced as the name itself is. */
+function kern({ column, name }: Record<'column' | 'name', HTMLElement>) {
+  const letters = [...column.querySelectorAll<HTMLElement>('[data-letters] > [data-ch]')]
+  if (!letters.length) return
+  const advances = advancesOf(
+    name,
+    letters.map((letter) => letter.dataset.ch!),
+  )
+  letters.forEach((letter, i) => {
+    if (advances[i]) letter.style.inlineSize = `${advances[i]}px`
+  })
 }

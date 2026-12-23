@@ -240,3 +240,34 @@ test('a touch screen keeps the cursor of the system', async ({ page }) => {
   await expect(page.locator('.cursor')).toHaveAttribute('hidden', '')
   await expect(page.locator('html')).not.toHaveAttribute('data-cursor')
 })
+
+test('the letters that roll in take the room of the word they give way to', async ({ page }) => {
+  // Pairs that are kerned: drawn one by one and left alone, they would end 40 px further on.
+  await seed(page, [
+    ['Tono', 80],
+    ['AVATAR', 70],
+  ])
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.head.appendChild(document.createElement('style'))
+      style.textContent = '[data-rise] * { animation-play-state: paused !important }'
+    })
+  })
+  await page.goto('/')
+  await expect(page.locator('[data-preview]')).toHaveCount(0)
+
+  const apart = () =>
+    columns(page).evaluateAll((all) =>
+      all.map((column) => {
+        const word = document.createRange()
+        word.selectNodeContents(column.querySelector('[data-name]')!)
+        const letters = [...column.querySelectorAll('[data-letters] > [data-ch]')].map((letter) =>
+          letter.getBoundingClientRect(),
+        )
+        const along =
+          Math.max(...letters.map((l) => l.bottom)) - Math.min(...letters.map((l) => l.top))
+        return Math.abs(word.getBoundingClientRect().height - along)
+      }),
+    )
+  await expect.poll(async () => Math.max(...(await apart()))).toBeLessThan(2)
+})
