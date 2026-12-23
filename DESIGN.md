@@ -83,7 +83,7 @@ Line height is 1.4 for text and 0.9 for large type. Input text is never below 16
 
 **Sizing the line on a block.** All names share one size, the leader's too, and so do all totals and all ranks. It is the largest at which the letters fill 78% of the block's width while the longest line still fits the height with its name narrowed to width 62, and never less than the size at which the letters fill 45% of the block's width, or an eighth of the height, whichever is smaller. A name takes its own width of the typeface, 100 where it fits and down to 62 where it does not; one that is still too long ends in an ellipsis. A total narrows to width 62 before anything shrinks.
 
-**Names and figures on the board.** A name is narrowed down to width 62 before it is cut. On the phone it is no larger than 0.21 of the name column, so that a name of 8 letters stays whole. A score of five characters or more and a total of six or more are set at width 62, smaller where their column asks. Where letters are narrowed, the space between two words stays wide enough to be seen as one.
+**Names and figures on the board.** All names on the board share one size. Where one is too long, it is narrowed down to width 62 first; where that is not enough, all go smaller together, down to 28 px on the laptop and the tablet and 20 px on the phone; only then is it cut. With a mouse, the size leaves room for the button that removes a player. A rank on the phone is no larger than the names. A score of five characters or more and a total of six or more are set at width 62, smaller where their column asks. Where letters are narrowed, the space between two words stays wide enough to be seen as one.
 
 ## Layout and Spacing
 
