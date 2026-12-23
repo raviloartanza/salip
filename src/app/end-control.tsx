@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { hasScore, reopenMatch } from '@/match/match'
 import type { MatchStore } from '@/store/store'
 import { useStoreState } from '@/store/use-store'
+import { MainLabel } from '@/ui/button'
 import { afterPaint } from './after-paint'
 
 /**
@@ -33,7 +34,7 @@ export function EndControl({
         'Reopen'
       ) : (
         <>
-          <span>End match</span>
+          <MainLabel>End match</MainLabel>
           {/* The header of a phone has no room for it beside a running share. */}
           <ArrowRight aria-hidden size={20} className="max-md:hidden" />
         </>

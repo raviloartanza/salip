@@ -158,6 +158,26 @@
   }
 
   /* An accent block, black type, flush left, an arrow at its right end. */
+  .main-label {
+    display: inline-grid;
+
+    & > span,
+    &[data-wide-as]::after {
+      grid-area: 1 / 1;
+    }
+
+    & > span {
+      transition: font-stretch var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    &[data-wide-as]::after {
+      content: attr(data-wide-as);
+      visibility: hidden;
+      height: 0;
+      font-stretch: 110%;
+    }
+  }
+
   .main-button {
     display: inline-flex;
     min-height: 2.75rem;
@@ -170,8 +190,37 @@
     text-align: left;
     font-weight: 500;
 
+    transition: translate var(--transition-duration-quick) var(--ease-quick);
+
+    /* Under the pointer the arrow travels to the edge and the letters widen. */
+    & > svg {
+      transition: translate var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        & > svg {
+          translate: 0.75rem 0;
+        }
+
+        & .main-label > span {
+          font-stretch: 110%;
+        }
+      }
+    }
+
+    /* Pressed, the block gives 2 px. */
     &:active:not(:disabled) {
+      translate: 0 2px;
       background-color: var(--color-accent-press);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      & > svg,
+      & .main-label > span {
+        transition: none;
+      }
     }
 
     &:disabled {
@@ -300,14 +349,14 @@
     padding-inline: 1rem;
     font-weight: 500;
     transition:
-      color var(--transition-duration-step) var(--ease-step),
       font-weight var(--transition-duration-step) var(--ease-step),
       font-stretch var(--transition-duration-step) var(--ease-step);
   }
 
   .bar-logo {
     position: relative;
-    z-index: 1;
+    /* Over the accent block as that passes, so that its turn is seen. */
+    z-index: 3;
     display: flex;
     width: 2.75rem;
     flex-shrink: 0;
@@ -319,6 +368,7 @@
      the other. */
   .bar-windows {
     --word: 7.25rem;
+    --logo: 2.75rem;
     position: relative;
     display: flex;
 
@@ -326,33 +376,73 @@
       width: var(--word);
     }
 
-    & [aria-current] {
-      color: var(--color-black);
+    & [aria-current],
+    & [data-current] {
       font-weight: 700;
       font-stretch: 110%;
     }
 
-    /* Black on the accent. */
-    & [aria-current]:focus-visible {
-      outline-color: var(--color-black);
+    &:has([aria-current]:focus-visible) .bar-mark {
+      outline: 2px solid var(--color-black);
+      outline-offset: -5px;
     }
   }
 
   .bar-mark {
     position: absolute;
+    z-index: 2;
     inset: 0 auto 0 0;
+    overflow: hidden;
     width: var(--word);
     background-color: var(--color-accent);
+    color: var(--color-black);
+    pointer-events: none;
     transition: translate var(--transition-duration-step) var(--ease-step);
 
     [data-window="table"] > & {
-      translate: calc(var(--word) + 2.75rem) 0;
+      translate: calc(var(--word) + var(--logo)) 0;
     }
+  }
+
+  /* The copy moves as far the other way, and so stands still on the screen. */
+  .bar-knockout {
+    display: flex;
+    height: 100%;
+    gap: var(--logo);
+    transition: translate var(--transition-duration-step) var(--ease-step);
+
+    [data-window="table"] & {
+      translate: calc(-1 * (var(--word) + var(--logo))) 0;
+    }
+  }
+
+  .bar-copy[data-ch] {
+    display: flex;
+    width: var(--word);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    transition:
+      font-weight var(--transition-duration-step) var(--ease-step),
+      font-stretch var(--transition-duration-step) var(--ease-step);
+  }
+
+  /* Half turn: at every change of window the logo turns by 180 degrees and stands as before. */
+  .bar-windows .bar-logo {
+    transition: rotate var(--transition-duration-step) var(--ease-step);
+  }
+
+  .bar-windows[data-window="table"] .bar-logo {
+    rotate: 180deg;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .bar-word,
-    .bar-mark {
+    .bar-mark,
+    .bar-knockout,
+    .bar-copy,
+    .bar-windows .bar-logo {
       transition: none;
     }
   }

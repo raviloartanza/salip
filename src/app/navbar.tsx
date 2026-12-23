@@ -26,10 +26,20 @@ export function Navbar({
       {name}
     </button>
   )
+  // The words once more, in black, seen through the accent block only: the type changes its colour
+  // exactly where the block passes.
+  const copy = (value: AppWindow, name: string) => (
+    <span className="bar-copy" data-ch={name} data-current={inView === value || undefined} />
+  )
   return (
     <Bar leaves={inView === 'scoreboard'}>
       <nav aria-label="Windows" className="bar-windows" data-window={inView}>
-        <span aria-hidden className="bar-mark" />
+        <span aria-hidden className="bar-mark">
+          <span className="bar-knockout">
+            {copy('scoreboard', 'Scoreboard')}
+            {copy('table', 'Table')}
+          </span>
+        </span>
         {word('scoreboard', 'Scoreboard')}
         <BarLogo />
         {word('table', 'Table')}
