@@ -6,8 +6,9 @@ const NARROWEST = 62
 /** The most that a total takes of the height, in a column and in a wider one. */
 const TALLEST = 0.16
 const TALLEST_WIDE = 0.2
-/** A rank's size against its total's. */
+/** A rank's size against its total's, and the smallest size of the type scale. */
 const RANK = 0.5
+const SMALLEST = 14
 
 const whole = (size: number) => Math.max(0, Math.floor(size))
 
@@ -43,6 +44,9 @@ export const totalSize = ({
   longest: number
   tallest: number
 }): number => whole(Math.min(tallest, (width / longest) * 100))
+
+/** The size of the ranks. A total of seven figures shrinks its own digits, not the ranks. */
+export const rankSize = (total: number): number => Math.max(SMALLEST, Math.round(total * RANK))
 
 /** The width of the typeface a text takes: its preferred one, or as much narrower as the room asks. */
 export function fittedStretch({
@@ -124,7 +128,7 @@ export function fitColumns(list: HTMLElement) {
     const size = totalSize({ width, longest, tallest: list.clientHeight * share })
     for (const { rank, total } of group) {
       narrow(total, { size, width: 100, room: width })
-      rank.style.fontSize = `${Math.round(size * RANK)}px`
+      rank.style.fontSize = `${rankSize(size)}px`
     }
     tallest = Math.max(tallest, size)
   }

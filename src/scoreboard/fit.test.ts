@@ -1,6 +1,6 @@
 // The sizes of DESIGN.md, Typography: what jsdom cannot measure is measured by the caller.
 import { describe, expect, it } from 'vitest'
-import { fittedStretch, nameSize, totalSize, wideShare } from './fit'
+import { fittedStretch, nameSize, rankSize, totalSize, wideShare } from './fit'
 
 /** A text's length at 100 px and width 62. */
 const letters = (count: number) => count * 45
@@ -69,5 +69,16 @@ describe("the leader's share of the width", () => {
 
   it('is 1.75 for joint leaders, who together have more', () => {
     expect(wideShare(2, 1)).toBe(1.75)
+  })
+})
+
+describe('the size of the ranks', () => {
+  it('is half that of the totals', () => {
+    expect(rankSize(144)).toBe(72)
+    expect(rankSize(39)).toBe(20)
+  })
+
+  it('stays readable beside a total so long that its digits are small', () => {
+    expect(rankSize(9)).toBe(14)
   })
 })
