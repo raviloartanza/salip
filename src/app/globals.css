@@ -663,7 +663,7 @@
     .bar-word,
     .bar-mark,
     .bar-knockout,
-    .bar-copy,
+    .bar-copy[data-ch],
     .bar-logo {
       transition: none;
     }

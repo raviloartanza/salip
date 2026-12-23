@@ -175,10 +175,14 @@ export function Scoreboard({
 
   // Each list is measured once for what it shows: every measurement lays the page out, and a settle
   // is about to start. The first view is measured in turns, while its words are still on their way.
+  // Under reduced motion they stand in their places from the first frame, so it is measured at once.
   useLayoutEffect(() => {
     const board = root.current!
     const keep = () => (held.current = copyOf(board))
-    const first = !held.current && board.querySelector<HTMLElement>('[data-columns][data-rise]')
+    const first =
+      !held.current &&
+      !reducedMotion() &&
+      board.querySelector<HTMLElement>('[data-columns][data-rise]')
     if (first) return fitInTurns(first, keep)
     fit(board, '[data-columns], [data-champions]')
     keep()
