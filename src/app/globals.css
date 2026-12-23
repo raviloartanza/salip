@@ -142,6 +142,7 @@
     justify-content: center;
     padding-inline: 1rem;
     border: 2px solid currentColor;
+    border-radius: var(--radius-box);
     font-weight: 500;
 
     &:disabled {
@@ -160,6 +161,7 @@
   .plain-fill {
     position: absolute;
     inset: -2px;
+    border-radius: inherit;
     background-color: var(--ring);
     color: var(--under);
     clip-path: inset(0 100% 0 0);
@@ -229,6 +231,7 @@
     justify-content: space-between;
     gap: 1.5rem;
     padding-inline: 1rem;
+    border-radius: var(--radius-box);
     background-color: var(--color-accent);
     color: var(--color-black);
     text-align: left;
@@ -282,6 +285,7 @@
     height: 2.75rem;
     align-items: center;
     justify-content: center;
+    border-radius: var(--radius-inner);
 
     &:active:not(:disabled) {
       background-color: var(--ring);
@@ -426,6 +430,12 @@
 
   .choice {
     border: 2px solid currentColor;
+    border-radius: var(--radius-box);
+
+    & .slider-mark,
+    & input {
+      border-radius: var(--radius-inner);
+    }
 
     & > label {
       position: relative;
@@ -1693,6 +1703,7 @@
   /* The frame of the active score, which travels from cell to cell (motion/frame.ts). Under the
      columns and the row that stay, and it takes no press. */
   .score-frame {
+    border-radius: var(--radius-inner);
     position: absolute;
     top: 0;
     left: 0;
@@ -1878,6 +1889,7 @@
     z-index: 45;
     margin-top: auto;
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
     animation: from-below var(--transition-duration-step) var(--ease-step);
 
     @media (prefers-reduced-motion: reduce) {
@@ -1902,6 +1914,7 @@
     & .main-button {
       gap: 0.5rem;
       padding-inline: 0.75rem;
+      border-radius: var(--radius-inner);
     }
 
     /* A phone on its side: two rows, so that the grid stays in view above them. */
@@ -1924,6 +1937,7 @@
     align-items: center;
     justify-content: center;
     border: 2px solid currentColor;
+    border-radius: var(--radius-inner);
     font-size: var(--text-lg);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -2153,6 +2167,7 @@
   .stepper {
     display: flex;
     border: 2px solid currentColor;
+    border-radius: var(--radius-box);
 
     & > .icon-button {
       height: auto;
@@ -2256,6 +2271,7 @@
       max(1.5rem, env(safe-area-inset-left));
     overflow-y: auto;
     border: 0;
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
     animation: dialog-up var(--transition-duration-step) var(--ease-step);
 
     &::backdrop {
@@ -2272,6 +2288,7 @@
       flex-direction: column;
       justify-content: center;
       padding: 2rem;
+      border-radius: 0 var(--radius-box) var(--radius-box) 0;
       animation-name: dialog-across;
 
       &:not([open]) {
@@ -2323,6 +2340,7 @@
     padding: 1rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
       max(1rem, env(safe-area-inset-left));
     border: 0;
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
     /* A phone on its side has less height than the menu takes. */
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
@@ -2340,6 +2358,7 @@
       width: 16rem;
       max-height: calc(100dvh - 5rem);
       padding: 1rem;
+      border-radius: var(--radius-box);
     }
   }
 }
@@ -2349,6 +2368,7 @@
   .share-state {
     padding: 0 0.5rem;
     border: 2px dashed currentColor;
+    border-radius: var(--radius-inner);
     font-weight: 700;
 
     &[data-state="live"] {
@@ -2430,6 +2450,7 @@
     margin: 0;
     padding: 0.5rem 1rem;
     border: 0;
+    border-radius: var(--radius-box);
     /* It keeps its edge over a panel in the same ink. */
     outline: 2px solid var(--color-field);
     align-items: center;
