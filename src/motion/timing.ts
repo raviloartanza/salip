@@ -29,9 +29,9 @@ export const BEATS = {
   wave: 0.04,
   /** Between two letters of a name that rolls in. */
   letters: 0.024,
-  /** Between two columns or panels in the change of window. */
+  /** Between two blocks or panels in the change of window. */
   window: 0.04,
-  /** Between two columns in their first rise. */
+  /** Between two blocks in their first rise. */
   rise: 0.06,
   /** The finale: the last two stand for this long. */
   hold: 0.6,

@@ -53,19 +53,19 @@ export function WindowMotion({
 
       const moves: [Element, string, boolean, number][] = []
       const toTable = to === 'table'
-      // The place in the queue of the last column, which the Table's ground moves with.
+      // The place in the queue of the last block, which the Table's ground moves with.
       let last = 0
-      // The last picture's bands and standings leave and arrive as the columns do.
+      // The last picture's bands and standings leave and arrive as the blocks do.
       for (const list of root.querySelectorAll('.board :is(.blocks, .champions, .final)')) {
-        const columns = [...list.children]
-        columns.forEach((column, i) => {
+        const blocks = [...list.children]
+        blocks.forEach((block, i) => {
           // Closed up into the left edge.
-          const from = column.getBoundingClientRect().left - area.left
+          const from = block.getBoundingClientRect().left - area.left
           const away = `translateX(${-from}px) scaleX(0)`
           // They leave from the left, and come back the other way round.
-          moves.push([column, away, !toTable, toTable ? i : columns.length - 1 - i])
+          moves.push([block, away, !toTable, toTable ? i : blocks.length - 1 - i])
         })
-        last = Math.max(last, columns.length - 1)
+        last = Math.max(last, blocks.length - 1)
       }
       const all = [...root.querySelectorAll('[data-panel]')]
       const ground = all[0]?.closest('.window')

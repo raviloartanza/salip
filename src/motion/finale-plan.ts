@@ -5,9 +5,9 @@ import { BEATS } from './timing'
 type Part = { at: number; duration: number }
 
 export type FinalePlan = {
-  /** The columns that drop, by their place from the left, the last rank first. */
+  /** The blocks that drop, by their place from the left, the last rank first. */
   drops: (Part & { place: number })[]
-  /** The champion's column takes the screen. */
+  /** The champion's block takes the screen. */
   sweep: Part
   /** The name in rows: when the first comes in, and how long after it each other. */
   rows: { at: number; apart: number }
@@ -39,7 +39,7 @@ export function planFinale(
   })
   const last = drops.at(-1)
   const down = last ? last.at + last.duration : 0
-  // A lone column has nothing to stand beside, and is seen for a moment.
+  // A lone block has nothing to stand beside, and is seen for a moment.
   const sweep = { at: down + (players > 1 ? BEATS.hold : step), duration: travel }
   const rows = { at: sweep.at + sweep.duration, apart: BEATS.row }
   const merge = { at: rows.at + BEATS.rows, duration: step }

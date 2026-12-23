@@ -5,7 +5,7 @@ export const graphemes = (text: string): string[] =>
   Array.from(new Intl.Segmenter().segment(text), (part) => part.segment)
 
 /**
- * The room each letter takes along a word set up a column, kerned as the word is. Drawn one by one
+ * The room each letter takes along a word that reads upwards, kerned as the word is. Drawn one by one
  * they are not, and the word would jump as they give way to it. Empty where nothing is laid out.
  */
 export function advancesOf(word: Element, letters: string[]): number[] {

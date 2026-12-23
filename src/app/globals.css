@@ -2256,7 +2256,7 @@
   }
 }
 
-/* Dialog and menu. */
+/* Dialog. */
 @layer components {
   /* A block in ink: at the left third on a laptop, and from the bottom below it. It comes along the
      grid and pushes a full screen of field before it: no dimming, no fade. */
@@ -2327,38 +2327,6 @@
 
     & > * {
       width: 100%;
-    }
-  }
-
-  /* The menu: under its button, and on a phone a sheet from the bottom. */
-  .menu {
-    position: fixed;
-    inset: auto 0 0 0;
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-    padding: 1rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
-      max(1rem, env(safe-area-inset-left));
-    border: 0;
-    border-radius: var(--radius-box) var(--radius-box) 0 0;
-    /* A phone on its side has less height than the menu takes. */
-    max-height: calc(100dvh - 2rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-color: var(--color-field) transparent;
-    scrollbar-width: thin;
-
-    &::backdrop {
-      background-color: transparent;
-    }
-
-    @variant md {
-      inset: calc(4.5rem + env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) auto
-        auto;
-      width: 16rem;
-      max-height: calc(100dvh - 5rem);
-      padding: 1rem;
-      border-radius: var(--radius-box);
     }
   }
 }
