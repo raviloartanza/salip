@@ -474,19 +474,25 @@
       transition: none;
     }
 
-    & :is(.dock-word, .dock-copy):nth-of-type(1) {
-      font-stretch: calc(100% - var(--at) * 10%);
-      transition: none;
-    }
+  }
 
-    & :is(.dock-word, .dock-copy):nth-of-type(2) {
-      font-stretch: calc(90% + var(--at) * 10%);
-      transition: none;
-    }
+  /* Under reduced motion the block alone stays with the finger: no letter widens, nothing turns. */
+  @media (prefers-reduced-motion: no-preference) {
+    .dock-windows[data-dragged] {
+      & :is(.dock-word, .dock-copy):nth-of-type(1) {
+        font-stretch: calc(100% - var(--at) * 10%);
+        transition: none;
+      }
 
-    & .dock-logo {
-      rotate: calc(var(--at) * 180deg);
-      transition: none;
+      & :is(.dock-word, .dock-copy):nth-of-type(2) {
+        font-stretch: calc(90% + var(--at) * 10%);
+        transition: none;
+      }
+
+      & .dock-logo {
+        rotate: calc(var(--at) * 180deg);
+        transition: none;
+      }
     }
   }
 
@@ -523,21 +529,13 @@
       animation: none;
     }
 
-    /* Nothing stretches, widens, or turns step by step: the block alone stays with the finger. */
+    /* Nothing stretches or widens towards a pointer. */
     .dock-windows {
       --stretch: 0px;
     }
 
     .dock-windows :is(.dock-word:not([aria-current]), .dock-copy:not([data-current])) {
       font-stretch: 90%;
-    }
-
-    .dock-windows[data-dragged] .dock-logo {
-      rotate: calc(var(--window-turns, 0) * 180deg);
-    }
-
-    .dock-windows[data-dragged][data-window="table"] .dock-logo {
-      --window-turns: 1;
     }
   }
 }

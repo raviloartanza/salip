@@ -106,7 +106,23 @@ test('under reduced motion a drag changes the window only as it is let go', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await scoreboard(page)
 
+  const drawn = () =>
+    page
+      .locator('.dock-word, .dock-copy, .dock-logo')
+      .evaluateAll((all) =>
+        all.map((each) => `${getComputedStyle(each).fontStretch} ${getComputedStyle(each).rotate}`),
+      )
+  const atRest = await drawn()
+  // Nothing reaches for a pointer that is on the other word.
+  if (!isTouch()) {
+    await toggle(page).getByRole('button', { name: 'Table' }).hover()
+    expect(await drawn()).toEqual(atRest)
+    await stir(page)
+  }
+
   const release = await drag(page, 0.8)
+  // The block stays with the finger, and no letter widens and nothing turns on its way.
+  expect(await drawn()).toEqual(atRest)
   await expect(page.locator('.morph')).toHaveCount(0)
   await expect(page.getByRole('table')).toHaveCount(0)
   await release()
