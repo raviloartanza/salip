@@ -661,10 +661,9 @@
 }
 
 /*
- * The Scoreboard (DESIGN.md, Layout): nothing but standing columns, edge to edge. A column holds the
- * rank, the name up the column, and the total. The lines are the same in every column, and follow
- * --cap, the size of the largest total. The sizes written here are for the first paint, before the
- * text is measured (src/scoreboard/fit.ts): they are those of a first visit.
+ * The Scoreboard (DESIGN.md, Layout): nothing but blocks of one width, edge to edge. On each stands
+ * one line of type, turned a quarter to the left. The sizes written here are for the first paint,
+ * before the text is measured (src/scoreboard/fit.ts): they are those of a first visit.
  */
 @layer components {
   .board {
@@ -675,13 +674,29 @@
     flex: 1;
     flex-direction: column;
     container-type: size;
+
+    /* The three grounds, and the type each of them takes. */
+    & [data-ground="field"] {
+      background-color: var(--color-field);
+      color: var(--color-ink);
+    }
+
+    & [data-ground="ink"] {
+      background-color: var(--color-ink);
+      color: var(--color-field);
+    }
+
+    & [data-ground="accent"] {
+      background-color: var(--color-accent);
+      color: var(--color-black);
+    }
   }
 
   /*
    * A settle: the standings as they were lie over the new ones until the stage is set, and then the
    * stage does. Neither of the two pictures is moved.
    */
-  .board[data-playing] > .columns {
+  .board[data-playing] > .blocks {
     opacity: 0;
   }
 
@@ -702,9 +717,11 @@
     overflow: hidden;
   }
 
-  /* A column drawn again: two boxes that move against each other, so that only transforms do. */
-  .stage-card,
-  .stage-lens {
+  /*
+   * A block as the stage draws it: a place that stands, a player whose block changes its width, or a
+   * climber's own. Two boxes that move against each other, so that only transforms do.
+   */
+  .stage-pane {
     position: absolute;
     inset-block: 0;
     left: 0;
@@ -712,81 +729,172 @@
     will-change: transform;
   }
 
-  .stage-inner {
-    position: relative;
-    height: 100%;
+  .stage-inner,
+  .stage-layer,
+  .stage-fill,
+  .stage-edge {
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage-inner,
+  .stage-layer,
+  .stage-fill {
+    overflow: hidden;
+  }
+
+  .stage-inner,
+  .stage-fill,
+  .stage-fill > .stage-layer {
     will-change: transform;
   }
 
-  .stage-card .column {
+  .stage-layer[data-divided] {
+    border-left: 2px solid var(--color-black);
+  }
+
+  /* Its edge parts it from a block of the same ground, while it goes over the others. */
+  .stage-edge {
+    border: 2px solid;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  /* The lines of the players, drawn on every block that they cross, in the colour of its type. */
+  .stage .block {
     position: absolute;
     inset-block: 0;
-    /* Every card has its rule, the first one outside itself (stage.ts). */
-    border-left: 2px solid var(--color-ink);
-    background-color: var(--color-field);
+    left: 0;
+    will-change: transform;
 
-    &[data-lead] {
-      background-color: var(--color-accent);
-    }
-
-    /* A new leader, until the accent has reached it. */
-    &[data-waiting] {
-      background-color: var(--color-field);
-      color: var(--color-ink);
-    }
-
-    & :is(.column-rank, .column-name, .column-total) {
+    & .line > * {
       will-change: transform;
     }
   }
 
-  /* A column that has left the row. */
-  .stage-frame,
-  .stage-frame-end {
-    position: absolute;
-    inset-block: 0;
-    visibility: hidden;
-    border-color: var(--color-ink);
-    border-style: solid;
+  /* Where the ranks start, above the zone of the toggle, and where the totals end. */
+  .blocks,
+  .stage {
+    --top: max(1rem, env(safe-area-inset-top));
+    --foot: calc(4rem + env(safe-area-inset-bottom));
   }
 
-  .stage-frame {
-    left: -2px;
-    width: calc(100% + 2px);
-    border-width: 0 0 2px 2px;
-  }
-
-  .stage-frame-end {
-    right: 0;
-    border-right-width: 2px;
-  }
-
-  /* The accent as one block: what it passes over is drawn again in black on it. */
-  .stage-lens {
-    z-index: 30;
-  }
-
-  .stage-world {
+  .blocks {
     position: relative;
-    height: 100%;
-    background-color: var(--color-accent);
-    will-change: transform;
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(2rem, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: auto hidden;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 
-    /* Opaque as outside the block, so that a column lifted over another hides it here too. */
-    & .stage-card .column {
-      border-left-color: var(--color-black);
-      background-color: var(--color-accent);
-      color: var(--color-black);
+    /*
+     * A screen with rounded corners: the first and the last block reach into what is left free at
+     * its sides, and their lines stay clear of it.
+     */
+    & > .block:first-child {
+      margin-left: calc(-1 * env(safe-area-inset-left));
+      padding-left: env(safe-area-inset-left);
+      --inset-left: env(safe-area-inset-left);
     }
 
-    & :is(.stage-frame, .stage-frame-end) {
-      border-color: var(--color-black);
+    & > .block:last-child {
+      margin-right: calc(-1 * env(safe-area-inset-right));
+      padding-right: env(safe-area-inset-right);
+    }
+  }
+
+  .block {
+    position: relative;
+    overflow: clip;
+    min-width: 0;
+    container-type: size;
+
+    /* Joint leaders stand side by side on the accent, parted by a line. */
+    &[data-lead] + &[data-lead] {
+      border-left: 2px solid var(--color-black);
     }
   }
 
   /*
-   * A strip of figures that rolls through its line. The two share one cell, which is as wide as the
-   * wider of them.
+   * Rank, name, and total on one baseline, read from the bottom up: a line as long as the block is
+   * high, stood on its start, with the middle of its letters on the middle of the block.
+   */
+  .line {
+    position: absolute;
+    top: calc(100cqh - var(--foot));
+    left: var(--inset-left, 0px);
+    display: flex;
+    width: calc(100cqh - var(--top) - var(--foot));
+    align-items: baseline;
+    gap: 0.24em;
+    font-size: min(84cqw, (100cqh - 5rem) / 4.2);
+    line-height: 1;
+    white-space: nowrap;
+    transform: rotate(-90deg) translateY(calc(50cqw - 0.535em));
+    transform-origin: 0 0;
+  }
+
+  .line-rank {
+    flex: none;
+    font-size: max(1rem, 0.36em);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line-name {
+    position: relative;
+    min-width: 0;
+    flex: 0 1 auto;
+    font-weight: 800;
+    font-stretch: 62%;
+
+    /* Room above and below for the marks on capitals and what hangs, which clipping would cut. */
+    & > [data-name] {
+      display: block;
+      overflow: hidden;
+      margin-block: -0.15em;
+      padding-block: 0.15em;
+      text-overflow: ellipsis;
+    }
+  }
+
+  /* At the far end of the line, so that all totals end level. */
+  .line-total {
+    position: relative;
+    flex: none;
+    margin-left: auto;
+    font-size: 0.72em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    & > [data-total] {
+      display: inline-block;
+    }
+  }
+
+  /* A letter or figure that moves on its own: drawn here, so that the text is on the page once. */
+  [data-ch] {
+    display: inline-block;
+    white-space: pre;
+
+    &::before {
+      content: attr(data-ch);
+    }
+  }
+
+  /* A figure that rolls shows within its own place only. */
+  .roll-cell {
+    position: relative;
+    display: inline-block;
+    clip-path: inset(0);
+  }
+
+  /*
+   * A strip of figures that rolls through its place. The two share one cell, which is as wide as the
+   * wider of them. On a block it rolls along the line, on the champion's total upwards.
    */
   .roll-strip {
     display: inline-grid;
@@ -805,202 +913,40 @@
     translate: 0 -100%;
   }
 
-  /* The lines of the ranks and the totals. A settle draws its columns on a stage, by the same ones. */
-  .columns,
-  .stage {
-    --cap: 16cqh;
-    --top: max(1rem, env(safe-area-inset-top));
-
-    &:has([data-wide]) {
-      --cap: 20cqh;
-    }
+  .line .roll-below {
+    translate: -100% 0;
   }
 
-  .columns {
-    position: relative;
-    display: grid;
-    min-height: 0;
-    flex: 1;
-    grid-template-rows: minmax(0, 1fr);
-    overflow: auto hidden;
-    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  .line .roll-above {
+    translate: 100% 0;
   }
 
-  .column {
-    /* The lowest 56 px stay free, for the navbar. A comma may hang a little below the totals. */
-    --foot: calc(3.5rem + env(safe-area-inset-bottom) + var(--cap) * 0.1);
-    display: grid;
-    min-width: 0;
-    grid-template-rows:
-      calc(var(--top) + var(--cap) * 0.36 + 0.5rem)
-      minmax(0, 1fr)
-      calc(var(--cap) * 0.72 + 0.5rem)
-      var(--foot);
-    grid-template-columns: minmax(0, 1fr);
-    container-type: inline-size;
-    padding-inline: 0.25rem;
-
-    @variant md {
-      padding-inline: 0.5rem;
-    }
-
-    & + & {
-      border-left: 2px solid var(--color-ink);
-    }
-
-    &[data-lead] {
-      --ring: var(--color-black);
-      background-color: var(--color-accent);
-      color: var(--color-black);
-    }
-  }
-
-  /*
-   * Column response (src/motion/response.ts): a column moves aside, and the held one is lengthened
-   * by a block of its ground. Each has a ground, which covers what the one before it gave up.
-   */
-  .columns[data-response] {
-    /* The columns that move over reach past the edge, which must not become a place to scroll to. */
-    overflow: clip;
-
-    & .column {
-      position: relative;
-      translate: var(--shift, 0) 0;
-      transition: translate var(--transition-duration-step) var(--ease-step);
-
-      &:not([data-lead]) {
-        background-color: var(--color-field);
-      }
-
-      &::after {
-        content: "";
-        position: absolute;
-        /* Behind what the column holds, which may reach into it. */
-        z-index: -1;
-        inset-block: 0;
-        left: 100%;
-        width: var(--grow, 0px);
-        background-color: inherit;
-        scale: 0 1;
-        transform-origin: left;
-        transition: scale var(--transition-duration-step) var(--ease-step);
-      }
-
-      &[data-held]::after {
-        scale: 1 1;
-      }
-    }
-
-    /* The letters of one that gives way narrow with its column. */
-    & :is(.column-name, .column-total) {
-      scale: var(--give, 1) 1;
-      transform-origin: left;
-      transition: scale var(--transition-duration-step) var(--ease-step);
-    }
-
-    & :is([data-name], [data-total]) {
-      font-stretch: var(--held-stretch, var(--stretch));
-      transition: font-stretch var(--transition-duration-step) var(--ease-step);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      & .column,
-      & .column::after,
-      & :is(.column-name, .column-total, [data-name], [data-total]) {
-        transition: none;
-      }
-    }
-  }
-
-  /* The top of the figures stands on one line, whatever their size. */
-  /* Every part has its place, so that what rolls in can lie over what it stands for. */
-  .column-rank,
-  .column-name,
-  .column-total {
-    grid-column: 1;
-  }
-
-  .column-rank {
-    grid-row: 1;
-    align-self: start;
-    margin-top: calc(var(--top) - 0.11em);
-    font-size: min(calc(var(--cap) * 0.5), 24cqw);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
-
-  .column-name {
-    position: relative;
-    grid-row: 2;
-    display: flex;
-    min-height: 0;
-    min-width: 0;
-    container-type: size;
-    font-weight: 700;
-
-    /* Turned a quarter to the left: it reads from the bottom up, and starts above the total. */
-    & > span {
-      overflow: hidden;
-      height: 100%;
-      margin-block: -0.06em;
-      /* The line keeps room above its capitals, which would set a name in from its figures. */
-      margin-left: -0.1em;
-      padding-block: 0.06em;
-      transform: rotate(180deg);
-      writing-mode: vertical-rl;
-      text-orientation: sideways;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: min(100cqw, 100cqh / 3.6);
-      font-stretch: var(--stretch, 62%);
-      line-height: 0.9;
-    }
-  }
-
-  /* The baseline of the figures stands on one line, whatever their size. */
-  .column-total {
-    grid-row: 3;
-    align-self: end;
-    margin-bottom: -0.166em;
-    font-size: min(var(--cap), 52cqw);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    font-stretch: var(--stretch, 100%);
-    line-height: 1;
+  /* What lies over a name or a total while they run in. */
+  .over {
+    position: absolute;
+    overflow: hidden;
+    top: 0;
+    max-width: 100%;
     white-space: nowrap;
   }
 
-  .column[data-lead] :is(.column-rank, .column-name, .column-total) {
-    font-weight: 800;
+  .line-name > .over {
+    left: 0;
   }
 
-  /* A letter or figure that moves on its own: drawn here, so that the text is on the page once. */
-  [data-ch] {
-    display: inline-block;
-    white-space: pre;
-
-    &::before {
-      content: attr(data-ch);
-    }
-  }
-
-  /* A figure that rolls shows within its own line only. */
-  .roll-cell {
-    position: relative;
-    display: inline-block;
-    clip-path: inset(0);
+  .line-total > .over {
+    right: 0;
   }
 
   /*
-   * Column rise and letter roll, the first view: the columns rise one after another, the names roll
-   * in letter by letter, and the totals roll up. CSS alone, so that it starts with the first paint.
-   * The name and the total stay where a reader of the screen finds them, out of sight until what
-   * rolls in over them has arrived, and then they take its place, by the stylesheet too.
+   * Block rise and letter roll, the first view: the blocks rise one after another, the names run in
+   * along them letter by letter, and the totals roll up. CSS alone, so that it starts with the first
+   * paint. The name and the total stay where a reader of the screen finds them, out of sight until
+   * what runs in over them has arrived, and then they take its place, by the stylesheet too.
    */
-  .columns[data-rise] {
-    & .column {
-      animation: column-rise var(--transition-duration-travel) var(--ease-travel) both;
+  .blocks[data-rise] {
+    & .block {
+      animation: block-rise var(--transition-duration-travel) var(--ease-travel) both;
       animation-delay: calc(var(--i) * 60ms);
     }
 
@@ -1009,53 +955,52 @@
      * opacity or a script reveals for a new and late paint of the page, and a script would keep the
      * words from the page until it had arrived.
      */
-    & :is(.column-name, .column-total):not(.column-over) {
+    & :is([data-name], [data-total]) {
       animation: held var(--end) step-end backwards;
     }
 
-    & .column-over {
+    & .over {
       animation: held 0s var(--end) forwards;
     }
 
     /* When the last letter of the name, or the last figure of the total, is in. */
-    & .column-name {
+    & .line-name {
       --end: calc(
         var(--i) * 60ms + 240ms + (var(--letters) - 1) * 24ms + var(--transition-duration-step)
       );
     }
 
-    & .column-total {
+    & .line-total {
       --end: calc(
         var(--i) * 60ms + 300ms + (var(--figures) - 1) * 60ms + var(--transition-duration-step)
       );
     }
 
     & [data-letters] [data-ch] {
-      animation: letter-roll var(--transition-duration-step) var(--ease-step) both;
+      animation: letter-run var(--transition-duration-step) var(--ease-step) both;
       animation-delay: calc(var(--i) * 60ms + 240ms + var(--l) * 24ms);
     }
 
     & .roll-cell [data-ch] {
-      animation: figure-roll var(--transition-duration-step) var(--ease-step) both;
+      animation: figure-run var(--transition-duration-step) var(--ease-step) both;
       animation-delay: calc(var(--i) * 60ms + 300ms + var(--l) * 60ms);
     }
 
     @media (prefers-reduced-motion: reduce) {
-      & .column {
+      & .block {
         animation: fade-in 150ms both;
       }
 
-      & :is(.column-name, .column-total):not(.column-over) {
+      & :is([data-name], [data-total]) {
         animation: none;
       }
 
-      & .column-over {
+      & .over {
         display: none;
       }
     }
   }
 
-  /* The last picture of an ended match: the champion's column, and under it the final standings. */
   /*
    * The last picture of an ended match (DESIGN.md, Effects, "Champion's poster"): the one time the
    * accent fills the screen. The champion's name, the total beside it, and the standings below.
@@ -1063,7 +1008,7 @@
   .board[data-status="ended"] {
     --ring: var(--color-black);
     --under: var(--color-accent);
-    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
     background-color: var(--color-accent);
     color: var(--color-black);
   }
@@ -1188,7 +1133,7 @@
   }
 
   /*
-   * A phone held upright: the name runs up the screen, like the names on the columns, joint
+   * A phone held upright: the name runs up the screen, like the lines on the blocks, joint
    * champions stand side by side, and the standings take the lower half.
    */
   @media (orientation: portrait) and (width < 48rem) {
@@ -1267,7 +1212,7 @@
     color: var(--color-ink);
   }
 
-  .before > .columns > [data-champion] {
+  .before > .blocks > [data-champion] {
     position: relative;
     z-index: 2;
   }
@@ -1408,29 +1353,29 @@
 
 /* From a start in which the ranks already stand in a row, above the navbar: no frame is empty. */
 /* Out of sight below the screen. */
+/* Along the line, past its start: under the foot of the block. */
 @keyframes held {
   from,
   to {
-    translate: 0 100vh;
+    translate: -100vmax 0;
   }
 }
 
-@keyframes column-rise {
+@keyframes block-rise {
   from {
-    translate: 0 calc(100% - var(--top) - var(--cap) * 0.36 - 0.5rem - var(--foot));
+    translate: 0 75%;
   }
 }
 
-/* From below the line it stands on, in the letter's own frame. */
-@keyframes letter-roll {
+@keyframes letter-run {
+  from {
+    translate: -100cqh 0;
+  }
+}
+
+@keyframes figure-run {
   from {
     translate: -100% 0;
-  }
-}
-
-@keyframes figure-roll {
-  from {
-    translate: 0 100%;
   }
 }
 

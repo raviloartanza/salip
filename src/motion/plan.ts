@@ -4,6 +4,8 @@ import type { Snapshot, Standing } from '@/match/model'
 import { BEATS } from './timing'
 
 export type Beat = { at: number; duration: number }
+/** A player who changes blocks, from one place counted from the left to another, and when. */
+export type Move = { id: string; at: number; from: number; to: number }
 
 export type Plan = {
   /** Players whose total changed. */
@@ -13,32 +15,22 @@ export type Plan = {
   renamed: string[]
   joined: string[]
   left: string[]
-  /** Players who pass others, the longest climb first, each with its start inside the pass. */
-  climbers: { id: string; delay: number }[]
-  /** Each block of the accent, from a column to a column. `null` is the left edge of the screen. */
-  blocks: { from: string | null; to: string | null }[]
+  /** Those who pass others, the longest climb first: each comes forward and goes over the rest. */
+  climbers: Move[]
+  /** Those whom they pass, in the order in which a climber reaches them. */
+  pushed: Move[]
   /** The totals roll. */
   roll: Beat | null
-  /** The columns change places, and one opens or closes. */
+  /** Players change blocks, and a block opens or closes. */
   pass: Beat | null
-  /** The accent crosses, and the columns take their new widths. */
-  take: Beat | null
+  /** A line takes another size, or a new name runs in. */
+  shape: Beat | null
+  /** When the blocks that stand still and change their ground fill, for a `step`. */
+  fill: number | null
   duration: number
 }
 
-const leads = (rows: Standing[]) => rows.filter((row) => row.rank === 1).map((row) => row.id)
-
-/** A block leaves every column that loses the accent, and one reaches every column that gains it. */
-function blocksOf(before: string[], after: string[]): Plan['blocks'] {
-  const losses = before.filter((id) => !after.includes(id))
-  const gains = after.filter((id) => !before.includes(id))
-  // Splits off one that keeps the accent, or merges into it.
-  const stays = after.find((id) => before.includes(id))
-  return Array.from({ length: Math.max(losses.length, gains.length) }, (_, i) => ({
-    from: losses[i] ?? stays ?? losses[0] ?? null,
-    to: gains[i] ?? stays ?? gains[0] ?? null,
-  }))
-}
+const leaders = (rows: Standing[]) => rows.map((row) => row.rank === 1).join()
 
 /**
  * `step` and `travel` are the motion tokens. `reshaped` says that something is drawn at another size
@@ -49,42 +41,78 @@ export function planSettle(
   to: Snapshot,
   { step, travel, reshaped = false }: { step: number; travel: number; reshaped?: boolean },
 ): Plan {
-  const was = new Map(from.standings.map((row) => [row.id, row]))
-  const is = new Map(to.standings.map((row) => [row.id, row]))
+  const was = new Map(from.standings.map((row, place) => [row.id, { ...row, place }]))
+  const is = new Set(to.standings.map((row) => row.id))
   const kept = to.standings.filter((row) => was.has(row.id))
-  const rolled = kept.filter((row) => was.get(row.id)!.total !== row.total).map((row) => row.id)
-  const ranked = kept.filter((row) => was.get(row.id)!.rank !== row.rank).map((row) => row.id)
-  const renamed = kept.filter((row) => was.get(row.id)!.name !== row.name).map((row) => row.id)
+  const changed = (part: 'total' | 'rank' | 'name') =>
+    kept.filter((row) => was.get(row.id)![part] !== row[part]).map((row) => row.id)
+  const rolled = changed('total')
+  const ranked = changed('rank')
+  const renamed = changed('name')
   const joined = to.standings.filter((row) => !was.has(row.id)).map((row) => row.id)
   const left = from.standings.filter((row) => !is.has(row.id)).map((row) => row.id)
+  const setChanged = joined.length > 0 || left.length > 0
+
+  const roll = rolled.length ? { at: 0, duration: BEATS.roll } : null
+  // What moves starts while the totals still roll.
+  const lead = roll ? BEATS.lead : 0
 
   const order = from.standings.map((row) => row.id).filter((id) => is.has(id))
   const climbs = kept
     .map((row, place) => ({ id: row.id, by: order.indexOf(row.id) - place }))
     .filter((climb) => climb.by > 0)
     .sort((a, b) => b.by - a.by)
-  // They start one after another, all within the time the settle leaves for it.
-  const gap = climbs.length > 1 ? Math.min(BEATS.apart, BEATS.spread / (climbs.length - 1)) : 0
-  const climbers = climbs.map(({ id }, i) => ({ id, delay: i * gap }))
-  const blocks = blocksOf(leads(from.standings), leads(to.standings))
 
-  const roll = rolled.length ? { at: 0, duration: BEATS.roll } : null
-  const after = (beat: Beat | null) => (beat ? beat.at + beat.duration : 0)
-  let pass: Beat | null = null
-  if (climbers.length) {
-    pass = { at: after(roll), duration: travel + climbers.at(-1)!.delay }
-  } else if (joined.length || left.length) {
-    pass = { at: after(roll), duration: step }
-  }
-  const moves = blocks.length > 0 || reshaped
-  const take =
-    moves || renamed.length
-      ? {
-          // With the last third of the pass.
-          at: pass ? pass.at + (pass.duration * 2) / 3 : after(roll),
-          duration: moves ? travel : step,
-        }
+  const places = new Map(to.standings.map((row, place) => [row.id, place]))
+  const moveOf = (id: string, at: number) => ({
+    id,
+    at,
+    from: was.get(id)!.place,
+    to: places.get(id)!,
+  })
+  // Where a block opens or closes, the blocks themselves move, and nobody goes over another.
+  // Otherwise the climbers start one after another, within the time the settle leaves for it.
+  const gap = climbs.length > 1 ? Math.min(BEATS.apart, BEATS.spread / (climbs.length - 1)) : 0
+  const climbers = setChanged ? [] : climbs.map(({ id }, i) => moveOf(id, lead + i * gap))
+  const pushed = setChanged
+    ? []
+    : kept
+        .filter((row) => places.get(row.id)! > was.get(row.id)!.place)
+        .map((row) => {
+          const own = moveOf(row.id, lead)
+          // A wave: each is pushed as the edge of the first climber to pass it arrives.
+          const reached = climbers
+            .filter((climber) => climber.from > own.from && climber.to < own.to)
+            .map((climber) => climber.at + (climber.from - 1 - own.from) * BEATS.wave)
+          return reached.length ? { ...own, at: Math.min(...reached) } : own
+        })
+        .sort((a, b) => a.at - b.at)
+
+  const moves = climbs.length > 0
+  const pass =
+    moves || setChanged ? { at: lead, duration: moves ? travel : step } : (null as Beat | null)
+  const shape = reshaped
+    ? { at: pass?.at ?? lead, duration: step }
+    : renamed.length
+      ? { at: 0, duration: step }
       : null
+  const fill =
+    setChanged || leaders(from.standings) !== leaders(to.standings)
+      ? // With the last third of the pass.
+        pass
+        ? pass.at + (pass.duration * 2) / 3
+        : lead
+      : null
+
+  const ends = [
+    roll ? roll.duration : 0,
+    pass ? pass.at + pass.duration : 0,
+    shape ? shape.at + shape.duration : 0,
+    fill === null ? 0 : fill + step,
+    // A climber's block takes its new ground with the last third of its way, for a step.
+    ...climbers.map((climber) => climber.at + Math.max(travel, (travel * 2) / 3 + step)),
+    ...pushed.map((move) => move.at + step),
+  ]
 
   return {
     rolled,
@@ -93,10 +121,11 @@ export function planSettle(
     joined,
     left,
     climbers,
-    blocks,
+    pushed,
     roll,
     pass,
-    take,
-    duration: Math.max(after(roll), after(pass), after(take)),
+    shape,
+    fill,
+    duration: Math.max(...ends),
   }
 }

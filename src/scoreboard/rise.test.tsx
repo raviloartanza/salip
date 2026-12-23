@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The first view of the Scoreboard: its columns rise, its names and totals roll in (DESIGN.md,
+// The first view of the Scoreboard: its blocks rise, its names and totals run in (DESIGN.md,
 // Effects). The stylesheet plays it; the component says when, and takes it all away afterwards.
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -25,25 +25,25 @@ const played = () =>
     end()
   })
 const list = () => screen.getByRole('list', { name: 'Standings' })
-const columns = () => within(list()).getAllByRole('listitem')
-const letters = (column: HTMLElement) =>
-  [...column.querySelectorAll<HTMLElement>('.column-name [data-ch]')].map((c) => c.dataset.ch)
+const blocks = () => within(list()).getAllByRole('listitem')
+const letters = (block: HTMLElement) =>
+  [...block.querySelectorAll<HTMLElement>('.line-name [data-ch]')].map((c) => c.dataset.ch)
 
 const rows = { Raka: [5], Dina: [12] }
 
 describe('the first view', () => {
-  it('raises each column after the one before it, and rolls in what it holds', () => {
+  it('raises each block after the one before it, and rolls in what it holds', () => {
     render(<Scoreboard snapshot={snapshotOf(rows)} />)
 
     expect(list().hasAttribute('data-rise')).toBe(true)
-    expect(columns().map((column) => column.style.getPropertyValue('--i'))).toEqual(['0', '1'])
-    expect(letters(columns()[0])).toEqual(['D', 'i', 'n', 'a'])
-    expect(columns()[0].querySelectorAll('.column-total [data-ch]')).toHaveLength(2)
+    expect(blocks().map((block) => block.style.getPropertyValue('--i'))).toEqual(['0', '1'])
+    expect(letters(blocks()[0])).toEqual(['D', 'i', 'n', 'a'])
+    expect(blocks()[0].querySelectorAll('.line-total [data-ch]')).toHaveLength(2)
   })
 
   it('keeps the name and the total readable as words, with the letters out of sight of a reader', () => {
     render(<Scoreboard snapshot={snapshotOf(rows)} />)
-    const [first] = columns()
+    const [first] = blocks()
 
     expect(first.querySelector('[data-name]')!.textContent).toBe('Dina')
     expect(first.querySelector('[data-total]')!.textContent).toBe('12')
@@ -53,7 +53,7 @@ describe('the first view', () => {
     }
   })
 
-  it('leaves the plain columns once it has played', async () => {
+  it('leaves the plain blocks once it has played', async () => {
     render(<Scoreboard snapshot={snapshotOf(rows)} />)
 
     await played()
@@ -61,7 +61,7 @@ describe('the first view', () => {
     expect(list().hasAttribute('data-rise')).toBe(false)
     expect(list().querySelectorAll('[data-ch]')).toHaveLength(0)
     // Each keeps its place from the left and nothing else, which a later view sets the same.
-    expect(columns().map((column) => column.style.cssText)).toEqual(['--i: 0;', '--i: 1;'])
+    expect(blocks().map((block) => block.style.cssText)).toEqual(['--i: 0;', '--i: 1;'])
   })
 
   it('is not played again by a view that comes back', () => {

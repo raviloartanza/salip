@@ -56,7 +56,7 @@ export function WindowMotion({
       // The place in the queue of the last column, which the Table's ground moves with.
       let last = 0
       // The last picture's bands and standings leave and arrive as the columns do.
-      for (const list of root.querySelectorAll('.board :is(.columns, .champions, .final)')) {
+      for (const list of root.querySelectorAll('.board :is(.blocks, .champions, .final)')) {
         const columns = [...list.children]
         columns.forEach((column, i) => {
           // Closed up into the left edge.

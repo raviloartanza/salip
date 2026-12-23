@@ -27,4 +27,17 @@ describe('the cells of a rolling figure', () => {
       { from: '2', to: '', order: 0 },
     ])
   })
+
+  // A total ends at the top of its block, so its last figure is the one that stays put.
+  it('holds the figures where they end, when they are set from there', () => {
+    expect(rollCells('9', '10', 'end')).toEqual([
+      { from: '', to: '1', order: 1 },
+      { from: '9', to: '0', order: 0 },
+    ])
+    expect(rollCells('−12', '5', 'end')).toEqual([
+      { from: '−', to: '', order: 2 },
+      { from: '1', to: '', order: 1 },
+      { from: '2', to: '5', order: 0 },
+    ])
+  })
 })

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Columns } from './column'
-import { fitColumns } from './fit'
+import { Blocks } from './block'
+import { fitBlocks } from './fit'
 import { Scoreboard } from './scoreboard'
 import { snapshotOf } from './testing'
 
@@ -23,11 +23,16 @@ function read<T>(value: T): T {
   return value
 }
 
-/** A text's length: by its letters, their size, and how narrow they are. */
+/** A text's length: by its letters, their size, and how narrow they are, as they are inherited. */
 function length(node: Node): number {
   const element = (node.nodeType === Node.TEXT_NODE ? node.parentElement : node) as HTMLElement
-  const size = parseFloat(element.style.fontSize || '16')
-  const stretch = parseFloat(element.style.fontStretch || '100')
+  const set = (name: 'fontSize' | 'fontStretch') => {
+    for (let at: HTMLElement | null = element; at; at = at.parentElement) {
+      if (at.style[name]) return parseFloat(at.style[name])
+    }
+  }
+  const size = set('fontSize') ?? 16
+  const stretch = set('fontStretch') ?? 100
   return (element.textContent!.length * size * (0.3 + stretch / 500)) | 0
 }
 
@@ -68,19 +73,52 @@ describe('the first view of eight players', () => {
     expect(reads).toBe(0)
 
     await act(() => new Promise((done) => setTimeout(done, 100)))
-    expect(document.querySelector<HTMLElement>('[data-name]')!.style.fontSize).toMatch(/px$/)
+    expect(document.querySelector<HTMLElement>('.line')!.style.fontSize).toMatch(/px$/)
   })
 })
 
-describe('the sizes of eight columns', () => {
-  it('are measured together, so that the page is laid out a few times and not once a column', () => {
+describe('the sizes of eight blocks', () => {
+  it('are measured together, so that the page is laid out a few times and not once a block', () => {
     const { standings } = eight()
-    render(<Columns standings={standings} wide={new Set([standings[0].id])} label="Standings" rising />)
+    render(<Blocks standings={standings} label="Standings" rising />)
     list = document.querySelector('ol')!
 
-    fitColumns(list!)
+    fitBlocks(list!)
 
-    expect(list!.querySelector<HTMLElement>('[data-name]')!.style.getPropertyValue('--stretch')).toMatch(/%$/)
+    expect(list!.querySelector<HTMLElement>('.line-name')!.style.fontStretch).toMatch(/%$/)
     expect(layouts).toBeLessThanOrEqual(12)
   })
 })
+
+// Letters do not grow quite evenly with their size: what was measured small may not fit large.
+describe('a line that is longer at its size than it was measured', () => {
+  it('takes a smaller size, so that its name is not cut', () => {
+    const measured = Range.prototype.getBoundingClientRect
+    Range.prototype.getBoundingClientRect = function (this: Range) {
+      const box = measured.call(this)
+      // A tenth longer than in proportion, at every size but the one of the first look.
+      const small = this.startContainer.parentElement!.closest<HTMLElement>('.line')!.style.fontSize === '100px'
+      const grown = small ? box.height : box.height * 1.1
+      return { width: grown, height: grown } as DOMRect
+    }
+    // Blocks wide enough that the length of the line sets the size.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('line') ? 800 : 600
+    })
+    const { standings } = snapshotOf({ Christopher: [145], Dina: [131] })
+    render(<Blocks standings={standings} label="Standings" />)
+    list = document.querySelector('ol')!
+
+    fitBlocks(list!)
+
+    const line = list!.querySelector<HTMLElement>('.line')!
+    const range = document.createRange()
+    const needed = ['[data-name]', '[data-total]'].map((part) => {
+      range.selectNodeContents(line.querySelector(part)!)
+      return range.getBoundingClientRect().height
+    })
+    // The room less the two gaps beside a rank, which is not laid out here.
+    expect(needed[0] + needed[1]).toBeLessThanOrEqual(800 - 2 - 0.48 * parseFloat(line.style.fontSize))
+  })
+})
+

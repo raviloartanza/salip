@@ -8,21 +8,20 @@ import { snapshotOf } from './testing'
 
 afterEach(cleanup)
 
-const columns = () =>
+const blocks = () =>
   within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem')
 
-/** Each column as it is read: rank, name, total. */
+/** Each block as it is read: rank, name, total. */
 const read = (items: HTMLElement[]) =>
-  items.map((column) =>
+  items.map((block) =>
     ['[data-rank]', '[data-name]', '[data-total]']
-      .map((part) => column.querySelector(part)!.textContent)
+      .map((part) => block.querySelector(part)!.textContent)
       .join(' '),
   )
-const drawn = () => read(columns())
+const drawn = () => read(blocks())
 
-/** Which columns are in the accent, and which of them are wider than the rest. */
-const marked = () => columns().map((column) => column.hasAttribute('data-lead'))
-const wide = () => columns().map((column) => column.hasAttribute('data-wide'))
+/** What each block stands on. */
+const grounds = () => blocks().map((block) => block.dataset.ground)
 
 const show = (snapshot: Snapshot) => render(<Scoreboard snapshot={snapshot} />)
 const said = () => screen.getByTestId('board-announcement').textContent
@@ -30,31 +29,35 @@ const said = () => screen.getByTestId('board-announcement').textContent
 const frame = () => act(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
 
 describe('the Scoreboard', () => {
-  it('draws one column per player in rank order, with a shared rank for a tie', () => {
+  it('draws one block per player in rank order, with a shared rank for a tie', () => {
     show(snapshotOf({ Raka: [20], Dina: [-5], Bimo: [20] }))
 
     expect(drawn()).toEqual(['1Leader Raka 20', '1Leader Bimo 20', '3 Dina −5'])
-    expect(marked()).toEqual([true, true, false])
-    expect(wide()).toEqual([true, true, false])
+    expect(grounds()).toEqual(['accent', 'accent', 'field'])
+  })
+
+  // The leader on the accent; the others as their place says, whoever stands there.
+  it('stands the others on ink and field in turn', () => {
+    show(snapshotOf({ Raka: [50], Dina: [40], Bimo: [30], Sari: [20], Agus: [10] }))
+
+    expect(grounds()).toEqual(['accent', 'ink', 'field', 'ink', 'field'])
   })
 
   it('ranks and highlights nobody before the match holds a score', () => {
-    show(snapshotOf({ Raka: [], Dina: [] }))
+    show(snapshotOf({ Raka: [], Dina: [], Bimo: [] }))
 
-    expect(drawn()).toEqual(['No rank Raka 0', 'No rank Dina 0'])
+    expect(drawn()).toEqual(['No rank Raka 0', 'No rank Dina 0', 'No rank Bimo 0'])
     expect(screen.queryByText('Leader')).toBeNull()
-    expect(marked()).toEqual([false, false])
-    expect(wide()).toEqual([false, false])
+    expect(grounds()).toEqual(['field', 'ink', 'field'])
   })
 
   it.each([
     ['everybody is level', { Raka: [7], Dina: [7], Bimo: [7] }],
     ['there is one player', { Raka: [7] }],
-  ])('gives everyone the accent and the same width when %s', (_, rows) => {
+  ])('gives everyone the accent when %s', (_, rows) => {
     show(snapshotOf(rows))
 
-    expect(marked().every(Boolean)).toBe(true)
-    expect(wide().some(Boolean)).toBe(false)
+    expect(new Set(grounds())).toEqual(new Set(['accent']))
   })
 
   it('shows the standings and nothing else', () => {
@@ -143,7 +146,7 @@ describe('an ended match', () => {
     expect(said()).toBe('Final. Dina wins with 145. Raka 130. Bimo 98.')
   })
 
-  it('goes back to the columns when it is reopened, and says the end again the next time', async () => {
+  it('goes back to the blocks when it is reopened, and says the end again the next time', async () => {
     const view = show(snapshotOf(rows))
     view.rerender(<Scoreboard snapshot={snapshotOf(rows, { status: 'ended' })} />)
     await frame()

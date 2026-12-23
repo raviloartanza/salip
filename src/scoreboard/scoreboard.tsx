@@ -4,13 +4,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { Snapshot } from '@/match/model'
 import { describeFinal, describeStandings, sameSnapshot } from '@/match/standings'
 import { canPlay } from '@/motion/can-play'
-import { useColumnResponse } from '@/motion/response'
 import { useRiseEnd } from '@/motion/rise'
 import { reducedMotion } from '@/motion/tokens'
 import { useMotion } from '@/motion/use-motion'
-import { Columns } from './column'
+import { Blocks } from './block'
 import { FinalPicture } from './final-picture'
-import { fitChampions, fitColumns, fitInTurns } from './fit'
+import { fitBlocks, fitChampions, fitInTurns } from './fit'
 import { createMemory, type Memory } from './memory'
 import { sameMatch, settled, viewOf } from './view'
 import { useWakeLock } from './wake-lock'
@@ -37,26 +36,20 @@ function sentenceAfter(before: Snapshot, next: Snapshot, said: string): string {
 const fit = (board: HTMLElement, lists: string) =>
   board
     .querySelectorAll<HTMLElement>(lists)
-    .forEach((list) => (list.dataset.champions === undefined ? fitColumns : fitChampions)(list))
+    .forEach((list) => (list.dataset.champions === undefined ? fitBlocks : fitChampions)(list))
 
 const sizeOf = (board: HTMLElement) => `${board.clientWidth}x${board.clientHeight}`
 
 /** A copy of the list as it is drawn, for a settle to start from without measuring anything. */
 function copyOf(board: HTMLElement): { size: string; list: HTMLElement } | null {
-  const list = board.querySelector<HTMLElement>('[data-columns]')
+  const list = board.querySelector<HTMLElement>('[data-blocks]')
   if (!list) return null
   const copy = list.cloneNode(true) as HTMLElement
-  for (const over of copy.querySelectorAll('.column-over')) over.remove()
+  for (const over of copy.querySelectorAll('.over')) over.remove()
   delete copy.dataset.rise
-  delete copy.dataset.columns
+  delete copy.dataset.blocks
   copy.dataset.picture = 'drawn'
   return { size: sizeOf(board), list: copy }
-}
-
-/** Those whose columns are wider: the leaders, unless everybody leads. */
-function wideColumns({ standings }: Snapshot) {
-  const leaders = standings.filter((row) => row.rank === 1)
-  return new Set((leaders.length < standings.length ? leaders : []).map((row) => row.id))
 }
 
 /**
@@ -182,9 +175,9 @@ export function Scoreboard({
     const first =
       !held.current &&
       !reducedMotion() &&
-      board.querySelector<HTMLElement>('[data-columns][data-rise]')
+      board.querySelector<HTMLElement>('[data-blocks][data-rise]')
     if (first) return fitInTurns(first, keep)
-    fit(board, '[data-columns], [data-champions]')
+    fit(board, '[data-blocks], [data-champions]')
     keep()
   }, [snapshot])
   useLayoutEffect(() => fit(root.current!, '[data-picture=""]'), [playing, ending])
@@ -192,7 +185,7 @@ export function Scoreboard({
   useLayoutEffect(() => {
     const element = root.current!
     const both = () => {
-      fit(element, '[data-columns], [data-picture], [data-champions]')
+      fit(element, '[data-blocks], [data-picture], [data-champions]')
       held.current = copyOf(element)
     }
     // The observer's first word is the size the board has, read once the page is laid out. Read
@@ -221,9 +214,6 @@ export function Scoreboard({
     }
   }, [])
 
-  // At rest the columns answer the pointer and the finger.
-  useColumnResponse(root, snapshot.status === 'live' && !rising && !playing && !leaving, snapshot)
-
   return (
     <main
       ref={root}
@@ -236,22 +226,12 @@ export function Scoreboard({
       {snapshot.status === 'ended' ? (
         <FinalPicture snapshot={snapshot} />
       ) : (
-        <Columns
-          standings={snapshot.standings}
-          wide={wideColumns(snapshot)}
-          label="Standings"
-          rising={rising}
-        />
+        <Blocks standings={snapshot.standings} label="Standings" rising={rising} />
       )}
       {ending && motion && (
         <>
           <div key="before-finale" className="before" aria-hidden inert>
-            <Columns
-              standings={snapshot.standings}
-              wide={wideColumns(snapshot)}
-              label="Standings before"
-              picture
-            />
+            <Blocks standings={snapshot.standings} label="Standings before" picture />
           </div>
           <motion.FinaleMotion board={root} snapshot={snapshot} hold={hold} onDone={finished} />
         </>
@@ -267,12 +247,7 @@ export function Scoreboard({
           inert
         >
           {!playing.picture && (
-            <Columns
-              standings={playing.from.standings}
-              wide={wideColumns(playing.from)}
-              label="Standings before"
-              picture
-            />
+            <Blocks standings={playing.from.standings} label="Standings before" picture />
           )}
         </div>
       )}

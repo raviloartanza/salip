@@ -20,11 +20,13 @@ export const bezierOf = (written: string): number[] =>
 export const BEATS = {
   /** The totals roll. */
   roll: 0.5,
+  /** When the players begin to change blocks, while the totals still roll. */
+  lead: 0.25,
   /** Between two climbers, and the most that they are apart in all. */
   apart: 0.06,
   spread: 0.18,
-  /** How far into a takeover the letters change on a phone. */
-  under: 0.52,
+  /** Between two players whom a climber reaches. */
+  wave: 0.04,
   /** Between two letters of a name that rolls in. */
   letters: 0.024,
   /** Between two columns or panels in the change of window. */

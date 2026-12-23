@@ -1,6 +1,6 @@
 'use client'
 
-// Champion's poster (DESIGN.md, Effects): the way from the columns as they stood to the last
+// Champion's poster (DESIGN.md, Effects): the way from the blocks as they stood to the last
 // picture, which lies underneath from the start. Everything moves level or upright, and only by
 // transforms and clips, which lay nothing out again. The times are in finale-plan.ts.
 import { type RefObject, useLayoutEffect, useRef } from 'react'
@@ -10,7 +10,7 @@ import { gsap, motionTokens, useGSAP } from './setup'
 import { rollFigures } from './stage'
 import { graphemes } from './text'
 
-/** A phone held upright, where the rows run up the screen as the names on the columns do. */
+/** A phone held upright, where the rows run up the screen as the lines on the blocks do. */
 const UPRIGHT = '(orientation: portrait) and (width < 48rem)'
 /** How high a row is, about, and how many there may be. */
 const ROW = 120
@@ -69,11 +69,11 @@ function playFinale(
   hold: number,
   done: () => void,
 ): () => void {
-  const columns = board.querySelector<HTMLElement>(':scope > .before > .columns')
+  const blocks = board.querySelector<HTMLElement>(':scope > .before > .blocks')
   const champions = [...board.querySelectorAll<HTMLElement>(':scope > .champions > li')]
   const standings = [...board.querySelectorAll<HTMLElement>(':scope > .final > li')]
-  // Zoomed in past what fits, the columns scroll, and nothing is played over them.
-  if (!columns || !champions.length || columns.scrollWidth > columns.clientWidth + 1) {
+  // Zoomed in past what fits, the blocks scroll, and nothing is played over them.
+  if (!blocks || !champions.length || blocks.scrollWidth > blocks.clientWidth + 1) {
     done()
     return () => {}
   }
@@ -82,10 +82,10 @@ function playFinale(
   const plan = planFinale(snapshot.standings.length, champions.length, tokens)
   const upright = window.matchMedia(UPRIGHT).matches
   const [along, across] = upright ? (['y', 'x'] as const) : (['x', 'y'] as const)
-  const cards = [...columns.children] as HTMLElement[]
+  const cards = [...blocks.children] as HTMLElement[]
   const first = cards.slice(0, champions.length)
   for (const card of first) card.dataset.champion = ''
-  const block = element('finale-block', columns.parentElement!)
+  const block = element('finale-block', blocks.parentElement!)
   const names = snapshot.standings.filter((row) => row.rank === 1).map((row) => row.name)
   const { layer, rows, size } = drawRows(board, names, upright)
   const made: HTMLElement[] = [block, layer]
@@ -96,7 +96,7 @@ function playFinale(
     timeline.to(cards[place], { y: board.clientHeight, duration, ease: 'salip-travel' }, at)
   }
 
-  // From as wide as the champions' columns are, which lie at the left.
+  // From as wide as the champions' blocks are, which lie at the left.
   const wide = first.reduce((sum, card) => sum + card.offsetWidth, 0) / board.clientWidth
   timeline.set(block, { visibility: 'visible' }, plan.sweep.at)
   timeline.fromTo(
@@ -131,7 +131,7 @@ function playFinale(
   })
 
   // The rows run together, those of each champion where that name will stand. What they uncover is
-  // the accent alone, not the columns that lay under them.
+  // the accent alone, not the blocks that lay under them.
   timeline.set(first, { visibility: 'hidden' }, plan.merge.at)
   const origin = board.getBoundingClientRect()
   const centre = (box: DOMRect) =>
@@ -150,9 +150,9 @@ function playFinale(
     )
   }
 
-  // The one name grows out of them, and the rows and the columns are done with.
+  // The one name grows out of them, and the rows and the blocks are done with.
   // The block is named too: shown by itself, it would not go with what holds it.
-  timeline.set([layer, columns.parentElement, block], { visibility: 'hidden' }, plan.name.at)
+  timeline.set([layer, blocks.parentElement, block], { visibility: 'hidden' }, plan.name.at)
   champions.forEach((band, i) => {
     const name = band.querySelector<HTMLElement>('.champion-name')!
     const thick = upright ? boxes[i].width : boxes[i].height

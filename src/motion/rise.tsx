@@ -1,6 +1,6 @@
 'use client'
 
-// Column rise and letter roll, the first view of the Scoreboard (DESIGN.md, Effects). The
+// Block rise and letter roll, the first view of the Scoreboard (DESIGN.md, Effects). The
 // stylesheet plays it (globals.css), so that it starts with the first paint and waits for no script
 // and no library. Here are the letters and figures that roll, and the moment it is over.
 import { type CSSProperties, type RefObject, useLayoutEffect } from 'react'
@@ -12,12 +12,10 @@ const place = (order: number) => ({ '--l': order }) as CSSProperties
 /** The letters of a name, to lie over the name itself. */
 export function RollingName({ name }: { name: string }) {
   return (
-    <span aria-hidden className="column-name column-over">
-      <span data-letters>
-        {graphemes(name).map((letter, i) => (
-          <span key={i} data-ch={letter} style={place(i)} />
-        ))}
-      </span>
+    <span aria-hidden className="over" data-letters>
+      {graphemes(name).map((letter, i) => (
+        <span key={i} data-ch={letter} style={place(i)} />
+      ))}
     </span>
   )
 }
@@ -25,7 +23,7 @@ export function RollingName({ name }: { name: string }) {
 /** The figures of a total, the last of which rolls in first. */
 export function RollingTotal({ total }: { total: string }) {
   return (
-    <span aria-hidden className="column-total column-over">
+    <span aria-hidden className="over">
       {rollCells('', total).map(({ to, order }, i) => (
         <span key={i} className="roll-cell">
           <span data-ch={to} style={place(order!)} />
@@ -51,7 +49,7 @@ export function useRiseEnd(
     const frame = requestAnimationFrame(() => {
       timer = setTimeout(() => {
         const running = root.current?.getAnimations?.({ subtree: true }) ?? []
-        // One that was cancelled, with the column it was on, is over too.
+        // One that was cancelled, with the block it was on, is over too.
         Promise.allSettled(running.map((animation) => animation.finished)).then(
           () => live && done(),
         )
@@ -62,6 +60,6 @@ export function useRiseEnd(
       cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
-    // Columns that came with another match have animations of their own.
+    // Blocks that came with another match have animations of their own.
   }, [root, rising, drawn, done])
 }

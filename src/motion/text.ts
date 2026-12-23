@@ -29,16 +29,19 @@ export type Cell = {
 }
 
 /**
- * The cells of a figure on its way from one value to another. They are counted from the left, where
- * the figures are set, so that nothing steps aside when one gets longer.
+ * The cells of a figure on its way from one value to another. They are counted from the side where
+ * the figure is set, `start` or `end`, so that nothing steps aside when one gets longer.
  */
-export function rollCells(from: string, to: string): Cell[] {
+export function rollCells(from: string, to: string, set: 'start' | 'end' = 'start'): Cell[] {
   const before = [...from]
   const after = [...to]
+  const length = Math.max(before.length, after.length)
+  const at = (figures: string[], i: number) =>
+    figures[set === 'end' ? i - (length - figures.length) : i] ?? ''
   let queued = 0
-  const cells = Array.from({ length: Math.max(before.length, after.length) }, (_, i) => ({
-    from: before[i] ?? '',
-    to: after[i] ?? '',
+  const cells = Array.from({ length }, (_, i) => ({
+    from: at(before, i),
+    to: at(after, i),
     order: null as number | null,
   }))
   for (let i = cells.length - 1; i >= 0; i--) {
