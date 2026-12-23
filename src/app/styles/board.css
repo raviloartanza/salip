@@ -4,10 +4,14 @@
  * which shows in the leader's row and in the round being filled; `--ground` is the colour a cell
  * stands on.
  */
-/* How far the plane of a leader's row has swept: 0 to 1. */
+/*
+ * How far the plane of a leader's row has swept: 0 to 1. Each cell's plane has it for itself, all
+ * in step. Handed down from the row, or asked of it with `inherit`, it had the whole row styled
+ * anew at every frame the row moved, more than a busy phone can keep up with.
+ */
 @property --lead-sweep {
   syntax: "<number>";
-  inherits: true;
+  inherits: false;
   initial-value: 0;
 }
 
@@ -157,11 +161,7 @@
       --x: calc(var(--wide) - var(--total));
     }
 
-    & tbody tr {
-      transition: --lead-sweep var(--transition-duration-step) var(--ease-step);
-    }
-
-    & tbody tr[data-lead] {
+    & tbody tr[data-lead] > *::before {
       --lead-sweep: 1;
     }
 
@@ -169,18 +169,7 @@
       clip-path: inset(
         0 clamp(0%, max(0px, var(--x)) + 100% - var(--lead-sweep) * var(--wide), 100%) 0 0
       );
-      transition: none;
-    }
-
-    /* A settle: a block of the accent crosses a row that got a score. Its front arrives at the
-       far end halfway, and its back follows. Each cell plays its own length of it, from `--from`
-       for `--across`, on its plane alone: a row styled anew at every frame, with all that is in
-       it, is more than a busy phone can keep up with. */
-    & tbody tr[data-sweep] > :not([data-filled])::before {
-      right: -1px;
-      animation:
-        band-front var(--across) linear var(--from) both,
-        band-back var(--across) linear calc(var(--from) + 0.25s) forwards;
+      transition: --lead-sweep var(--transition-duration-step) var(--ease-step);
     }
 
     /* The leader's row and the round being filled. Where they cross it is one flat plane. */
@@ -583,38 +572,87 @@
     }
   }
 
-  .board-table tbody tr[data-sweep] {
-    /* The type is black while the block is over the middle of its cell. */
-    & > :not([data-filled]) {
-      animation: sweep-type 0.25s linear calc(var(--from) + var(--across) / 2);
+  /*
+   * A settle: a block of the accent crosses each row that got a score (src/motion/table.tsx). Its
+   * front arrives at the far end halfway, and its back follows. It is a window that passes over a
+   * copy of the row, which stays where it is under it: two moves that cancel out, and both are the
+   * compositor's alone.
+   */
+  .row-sweep {
+    position: absolute;
+    z-index: 1;
+    /* A row's edge can fall between two of the screen's pixels: the block reaches one further up
+       and down, or a hairline of the ink would show between two rows that it crosses. */
+    top: -1px;
+    overflow: hidden;
+    pointer-events: none;
+    text-align: left;
+
+    & > div,
+    & > div > div {
+      height: 100%;
+      overflow: hidden;
+      will-change: transform;
+    }
+
+    /* The name is written with the time: apart, the build drops the time. */
+    & > div {
+      animation: sweep-window 0.5s linear both;
+    }
+
+    & > div > div {
+      animation: sweep-under 0.5s linear both;
+    }
+
+    /* The copy's cells stand one after another, where those of the row are. */
+    & .board-table tbody tr > :is(th, td) {
+      position: relative;
+      right: auto;
+      left: auto;
+    }
+
+    & .board-table {
+      margin-top: 1px;
+    }
+
+    & .board-table tbody tr[data-lead] > *::before {
+      top: -1px;
+      bottom: -1px;
+      border-radius: 0;
+    }
+
+    /* A score being written shows through, so that it is seen as it is typed. */
+    & .board-table tbody tr[data-lead] {
+      background: none;
+
+      & > [data-open] {
+        visibility: hidden;
+      }
     }
   }
 
-  @keyframes band-front {
+  /* The rank holds the block, which lies over the name and the total too. */
+  .board-table tbody tr[data-sweep] > :is([data-part="name"], [data-part="total"]) {
+    z-index: 1;
+  }
+
+  @keyframes sweep-window {
     from {
-      clip-path: inset(0 100% 0 0);
+      transform: translateX(-100%);
     }
 
     to {
-      clip-path: inset(0);
+      transform: translateX(100%);
     }
   }
 
-  @keyframes band-back {
+  @keyframes sweep-under {
     from {
-      clip-path: inset(0);
+      transform: translateX(100%);
     }
 
     to {
-      clip-path: inset(0 0 0 100%);
-    }
-  }
-
-  @keyframes sweep-type {
-    from,
-    to {
-      color: var(--color-black);
-      --ground: var(--color-accent);
+      transform: translateX(-100%);
     }
   }
 
@@ -622,6 +660,21 @@
   @keyframes jump {
     from {
       scale: 0.7;
+    }
+  }
+
+  /* A row that climbs lies above those it passes, and the empty row below them all. */
+  .board-scroll[data-passing] tbody tr {
+    position: relative;
+    z-index: 6;
+    will-change: transform;
+
+    &[data-add] {
+      z-index: 5;
+    }
+
+    &[data-climbs] {
+      z-index: 7;
     }
   }
 

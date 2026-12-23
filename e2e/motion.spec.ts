@@ -15,6 +15,7 @@ import {
   risen,
   seed,
   standings,
+  stay,
   toTable,
   toWindow,
   visit,
@@ -51,6 +52,85 @@ test('rows slide to their new order and leave nothing behind', async ({ page }) 
     )
   expect(styled).toEqual([])
   await expect(cell(page, 'Player 2', 1)).toHaveValue('8')
+  expect(errors).toEqual([])
+})
+
+test('sends the block through each row that got a score, on a copy that leaves with it', async ({
+  page,
+}) => {
+  const errors = errorsOf(page)
+  await page.addInitScript(() => {
+    localStorage.setItem('salip.after-round', 'off')
+    const seen = { copies: new Set<Element>(), flaps: 0 }
+    Object.assign(window, { seen })
+    new MutationObserver(() => {
+      for (const copy of document.querySelectorAll('.row-sweep')) seen.copies.add(copy)
+      // A flap that flipped on the copy too would cost every frame twice.
+      seen.flaps += document.querySelectorAll('.row-sweep .flap-over').length
+    }).observe(document, { subtree: true, childList: true })
+  })
+  await seed(page, THREE)
+  await openTable(page)
+  await page.waitForLoadState('networkidle')
+
+  await enter(page, 'Dina', 2, 5)
+  await enter(page, 'Bimo', 2, 1)
+  await leaveScores(page)
+
+  // Raka got none, and leads as before.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...(window as unknown as { seen: { copies: Set<Element> } }).seen.copies].map(
+          (copy) => copy.querySelectorAll('tbody tr > *')[1].querySelector('input')!.value,
+        ),
+      ),
+    )
+    .toEqual(['Dina', 'Bimo'])
+  expect(await page.evaluate(() => (window as unknown as { seen: { flaps: number } }).seen.flaps)).toBe(
+    0,
+  )
+  await expect(page.locator('[data-motion], .row-sweep')).toHaveCount(0)
+  await expect(page.locator('tbody tr[data-player]')).toHaveCount(3)
+  expect(errors).toEqual([])
+})
+
+test('keeps rank, name, and total in place while a settle takes the board a round on', async ({
+  page,
+}) => {
+  const errors = errorsOf(page)
+  await stay(page)
+  await seed(page, THREE, { roundCount: 10 })
+  await openTable(page)
+  await page.waitForLoadState('networkidle')
+
+  await cell(page, 'Raka', 2).focus()
+  await page.keyboard.type('1\n2\n40')
+  // The farthest the rank stands from the board's left edge while the rows move.
+  await page.evaluate(() => {
+    const board = document.querySelector('.board-scroll')!
+    const seen = { settled: false, astray: 0 }
+    Object.assign(window, { seen })
+    const look = () => {
+      const rank = board.querySelector('tbody tr[data-player] > td')!
+      if (board.hasAttribute('data-motion')) {
+        seen.settled = true
+        const astray = rank.getBoundingClientRect().left - board.getBoundingClientRect().left
+        seen.astray = Math.max(seen.astray, Math.abs(astray))
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.keyboard.press('Enter')
+
+  const seen = () =>
+    page.evaluate(
+      () => (window as unknown as { seen: { settled: boolean; astray: number } }).seen,
+    )
+  await expect.poll(async () => (await seen()).settled).toBe(true)
+  await expect(page.locator('[data-motion]')).toHaveCount(0)
+  expect((await seen()).astray).toBeLessThan(2)
   expect(errors).toEqual([])
 })
 

@@ -11,7 +11,10 @@ import { Flip, gsap, motionTokens, useGSAP } from './setup'
 import { FADE } from './timing'
 import { reducedMotion } from './tokens'
 
-/** The times of a row settle beside the tokens, in seconds: it takes 0.7 in all. */
+/**
+ * The times of a row settle beside the tokens, in seconds: it takes 0.7 in all. The block reaches the
+ * far end of a row in SWEPT and has left it in twice that, as the stylesheet plays it.
+ */
 const SWEPT = 0.25
 const PASS_AT = 0.4
 
@@ -72,6 +75,63 @@ function rowOf(board: HTMLElement, row: HTMLTableRowElement, cells: HTMLTableCel
   return table
 }
 
+/**
+ * Has the words in `element` drawn by the stylesheet, as those of a flap are: the copy lies inside
+ * the row, which goes on holding each of its words once.
+ */
+function drawWords(element: HTMLElement) {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  const words: Text[] = []
+  while (walker.nextNode()) words.push(walker.currentNode as Text)
+  for (const word of words) {
+    const drawn = document.createElement('span')
+    drawn.dataset.ch = word.data
+    word.replaceWith(drawn)
+  }
+}
+
+/**
+ * The block of the accent that crosses `row`: a copy of the row as it looks on the accent, seen
+ * through a window of the row's own width that passes over it. It lies inside the row, so that it
+ * goes where the row goes, and the compositor moves it: nothing is styled or painted anew while it
+ * runs, however many rows got a score. Returns what appends it, so that all rows are read before
+ * any is written to.
+ */
+function sweepOf(board: HTMLElement, row: HTMLTableRowElement): () => HTMLElement {
+  const view = board.getBoundingClientRect()
+  const rank = row.cells[0]
+  const name = row.querySelector('[data-part="name"]')!.getBoundingClientRect()
+  const total = row.querySelector('[data-part="total"]')!.getBoundingClientRect()
+  // The rounds in view lie between the name and the total, which stay.
+  const cells = [...row.cells].filter((cell) => {
+    if (cell.dataset.part !== 'score') return true
+    const { left, width } = cell.getBoundingClientRect()
+    return left + width / 2 > name.right && left + width / 2 < total.left
+  })
+  const table = rowOf(board, row, cells)
+  table.tBodies[0].rows[0].dataset.lead = ''
+  // The copy shows what the figures have come to: the flaps flip under it, in the row itself, and
+  // a second set of them would cost every frame as much again.
+  for (const flap of table.querySelectorAll('.flap-over')) flap.remove()
+  for (const flap of table.querySelectorAll<HTMLElement>('[data-falling]')) {
+    delete flap.dataset.falling
+  }
+  drawWords(table)
+
+  const clip = document.createElement('div')
+  clip.className = 'row-sweep'
+  clip.inert = true
+  clip.setAttribute('aria-hidden', 'true')
+  clip.style.width = `${board.clientWidth}px`
+  // A pixel more than the row at either edge, as the stylesheet draws it.
+  clip.style.height = `${row.offsetHeight + 2}px`
+  // Where the row begins, seen from its rank, which it is put in.
+  clip.style.left = `${view.left - rank.getBoundingClientRect().left}px`
+  const through = clip.appendChild(document.createElement('div'))
+  through.appendChild(document.createElement('div')).append(table)
+  return () => rank.appendChild(clip)
+}
+
 /** A copy of a row, where the row was. */
 function rowGhost(board: HTMLElement, row: HTMLTableRowElement): HTMLElement {
   const { left } = board.getBoundingClientRect()
@@ -106,6 +166,8 @@ type Shot = {
   state: Flip.FlipState
   order: string[]
   rounds: number
+  /** How far the board was scrolled sideways. */
+  left: number
   /** The players who got a score since the last settle. */
   scored: Set<string>
   gone: HTMLElement[]
@@ -123,43 +185,56 @@ function play(board: HTMLElement, shot: Shot, rounds: number, done: () => void):
 
   const timeline = gsap.timeline()
   const timing = { duration: step, ease: 'salip-step' }
-  const swept: HTMLElement[] = []
+  const swept: HTMLTableRowElement[] = []
+  const sweeps: HTMLElement[] = []
+  /** What a tween styles, which is cleared at the end. Nothing else is read for it. */
+  const styled = new Set<HTMLElement>()
 
   if (reducedMotion()) {
     const changed = reordered || shot.scored.size ? rows : joined
     if (changed.length || newCells.length) {
-      timeline.fromTo([...changed, ...newCells], { opacity: 0 }, { opacity: 1, duration: FADE })
+      const faded = [...changed, ...newCells]
+      faded.forEach((element) => styled.add(element))
+      timeline.fromTo(faded, { opacity: 0 }, { opacity: 1, duration: FADE })
     }
   } else {
     // The accent crosses each row that got a score, from left to right. What is accent already has
-    // nothing to show of it.
-    for (const row of rows) {
-      if (!shot.scored.has(row.dataset.player!) || was(row) < 0) continue
-      if (row.dataset.lead !== undefined) continue
-      // Each cell plays its own length of the block, so each is told when the block comes to it and
-      // how long it takes to cross it.
-      const reached = (x: number) =>
-        Math.min(1, Math.max(0, (x - board.scrollLeft) / (board.clientWidth || 1))) * SWEPT
-      for (const cell of row.cells) {
-        const from = reached(cell.offsetLeft)
-        cell.style.setProperty('--from', `${from}s`)
-        cell.style.setProperty('--across', `${reached(cell.offsetLeft + cell.offsetWidth) - from}s`)
-      }
+    // nothing to show of it. Everything is read here, before the first of it is written.
+    swept.push(
+      ...rows.filter(
+        (row) =>
+          shot.scored.has(row.dataset.player!) && was(row) >= 0 && row.dataset.lead === undefined,
+      ),
+    )
+    const append = swept.map((row) => sweepOf(board, row))
+    swept.forEach((row, i) => {
       row.dataset.sweep = ''
-      swept.push(row)
-    }
+      sweeps.push(append[i]())
+    })
     // As long as the sweep, which the stylesheet plays.
     if (swept.length) timeline.to({}, { duration: PASS_AT + step }, 0)
     if (reordered) {
       const climbers = rows.filter((row) => was(row) > rows.indexOf(row))
-      // A row that climbs lies above those it passes.
-      rows.forEach((row) => {
-        gsap.set(row, { position: 'relative', zIndex: climbers.includes(row) ? 7 : 6 })
-      })
-      if (add) gsap.set(add, { position: 'relative', zIndex: 5 })
-      const moving = [...rows.filter((row) => was(row) >= 0), ...(add ? [add] : [])]
+      // A row that climbs lies above those it passes. Said by attributes, which the stylesheet
+      // reads: GSAP would read each row's style before it wrote it.
+      board.dataset.passing = ''
+      for (const row of climbers) row.dataset.climbs = ''
+      const moving = rows.filter((row) => was(row) >= 0)
+      for (const row of [...moving, ...(add ? [add] : [])]) styled.add(row)
       const at = swept.length ? PASS_AT : 0
+      // A round that came into view has scrolled the board sideways, and the rows move only up and
+      // down: measured with the board where it stood, they leave its columns where those are.
+      const { scrollLeft } = board
+      board.scrollLeft = shot.left
       timeline.add(Flip.from(shot.state, { targets: moving, simple: true, ...timing }), at)
+      // The empty row is the last one. Where the rows have grown taller, at its new size in its old
+      // place it would stick out below the board, which would then scroll: it takes its size on
+      // the way.
+      if (add) {
+        const grows = { targets: add, simple: true, scale: true, ...timing }
+        timeline.add(Flip.from(shot.state, grows), at)
+      }
+      board.scrollLeft = scrollLeft
       if (climbers.length) {
         // Larger upwards and downwards only: a row is as wide as the board, which would cut it.
         const forward = { duration: step / 2, ease: 'salip-step', yoyo: true, repeat: 1 }
@@ -167,6 +242,7 @@ function play(board: HTMLElement, shot: Shot, rounds: number, done: () => void):
       }
     }
     if (joined.length) {
+      joined.forEach((row) => styled.add(row))
       timeline.fromTo(joined, { scaleY: 0 }, { scaleY: 1, ...timing }, 0)
     }
     for (const element of shot.gone) {
@@ -179,6 +255,7 @@ function play(board: HTMLElement, shot: Shot, rounds: number, done: () => void):
       timeline.to(element, { ...shut, ...timing }, 0)
     }
     if (rounds > shot.rounds) {
+      newCells.forEach((cell) => styled.add(cell))
       timeline.fromTo(
         newCells,
         { clipPath: 'inset(0% 100% 0% 0%)' },
@@ -190,11 +267,12 @@ function play(board: HTMLElement, shot: Shot, rounds: number, done: () => void):
 
   const finish = () => {
     timeline.progress(1).kill()
-    gsap.set(board.querySelectorAll('tbody tr, [data-part="score"]'), {
-      clearProps: 'transform,position,zIndex,opacity,clipPath',
-    })
+    if (styled.size) gsap.set([...styled], { clearProps: 'transform,opacity,clipPath' })
+    for (const sweep of sweeps) sweep.remove()
     for (const row of swept) delete row.dataset.sweep
+    for (const row of rows) delete row.dataset.climbs
     for (const element of shot.gone) element.remove()
+    delete board.dataset.passing
     delete board.dataset.motion
     done()
   }
@@ -247,6 +325,7 @@ export function TableMotion({
           state: Flip.getState(board.querySelectorAll('tbody tr'), { simple: true }),
           order: rows.map((row) => row.dataset.player!),
           rounds: was.match.roundCount,
+          left: board.scrollLeft,
           scored,
           gone: columns ? [...gone, columns] : gone,
         }
