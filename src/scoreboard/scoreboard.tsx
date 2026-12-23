@@ -10,7 +10,7 @@ import { reducedMotion } from '@/motion/tokens'
 import { useMotion } from '@/motion/use-motion'
 import { Columns } from './column'
 import { FinalPicture } from './final-picture'
-import { fitColumns } from './fit'
+import { fitColumns, fitInTurns } from './fit'
 import { createMemory, type Memory } from './memory'
 import { sameMatch, settled, viewOf } from './view'
 import { useWakeLock } from './wake-lock'
@@ -144,10 +144,14 @@ export function Scoreboard({
   }, [snapshot, memory, motion, leaving])
 
   // Each list is measured once for what it shows: every measurement lays the page out, and a settle
-  // is about to start.
+  // is about to start. The first view is measured in turns, while its words are still on their way.
   useLayoutEffect(() => {
-    fit(root.current!, '[data-columns]')
-    held.current = copyOf(root.current!)
+    const board = root.current!
+    const keep = () => (held.current = copyOf(board))
+    const first = !held.current && board.querySelector<HTMLElement>('[data-columns][data-rise]')
+    if (first) return fitInTurns(first, keep)
+    fit(board, '[data-columns]')
+    keep()
   }, [snapshot])
   useLayoutEffect(() => fit(root.current!, '[data-picture=""]'), [playing])
 
@@ -157,10 +161,14 @@ export function Scoreboard({
       fit(element, '[data-columns], [data-picture]')
       held.current = copyOf(element)
     }
-    let size = sizeOf(element)
+    // The observer's first word is the size the board has, read once the page is laid out. Read
+    // here, the page would be laid out in the task that draws it.
+    let size: string | undefined
     const resized = () => {
-      if (sizeOf(element) === size) return
-      size = sizeOf(element)
+      const now = sizeOf(element)
+      const same = size === undefined || now === size
+      size = now
+      if (same) return
       // A settle that was drawn for another size, as after a turn of the device, goes to its end.
       setSettle(null)
       both()

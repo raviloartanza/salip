@@ -27,7 +27,8 @@ const styled = () =>
 /** The first view over with, after which the columns answer. */
 async function board(snapshot = before) {
   const view = render(<Scoreboard snapshot={snapshot} />)
-  await act(async () => {})
+  // It is over a frame after it is on the screen, as nothing plays here.
+  await act(() => vi.advanceTimersByTimeAsync(50))
   return view
 }
 

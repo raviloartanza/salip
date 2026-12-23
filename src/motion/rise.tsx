@@ -44,12 +44,23 @@ export function useRiseEnd(
 ) {
   useLayoutEffect(() => {
     if (!rising) return
-    const running = root.current?.getAnimations?.({ subtree: true }) ?? []
     let live = true
-    // One that was cancelled, with the column it was on, is over too.
-    Promise.allSettled(running.map((animation) => animation.finished)).then(() => live && done())
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // Asked for once the first frame is on the screen. Asked at once, the page would be laid out
+    // inside the task that draws it, which on a slow phone holds back a tap.
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => {
+        const running = root.current?.getAnimations?.({ subtree: true }) ?? []
+        // One that was cancelled, with the column it was on, is over too.
+        Promise.allSettled(running.map((animation) => animation.finished)).then(
+          () => live && done(),
+        )
+      })
+    })
     return () => {
       live = false
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
     }
     // Columns that came with another match have animations of their own.
   }, [root, rising, drawn, done])

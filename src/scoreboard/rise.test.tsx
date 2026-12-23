@@ -18,7 +18,12 @@ afterEach(() => {
   delete (Element.prototype as { getAnimations?: unknown }).getAnimations
 })
 
-const played = () => act(async () => end())
+// The view asks for the animations once its first frame is painted.
+const played = () =>
+  act(async () => {
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+    end()
+  })
 const list = () => screen.getByRole('list', { name: 'Standings' })
 const columns = () => within(list()).getAllByRole('listitem')
 const letters = (column: HTMLElement) =>

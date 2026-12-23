@@ -82,40 +82,47 @@ function length(element: HTMLElement, upright: boolean): number {
  * the lot and not once for each.
  */
 
-/** The lengths of the texts at `size` and `stretch`, which they keep. */
-function lengthsAt(elements: HTMLElement[], size: number, stretch: number, upright = false) {
+/** Sets the texts at `size` and `stretch`, which they keep, ready to be measured. */
+function setAt(elements: HTMLElement[], size: number, stretch: number) {
   for (const element of elements) {
     element.style.fontSize = `${size}px`
     element.style.fontStretch = `${stretch}%`
   }
-  return elements.map((element) => length(element, upright))
 }
 
-/** Narrows the letters of each element as far as `room` asks, from the width it prefers. */
+/**
+ * Narrows the letters of each element as far as its `room` asks, from the width it prefers. All at
+ * once: every look at the lengths is one layout, however many elements there are.
+ */
 function narrow(
-  items: { element: HTMLElement; width: number }[],
-  { size, room }: { size: number; room: number },
+  items: { element: HTMLElement; width: number; size: number; room: number }[],
   upright = false,
 ) {
-  const elements = items.map((item) => item.element)
-  const narrowest = lengthsAt(elements, size, NARROWEST, upright)
+  for (const { element, size } of items) {
+    element.style.fontSize = `${size}px`
+    element.style.fontStretch = `${NARROWEST}%`
+  }
+  const narrowest = items.map((item) => length(item.element, upright))
   for (const { element, width } of items) element.style.fontStretch = `${width}%`
-  const preferred = elements.map((element) => length(element, upright))
-  let open = items.map(({ element, width }, i) => ({
+  const preferred = items.map((item) => length(item.element, upright))
+  let open = items.map(({ element, width, room }, i) => ({
     element,
+    room,
     stretch: fittedStretch({ room, narrowest: narrowest[i], preferred: preferred[i], width }),
   }))
   // Letters are not quite as narrow as their width's number says, so it may take a second look.
   while (open.length > 0) {
     for (const { element, stretch } of open) element.style.fontStretch = `${stretch}%`
     open = open
-      .filter(({ element, stretch }) => stretch > NARROWEST && length(element, upright) > room)
-      .map(({ element, stretch }) => ({ element, stretch: Math.max(NARROWEST, stretch - 2) }))
+      .filter(
+        ({ element, stretch, room }) => stretch > NARROWEST && length(element, upright) > room,
+      )
+      .map((item) => ({ ...item, stretch: Math.max(NARROWEST, item.stretch - 2) }))
   }
 }
 
-/** Sizes the names, totals, and ranks of one row of columns. */
-export function fitColumns(list: HTMLElement) {
+/** Sizes the names, totals, and ranks of one row of columns, a part at each turn. */
+export function* fitting(list: HTMLElement): Generator<void, void> {
   const columns = [...list.querySelectorAll<HTMLElement>('[data-column]')].map((column) => ({
     column,
     rank: column.querySelector<HTMLElement>('[data-rank]')!,
@@ -131,49 +138,93 @@ export function fitColumns(list: HTMLElement) {
   const groups = [columns.filter((c) => c.wide), columns.filter((c) => !c.wide)].filter(
     (group) => group.length > 0,
   )
-  /** The room across a column, the same for all of one group. The name's parent holds that room. */
-  const across = (group: typeof columns) =>
-    Math.min(...group.map((c) => c.name.parentElement!.clientWidth))
+  // The room across a column, the same for all of one group. The name's parent holds that room.
+  const across = groups.map((group) =>
+    Math.min(...group.map((c) => c.name.parentElement!.clientWidth)),
+  )
 
   // The totals first: the names get the height that they leave.
-  let tallest = 0
-  for (const group of groups) {
-    const width = across(group)
-    const totals = group.map((c) => c.total)
-    const longest = Math.max(...lengthsAt(totals, 100, NARROWEST))
-    // Nothing is laid out, as in a test's browser.
-    if (!(width > 0 && longest > 0)) return
-    const share = group[0].wide ? TALLEST_WIDE : TALLEST
-    const size = totalSize({ width, longest, tallest: list.clientHeight * share })
-    narrow(
-      totals.map((element) => ({ element, width: 100 })),
-      { size, room: width },
-    )
-    for (const { rank } of group) rank.style.fontSize = `${rankSize(size)}px`
-    tallest = Math.max(tallest, size)
-  }
+  setAt(
+    groups.flat().map((c) => c.total),
+    100,
+    NARROWEST,
+  )
+  const longestTotal = groups.map((group) =>
+    Math.max(...group.map((c) => length(c.total, false))),
+  )
+  // Nothing is laid out, as in a test's browser.
+  if (!groups.every((_, i) => across[i] > 0 && longestTotal[i] > 0)) return
+  const height = list.clientHeight
+  const totals = groups.map((group, i) =>
+    totalSize({
+      width: across[i],
+      longest: longestTotal[i],
+      tallest: height * (group[0].wide ? TALLEST_WIDE : TALLEST),
+    }),
+  )
+  narrow(
+    groups.flatMap((group, i) =>
+      group.map((c) => ({ element: c.total, width: 100, size: totals[i], room: across[i] })),
+    ),
+  )
+  groups.forEach((group, i) => {
+    for (const { rank } of group) rank.style.fontSize = `${rankSize(totals[i])}px`
+  })
   // The lines of the ranks and the totals, the same in every column.
-  list.style.setProperty('--cap', `${tallest}px`)
+  list.style.setProperty('--cap', `${Math.max(0, ...totals)}px`)
+  yield
 
-  for (const group of groups) {
-    // A name filled to the last pixel may be rounded over it, and end in an ellipsis.
-    const room = Math.min(...group.map((c) => c.name.clientHeight)) - SPARE
-    const names = group.map((c) => c.name)
-    const longest = Math.max(...lengthsAt(names, 100, NARROWEST, true))
-    const size = nameSize({
-      column: Math.min(...group.map((c) => c.column.clientWidth)),
-      width: across(group),
-      room,
-      longest,
-    })
-    narrow(
-      group.map(({ name, lead }) => ({ element: name, width: lead ? 125 : 100 })),
-      { size, room },
-      true,
-    )
-  }
+  // A name filled to the last pixel may be rounded over it, and end in an ellipsis.
+  const rooms = groups.map(
+    (group) => Math.min(...group.map((c) => c.name.clientHeight)) - SPARE,
+  )
+  const widths = groups.map((group) => Math.min(...group.map((c) => c.column.clientWidth)))
+  setAt(
+    groups.flat().map((c) => c.name),
+    100,
+    NARROWEST,
+  )
+  const names = groups.map((group, i) =>
+    nameSize({
+      column: widths[i],
+      width: across[i],
+      room: rooms[i],
+      longest: Math.max(...group.map((c) => length(c.name, true))),
+    }),
+  )
+  narrow(
+    groups.flatMap((group, i) =>
+      group.map(({ name, lead }) => ({
+        element: name,
+        width: lead ? 125 : 100,
+        size: names[i],
+        room: rooms[i],
+      })),
+    ),
+    true,
+  )
   columns.forEach(dress)
-  columns.forEach(kern)
+  yield
+  kern(columns)
+}
+
+/** All of it at once, before anything is painted or measured. */
+export function fitColumns(list: HTMLElement) {
+  const parts = fitting(list)
+  while (!parts.next().done);
+}
+
+/**
+ * The same, each part in a task of its own, for a first view: drawn and fitted in one go it would
+ * hold back a tap on a slow phone for longer than a tap may wait. Returns what calls it off.
+ */
+export function fitInTurns(list: HTMLElement, done: () => void): () => void {
+  const parts = fitting(list)
+  let next = setTimeout(function turn() {
+    if (parts.next().done) done()
+    else next = setTimeout(turn)
+  })
+  return () => clearTimeout(next)
 }
 
 /**
@@ -191,15 +242,24 @@ function dress({ column, name, total }: Record<'column' | 'name' | 'total', HTML
   if (figures) figures.style.cssText = total.style.cssText
 }
 
-/** The letters that roll in over a name, spaced as the name itself is. */
-function kern({ column, name }: Record<'column' | 'name', HTMLElement>) {
-  const letters = [...column.querySelectorAll<HTMLElement>('[data-letters] > [data-ch]')]
-  if (!letters.length) return
-  const advances = advancesOf(
-    name,
-    letters.map((letter) => letter.dataset.ch!),
-  )
-  letters.forEach((letter, i) => {
-    if (advances[i]) letter.style.inlineSize = `${advances[i]}px`
+/**
+ * The letters that roll in over a name, spaced as the name itself is. All names are measured before
+ * any letter is spaced, so that the page is laid out once for the lot.
+ */
+function kern(columns: Record<'column' | 'name', HTMLElement>[]) {
+  const found = columns.map(({ column, name }) => {
+    const letters = [...column.querySelectorAll<HTMLElement>('[data-letters] > [data-ch]')]
+    const advances = letters.length
+      ? advancesOf(
+          name,
+          letters.map((letter) => letter.dataset.ch!),
+        )
+      : []
+    return { letters, advances }
   })
+  for (const { letters, advances } of found) {
+    letters.forEach((letter, i) => {
+      if (advances[i]) letter.style.inlineSize = `${advances[i]}px`
+    })
+  }
 }
