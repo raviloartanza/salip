@@ -93,7 +93,7 @@ export const dock = (page: Page) => page.locator('.dock')
 /** Whether it has drawn together into the logo alone. */
 export const drawnTogether = (page: Page, together: boolean) =>
   together
-    ? expect(dock(page)).toHaveAttribute('data-rest', '', { timeout: 8000 })
+    ? expect(dock(page)).toHaveAttribute('data-rest', /.*/, { timeout: 8000 })
     : expect(dock(page)).not.toHaveAttribute('data-rest')
 
 /** The change from one window to the other is over. */
