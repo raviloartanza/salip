@@ -1826,6 +1826,12 @@
       "k0 k0 k0 next";
     grid-auto-rows: 3rem;
 
+    /* "Next" and its arrow, closer: the narrowest screen leaves the key 95 px. */
+    & .main-button {
+      gap: 0.5rem;
+      padding-inline: 0.75rem;
+    }
+
     /* A phone on its side: two rows, so that the grid stays in view above them. */
     @media (height <= 30rem) {
       max-width: 48rem;

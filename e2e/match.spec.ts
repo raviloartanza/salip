@@ -187,4 +187,7 @@ test('one tap reaches the score that is tapped, also after the keyboard had the 
 
   await expect(cell(page, 'Sari', 1)).toBeFocused()
   await expect(pad(page)).toBeVisible()
+  // The key with a word and an arrow holds both, also where it is narrowest.
+  const next = pad(page).getByRole('button', { name: 'Next', exact: true })
+  expect(await next.evaluate((key) => key.scrollWidth - key.clientWidth)).toBeLessThanOrEqual(0)
 })
