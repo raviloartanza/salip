@@ -85,6 +85,8 @@ export function TablePanel({
   const coarse = useSyncExternalStore(never, coarsePointer, () => false)
   const [used, setTouch] = useState<boolean | null>(null)
   const touch = used ?? coarse
+  // The pointer of a press on a score that does not have the focus yet: a finger, or not.
+  const pressing = useRef<boolean | null>(null)
   const [question, setQuestion] = useState<Question | null>(null)
   const [said, setSaid] = useState({ settles, sentence: '' })
   const grid = useRef<HTMLDivElement>(null)
@@ -150,6 +152,8 @@ export function TablePanel({
   // from a keyboard of its own. The next touch on a score brings the pad back.
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
+      // A press that brought no focus, as a swipe's, says nothing about what follows.
+      pressing.current = null
       if (!(event.target as Element).closest?.('[data-score-pad]')) setTouch(false)
     }
     window.addEventListener('keydown', onKey, true)
@@ -196,6 +200,8 @@ export function TablePanel({
     onFocus(event) {
       const cell = cellOf(event.currentTarget)
       const player = store.getState().match.players.find((p) => p.id === cell.playerId)!
+      if (pressing.current !== null) setTouch(pressing.current)
+      pressing.current = null
       setLast(cell)
       setCursor({
         ...cell,
@@ -216,7 +222,16 @@ export function TablePanel({
         signed: false,
       })
     },
-    onPointerDown: (event) => setTouch(event.pointerType !== 'mouse'),
+    onPointerDown(event) {
+      const finger = event.pointerType !== 'mouse'
+      const input = event.currentTarget
+      // Said before the focus, which is when a phone decides on its own keyboard.
+      input.setAttribute('inputmode', finger || locked ? 'none' : 'numeric')
+      // The pad follows the focus. Opened or closed at the press, it would move the score that is
+      // pressed from under the finger.
+      if (input === document.activeElement) setTouch(finger)
+      else pressing.current = finger
+    },
     onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
       if (event.nativeEvent.isComposing) return
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return

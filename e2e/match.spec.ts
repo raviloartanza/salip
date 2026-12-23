@@ -169,3 +169,22 @@ test('follows what another tab does', async ({ page, context }) => {
   await leaveScores(page)
   await expect.poll(() => rows(other)).toEqual(['1 Dina 7', '2 Player 1 0'])
 })
+
+test('one tap reaches the score that is tapped, also after the keyboard had the focus', async ({
+  page,
+}) => {
+  test.skip(!isTouch(), 'a finger')
+  // The narrowest screen, where the pad takes the most of the height.
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 320, height: 568 })
+  await seed(page, [['Raka'], ['Dina'], ['Bimo'], ['Sari']])
+  await openTable(page)
+  // By a keyboard of its own, which the pad stays away for.
+  await cell(page, 'Raka', 1).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(pad(page)).toBeHidden()
+
+  await cell(page, 'Sari', 1).tap()
+
+  await expect(cell(page, 'Sari', 1)).toBeFocused()
+  await expect(pad(page)).toBeVisible()
+})

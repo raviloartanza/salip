@@ -257,6 +257,43 @@ describe('the score pad', () => {
     expect(pad()).toBeNull()
   })
 
+  it('opens under the score that is tapped, not under the one the keyboard left', () => {
+    open()
+    focus(score('Player 1', 1))
+    key('ArrowRight')
+
+    // The press comes before the focus. A pad that opened now would move the score from the finger.
+    fireEvent.pointerDown(score('Player 2', 1), { pointerType: 'touch' })
+    expect(pad()).toBeNull()
+    // And the score that is about to be focused asks for no system keyboard.
+    expect(score('Player 2', 1).getAttribute('inputmode')).toBe('none')
+
+    focus(score('Player 2', 1))
+    expect(pad()).toBeTruthy()
+    expect(score('Player 2', 1).getAttribute('inputmode')).toBe('none')
+  })
+
+  it('opens at once for a tap on the score that already has the focus', () => {
+    open()
+    focus(score('Player 1', 1))
+    key('ArrowRight')
+
+    fireEvent.pointerDown(score('Player 1', 2), { pointerType: 'touch' })
+
+    expect(pad()).toBeTruthy()
+  })
+
+  it('takes nothing for the keyboard from a press that brought no focus, as a swipe does', () => {
+    open()
+    focus(score('Player 1', 1))
+    key('ArrowRight')
+
+    fireEvent.pointerDown(score('Player 2', 1), { pointerType: 'touch' })
+    key('ArrowDown')
+
+    expect(pad()).toBeNull()
+  })
+
   it('writes into the active score, also a negative one', () => {
     const store = open()
     touch(score('Player 1', 1))
