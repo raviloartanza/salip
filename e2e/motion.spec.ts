@@ -107,11 +107,12 @@ test('takes a score at once while the frame travels, the rows settle, and a roun
   await page.clock.runFor(1000)
   await expect(grid).not.toHaveAttribute('data-motion')
 
-  // A round's column comes in under its cover, which takes no press.
+  // A round's column comes in. The total still stands where it opens, and the keys reach it.
   await stopClock(page)
   await button(page, 'More rounds').click()
   await expect(page.locator('.open-cover').first()).toBeVisible()
-  await cell(page, 'Raka', 6).click({ force: true })
+  await cell(page, 'Raka', 5).click({ force: true })
+  await page.keyboard.press('ArrowRight')
   await page.keyboard.type('4')
   await expect(cell(page, 'Raka', 6)).toHaveValue('4')
   await page.clock.runFor(1000)
@@ -133,7 +134,9 @@ test('takes a score from the pad at once while it rises, and while the rows sett
   await cell(page, 'Bimo', 2).tap()
   await holdMidway(page)
   await key('5').tap({ force: true })
-  await key('0').tap({ force: true })
+  // The rows that are still below the edge take a press once they have risen.
+  await page.evaluate(() => document.getAnimations().forEach((animation) => animation.play()))
+  await key('0').tap()
   await expect(cell(page, 'Bimo', 2)).toHaveValue('50')
   await page.clock.runFor(1000)
 
