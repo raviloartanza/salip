@@ -2,6 +2,7 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 import {
   act,
   address,
+  board,
   button,
   cell,
   columns,
@@ -11,6 +12,7 @@ import {
   leaveScores,
   openTable,
   panel,
+  played,
   ready,
   seed,
   standings,
@@ -38,8 +40,6 @@ const QUESTION = 'End the match? Scores are locked, and you can reopen it.'
 const dialog = (page: Page) => page.getByRole('dialog')
 
 const championList = (page: Page) => page.getByRole('list', { name: /^Champions?$/ })
-const board = (page: Page) => page.getByRole('main', { name: 'Scoreboard' })
-
 /** The champions of the last picture as "name total". */
 const champions = async (page: Page) => {
   await expect(championList(page)).toBeVisible()
@@ -54,9 +54,6 @@ const champions = async (page: Page) => {
     )
 }
 
-/** The finale has come to its end: it never takes 7 seconds, after the change of window. */
-const played = (page: Page) =>
-  expect(board(page)).not.toHaveAttribute('data-finale', /.*/, { timeout: 8000 })
 
 /** The final standings along the bottom, as "rank name total". */
 const finalRows = (page: Page) =>

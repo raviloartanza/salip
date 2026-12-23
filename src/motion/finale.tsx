@@ -17,8 +17,11 @@ const ROW = 120
 const ROWS = [5, 9] as const
 /** The widths of the typeface, one after another down the rows. */
 const WIDTHS = [62, 125, 87, 112, 75, 100, 69, 119, 94]
-/** How fast a row slides, in pixels a second, at most: slower than anything could flash. */
-const SPEED = 120
+/**
+ * How fast a row slides, in heights of a row a second: slow enough that no spot is passed by more
+ * than two letters in a second, which would be a flash.
+ */
+const SPEED = 0.4
 /** Between the figures of a total that rolls in. */
 const FIGURE = 0.03
 
@@ -56,7 +59,7 @@ function drawRows(board: HTMLElement, names: string[], upright: boolean) {
     line.style.fontStretch = `${WIDTHS[i % WIDTHS.length]}%`
     return { row, line, champion: i % names.length, at: i * size }
   })
-  return { layer, rows, size, along }
+  return { layer, rows, size }
 }
 
 /** Plays the finale on `board`. Returns what takes it all away again. */
@@ -84,7 +87,7 @@ function playFinale(
   for (const card of first) card.dataset.champion = ''
   const block = element('finale-block', columns.parentElement!)
   const names = snapshot.standings.filter((row) => row.rank === 1).map((row) => row.name)
-  const { layer, rows, size, along: length } = drawRows(board, names, upright)
+  const { layer, rows, size } = drawRows(board, names, upright)
   const made: HTMLElement[] = [block, layer]
 
   const timeline = gsap.timeline({ delay: hold, onComplete: done })
@@ -108,11 +111,15 @@ function playFinale(
     const at = plan.rows.at + i * plan.rows.apart
     // Each slides against its neighbours, and comes in from the side it slides from.
     const way = i % 2 ? 1 : -1
-    const slide = Math.min(SPEED, length * 0.12) * (slideEnd - at)
+    const slide = size * SPEED * (slideEnd - at)
+    // Opened from that side, its letters in their places: run in whole, they would flicker.
+    const closed = upright
+      ? way > 0 ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)'
+      : way > 0 ? 'inset(0% 100% 0% 0%)' : 'inset(0% 0% 0% 100%)'
     timeline.fromTo(
       row,
-      { [along]: -way * length },
-      { [along]: 0, duration: tokens.step, ease: 'salip-step' },
+      { clipPath: closed },
+      { clipPath: 'inset(0% 0% 0% 0%)', duration: tokens.step, ease: 'salip-step' },
       at,
     )
     timeline.fromTo(
@@ -123,7 +130,9 @@ function playFinale(
     )
   })
 
-  // The rows run together, those of each champion where that name will stand.
+  // The rows run together, those of each champion where that name will stand. What they uncover is
+  // the accent alone, not the columns that lay under them.
+  timeline.set(first, { visibility: 'hidden' }, plan.merge.at)
   const origin = board.getBoundingClientRect()
   const centre = (box: DOMRect) =>
     upright ? box.left + box.width / 2 - origin.left : box.top + box.height / 2 - origin.top
@@ -181,12 +190,13 @@ function playFinale(
     }
   }
 
-  // The standings step in from the bottom edge, rank 1 first.
+  // The standings step in from below, rank 1 first, each in its own place: run in from the edge of
+  // the screen, their lines would pass one another's and flicker.
   standings.forEach((row, i) => {
     timeline.fromTo(
       row,
-      { y: origin.bottom - row.getBoundingClientRect().top },
-      { y: 0, duration: plan.standings.duration, ease: 'salip-step' },
+      { y: row.offsetHeight, clipPath: 'inset(0% 0% 100% 0%)' },
+      { y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: plan.standings.duration, ease: 'salip-step' },
       plan.standings.at + i * plan.standings.apart,
     )
   })

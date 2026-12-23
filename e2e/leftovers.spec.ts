@@ -8,6 +8,7 @@ import {
   leaveScores,
   openTable,
   panel,
+  played,
   seed,
   toTable,
   visit,
@@ -111,6 +112,7 @@ test('leaves the focus on the first name after a new match by keyboard', async (
   await page.getByRole('dialog').getByRole('button', { name: 'End match' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('list', { name: 'Champion' })).toBeVisible()
+  await played(page)
 
   await toTable(page)
   await press('New match')

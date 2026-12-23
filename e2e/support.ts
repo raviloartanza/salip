@@ -88,6 +88,15 @@ export async function stir(page: Page) {
 /** The change from one window to the other is over. */
 export const switched = (page: Page) => expect(page.locator('[data-switching]')).toHaveCount(0)
 
+export const board = (page: Page) => page.getByRole('main', { name: 'Scoreboard' })
+
+/**
+ * The finale has come to its end: it never takes 7 seconds, after the change of window. Until then
+ * a key or a tap only goes to the last picture.
+ */
+export const played = (page: Page) =>
+  expect(board(page)).not.toHaveAttribute('data-finale', /.*/, { timeout: 8000 })
+
 export async function toWindow(page: Page, name: 'Scoreboard' | 'Table') {
   await stir(page)
   await act(page, 'button', name)
