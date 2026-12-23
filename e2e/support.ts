@@ -122,20 +122,21 @@ export function errorsOf(page: Page) {
   return errors
 }
 
-/** The names and totals that the navbar, or the shared page's bar, lies over. */
+/** The names and totals that reach down to the navbar, or to whatever stands in its place. */
 export const covered = (page: Page) =>
   page.evaluate(() => {
     const bar = document.querySelector('.bar, .bar-dock .main-button')!.getBoundingClientRect()
+    // A name ends where its box does. Figures sit on the baseline, above the foot of their line.
+    const foot = (part: Element) => {
+      if (!part.hasAttribute('data-total')) return part.getBoundingClientRect().bottom
+      const baseline = part.appendChild(document.createElement('span'))
+      baseline.style.cssText = 'display:inline-block;height:0;vertical-align:baseline'
+      const { top } = baseline.getBoundingClientRect()
+      baseline.remove()
+      return top
+    }
     return [...document.querySelectorAll('.column [data-name], .column [data-total]')]
-      .filter((part) => {
-        const text = document.createRange()
-        text.selectNodeContents(part)
-        // A name that is cut reaches past its box, which is what is seen of it.
-        const [drawn, box] = [text.getBoundingClientRect(), part.getBoundingClientRect()]
-        const bottom = Math.min(drawn.bottom, box.bottom)
-        const right = Math.min(drawn.right, box.right)
-        return bottom > bar.top && drawn.top < bar.bottom && right > bar.left && drawn.left < bar.right
-      })
+      .filter((part) => foot(part) > bar.top)
       .map((part) => part.textContent)
   })
 

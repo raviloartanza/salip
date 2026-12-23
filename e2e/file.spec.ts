@@ -54,9 +54,9 @@ test('exports a match, starts a new one, imports the file, and finds the same ma
   expect(file.name).toMatch(/^salip-\d{4}-\d{2}-\d{2}\.csv$/)
   expect(file.text).toBe(
     '\uFEFFSalip match,1\r\nWin rule,Highest wins\r\nStatus,Live\r\n\r\n' +
-      `Rank,Player,${Array.from({ length: 5 }, (_, i) => `Round ${i + 1}`)},Total\r\n` +
-      `1,Дина 日本,35${','.repeat(4)},35\r\n` +
-      `2,"'=Raka, the ""fast""",-20${','.repeat(4)},-20\r\n`,
+      `Rank,Player,${Array.from({ length: 20 }, (_, i) => `Round ${i + 1}`)},Total\r\n` +
+      `1,Дина 日本,35${','.repeat(19)},35\r\n` +
+      `2,"'=Raka, the ""fast""",-20${','.repeat(19)},-20\r\n`,
   )
 
   await fromMenu(page, 'New match')

@@ -245,11 +245,13 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
   await late.context.close()
 })
 
-test('shows the last picture of a match stored as ended', async ({ page }) => {
+test('shows the last picture of a match stored as ended, and announces no change', async ({
+  page,
+}) => {
   await seed(page, THREE, { status: 'ended' })
 
   await visit(page)
 
   expect(await champions(page)).toEqual(['Dina 145'])
-  await expect(announced(page)).toHaveText('Final. Dina wins with 145. Raka 130. Bimo 98.')
+  await expect(announced(page)).toHaveText('')
 })

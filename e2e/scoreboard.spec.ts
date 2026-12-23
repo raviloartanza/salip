@@ -211,6 +211,8 @@ test('offers "Enter scores" until the match holds a score', async ({ page }) => 
 
   await toTable(page)
   await enter(page, 'Player 2', 1, 5)
+  // The score pad lies over the navbar.
+  await leaveScores(page)
   await toWindow(page, 'Scoreboard')
 
   await expect(button(page, 'Enter scores')).toHaveCount(0)
