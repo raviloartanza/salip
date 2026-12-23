@@ -1,16 +1,5 @@
 /* Controls (DESIGN.md, Interface Components). */
 @layer components {
-  .title {
-    font-size: var(--text-xl);
-    font-weight: 700;
-    line-height: 0.9;
-    letter-spacing: -0.02em;
-
-    @variant lg {
-      font-size: var(--text-2xl);
-    }
-  }
-
   /* Room is kept for the letters at the width they take under the pointer. */
   .wide-label {
     display: inline-grid;
