@@ -141,7 +141,7 @@ At its right end stand Undo, an icon button, and the **main button**, the only a
 | Another round | Scrolls sideways, a round at a time | The same | A swipe, or the arrows beside "Round 3 of 10" at the head of the board |
 | Entering scores | Keyboard | Score pad docked at the bottom, over the toggle | The same as the tablet |
 
-Rank, name, and total stay in place while the rounds move. The score pad follows the input, not the width: it appears for a touch and stays away for a keyboard. On a phone held sideways the bar is 44 px high and holds Undo and the main button too, and the score pad stands in two rows.
+Rank, name, and total stay in place while the rounds move. The score pad follows the input, not the width: it appears for a touch and stays away for a keyboard. On a phone held sideways the bar is 44 px high and holds Undo and the main button too, and the score pad stands in two rows. When the device turns, or the width changes so that another number of rounds fits, the round in play, or the one being written, is brought into view.
 
 **After the last score of a round** is confirmed, the Scoreboard comes into view by itself and plays the settle. Confirmed means Enter, the pad's "Next" or "Done", or a move to a score of another round. Back on the Table the next round is in view, with its first empty score ready to be typed. Settings turns this off; then the Table stays, and the settle plays there.
 
