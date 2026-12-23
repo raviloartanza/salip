@@ -79,12 +79,15 @@ const RESTED = 120
 export function Board({
   store,
   shown = true,
+  coming = false,
   onRound,
   say,
 }: {
   store: MatchStore
   /** The Table is the window in view. */
   shown?: boolean
+  /** The Table is on its way into view, as under a dragged toggle. */
+  coming?: boolean
   /**
    * The score that completes a round is confirmed: called with what the Scoreboard showed before,
    * and with what settles the round, so that the board can be looked at as it lies first. Absent
@@ -174,9 +177,9 @@ export function Board({
   useFittedNames(scroller, match.players.map((player) => player.name).join('\n'))
 
   useLayoutEffect(() => {
-    if (shown && !active) showRound(scroller.current!, filled ?? lastScoredRound(match))
+    if ((shown || coming) && !active) showRound(scroller.current!, filled ?? lastScoredRound(match))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, filled, match.roundCount])
+  }, [shown, coming, filled, match.roundCount])
 
   // A key ends the pad: a score asks for no system keyboard while the pad is there, so the key came
   // from a keyboard of its own. The next touch on a score brings the pad back.

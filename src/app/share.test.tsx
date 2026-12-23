@@ -40,6 +40,7 @@ async function open(name = 'Friday') {
     <TableWindow
       store={store}
       shown
+      coming={false}
       onRound={nothing}
       onNewMatch={nothing}
       onEnd={nothing}

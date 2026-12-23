@@ -1,9 +1,13 @@
 'use client'
 
 import { type CSSProperties, useId, useRef } from 'react'
+import { useSlide } from '@/motion/drag'
 import { useFadeOnChange } from '@/motion/fade'
 
-/** Words side by side; the chosen one on the accent, which slides to the choice. */
+/**
+ * Words side by side; the chosen one on the accent, which slides to the choice and can be dragged
+ * there.
+ */
 export function Choice<Value extends string>({
   legend,
   options,
@@ -21,12 +25,18 @@ export function Choice<Value extends string>({
   const chosen = options.findIndex(([option]) => option === value)
   const mark = useRef<HTMLSpanElement>(null)
   useFadeOnChange(mark, value)
+  const slider = useRef<HTMLDivElement>(null)
+  const slide = useSlide(slider, mark, chosen, options.length, (place) =>
+    onChoose(options[place][0]),
+  )
   return (
     <fieldset disabled={disabled}>
       <legend className="mb-2 font-bold">{legend}</legend>
       <div
+        ref={slider}
         className="slider choice"
         style={{ '--n': options.length, '--i': chosen } as CSSProperties}
+        {...slide}
       >
         <span aria-hidden ref={mark} className="slider-mark">
           <span className="slider-knockout">

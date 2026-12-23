@@ -40,7 +40,9 @@ function useRest(dock: { current: HTMLElement | null }, may: boolean) {
       setResting(false)
       count()
     }
-    const moved = (event: PointerEvent) => event.pointerType !== 'touch' && stir()
+    const moved = (event: PointerEvent) =>
+      // A finger counts where it drags on the block itself.
+      (event.pointerType !== 'touch' || dock.current?.contains(event.target as Node)) && stir()
     const pressed = (event: PointerEvent) => {
       if (dock.current?.contains(event.target as Node)) stir()
     }
@@ -49,6 +51,8 @@ function useRest(dock: { current: HTMLElement | null }, may: boolean) {
     }
     document.addEventListener('pointermove', moved, true)
     document.addEventListener('pointerdown', pressed, true)
+    // And counts again from where it is lifted.
+    document.addEventListener('pointerup', pressed, true)
     document.addEventListener('keydown', stir, true)
     document.addEventListener('focusin', focused, true)
     // One that was held open counts again once the focus has left.
@@ -58,6 +62,7 @@ function useRest(dock: { current: HTMLElement | null }, may: boolean) {
       clearTimeout(timer)
       document.removeEventListener('pointermove', moved, true)
       document.removeEventListener('pointerdown', pressed, true)
+      document.removeEventListener('pointerup', pressed, true)
       document.removeEventListener('keydown', stir, true)
       document.removeEventListener('focusin', focused, true)
       document.removeEventListener('focusout', count, true)

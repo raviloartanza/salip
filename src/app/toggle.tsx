@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { type Grip, useToggleHand } from '@/motion/toggle-hand'
 import { Dock, DockLogo, FullscreenButton } from '@/ui/dock'
 import type { AppWindow } from './app-window'
 
@@ -30,16 +31,21 @@ function useCall(on: boolean) {
 export function Toggle({
   inView,
   onChoose,
+  drag,
   scored,
   full,
 }: {
   inView: AppWindow
   onChoose: (next: AppWindow) => void
+  /** What the window behind does while the toggle is dragged. */
+  drag: Grip
   /** The match holds a score: until then there is nothing to watch, and the toggle says where to go. */
   scored: boolean
   full: { on: boolean; enter: () => void; exit: () => void }
 }) {
   const call = useCall(inView === 'scoreboard' && !scored)
+  const nav = useRef<HTMLElement>(null)
+  const hand = useToggleHand(nav, inView === 'table', drag)
   const word = (value: AppWindow, name: string) => (
     <button
       type="button"
@@ -62,7 +68,7 @@ export function Toggle({
       rests={inView === 'scoreboard' && scored}
       beside={<FullscreenButton on={full.on} onEnter={full.enter} onExit={full.exit} />}
     >
-      <nav aria-label="Windows" className="dock-windows" data-window={inView}>
+      <nav ref={nav} aria-label="Windows" className="dock-windows" data-window={inView} {...hand}>
         <span aria-hidden className="dock-mark">
           <span className="dock-knockout">
             {copy('scoreboard', 'Scoreboard')}

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // What lies on the screen while one window takes the place of the other. The motion itself is
 // replaced: jsdom lays nothing out, and the end-to-end tests watch it move.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Change = {
   to: 'scoreboard' | 'table'
   held: boolean
+  handRef: { current: { at: number } }
   onDone: () => void
 }
 let change: Change | null = null
@@ -64,6 +65,26 @@ const goTo = (name: string) =>
 const boardWindow = () => document.querySelector('.board')?.closest<HTMLElement>('.window')
 const tableWindow = () => document.querySelector('.station')!.closest<HTMLElement>('.window')!
 const finish = () => act(async () => change!.onDone())
+/** The toggle, taken at `x` and moved; held until it is let go. */
+function take(x: number) {
+  const nav = screen.getByRole('navigation', { name: 'Windows' })
+  let time = 1
+  const at = (kind: 'pointerDown' | 'pointerMove' | 'pointerUp', to: number, after = 100) =>
+    act(async () => {
+      const pointer = { clientX: to, clientY: 0, pointerId: 1, button: 0, isPrimary: true }
+      const event = createEvent[kind](nav, pointer)
+      Object.defineProperty(event, 'timeStamp', { value: (time += after) })
+      fireEvent(nav, event)
+    })
+  return {
+    moveTo: async (to: number) => {
+      await at('pointerDown', x)
+      await at('pointerMove', to)
+    },
+    // Held still a while before it is let go: nothing is thrown.
+    letGo: (to: number) => at('pointerUp', to, 800),
+  }
+}
 
 /** A match with a score in it, on the Table. */
 async function started() {
@@ -126,6 +147,71 @@ describe('a change of window', () => {
     expect(change).toBeNull()
     expect(tableWindow().hasAttribute('data-away')).toBe(false)
     expect(boardWindow()).toBeUndefined()
+  })
+
+  // A word is 112 px wide and the logo 40: 152 px from one side of the toggle to the other.
+  const wide = () =>
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('dock-logo') ? 40 : 112
+    })
+
+  it('brings the other window with the drag, and has it follow', async () => {
+    await started()
+    wide()
+    const hand = take(300)
+
+    await hand.moveTo(262)
+
+    expect(change).toMatchObject({ to: 'scoreboard', held: true })
+    expect(change!.handRef.current.at).toBe(0.25)
+    // What is looked into takes no input yet.
+    expect(boardWindow()!.hasAttribute('inert')).toBe(true)
+    expect(tableWindow().hasAttribute('inert')).toBe(false)
+  })
+
+  it('goes over where the toggle is let go past halfway', async () => {
+    await started()
+    wide()
+    const hand = take(300)
+    await hand.moveTo(200)
+
+    await hand.letGo(200)
+
+    expect(change).toMatchObject({ to: 'scoreboard', held: false })
+    expect(boardWindow()!.hasAttribute('inert')).toBe(false)
+  })
+
+  it('goes back where the toggle is let go short of it', async () => {
+    await started()
+    wide()
+    const hand = take(300)
+    await hand.moveTo(262)
+
+    await hand.letGo(262)
+
+    expect(change).toMatchObject({ to: 'table', held: false })
+    expect(tableWindow().hasAttribute('inert')).toBe(false)
+
+    await finish()
+
+    expect(boardWindow()).toBeUndefined()
+  })
+
+  it('changes the window only as the toggle is let go, under reduced motion', async () => {
+    await started()
+    wide()
+    reduced = true
+    const hand = take(300)
+    await hand.moveTo(200)
+    expect(change).toBeNull()
+    expect(boardWindow()).toBeUndefined()
+
+    await hand.letGo(200)
+
+    expect(change).toBeNull()
+    expect(tableWindow().hasAttribute('data-away')).toBe(true)
   })
 
   it('is at once for a visitor who asks for less motion', async () => {

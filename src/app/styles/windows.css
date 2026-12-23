@@ -44,7 +44,6 @@
     }
 
     & > .window .board-scroll,
-    & > .window .round-head,
     & > .window .score-pad {
       opacity: 0;
     }
@@ -342,8 +341,15 @@
   /* The two words of the toggle are as wide as each other, and the accent block slides from one to
      the other. */
   .dock-windows {
+    /* How far the block has stretched towards the other word (src/motion/toggle-hand.ts). */
+    --stretch: calc(var(--reach, 0) * 0.75rem);
+    --span: calc(var(--word) + var(--logo));
     position: relative;
     display: flex;
+    /* A drag that starts here is the toggle's: nothing scrolls, and no page is turned back. */
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 
     & .dock-word {
       width: var(--word);
@@ -354,6 +360,12 @@
     & [aria-current],
     & .dock-copy[data-current] {
       font-stretch: 100%;
+    }
+
+    /* The word that is reached for widens. */
+    & .dock-word:not([aria-current]),
+    & .dock-copy:not([data-current]) {
+      font-stretch: calc(90% + var(--reach, 0) * 10%);
     }
 
     /* The first visit: the word's letters widen and narrow three times within 5 seconds. */
@@ -372,17 +384,18 @@
     z-index: 2;
     inset: 4px auto 4px 0;
     overflow: hidden;
-    width: var(--word);
+    width: calc(var(--word) + var(--stretch));
     border-radius: var(--radius-inner);
     background-color: var(--color-accent);
     color: var(--color-black);
     pointer-events: none;
     transition:
       translate var(--transition-duration-step) var(--ease-step),
+      width var(--transition-duration-quick) var(--ease-quick),
       opacity var(--transition-duration-quick) var(--ease-quick);
 
     [data-window="table"] > & {
-      translate: calc(var(--word) + var(--logo)) 0;
+      translate: calc(var(--span) - var(--stretch)) 0;
     }
   }
 
@@ -394,7 +407,7 @@
     transition: translate var(--transition-duration-step) var(--ease-step);
 
     [data-window="table"] & {
-      translate: calc(-1 * (var(--word) + var(--logo))) 0;
+      translate: calc(var(--stretch) - var(--span)) 0;
     }
   }
 
@@ -421,6 +434,41 @@
 
   .dock-windows[data-window="table"] .dock-logo {
     rotate: 180deg;
+  }
+
+  /* It answers the pointer sooner than it slides over. */
+  .dock-windows[data-near] :is(.dock-mark, .dock-knockout) {
+    transition-duration: var(--transition-duration-quick);
+  }
+
+  /* Dragged, all of it stands where the pointer has it: `--at` is 0 at the Scoreboard. */
+  .dock-windows[data-dragged] {
+    cursor: grabbing;
+
+    & .dock-mark {
+      translate: calc(var(--at) * var(--span)) 0;
+      transition: none;
+    }
+
+    & .dock-knockout {
+      translate: calc(var(--at) * -1 * var(--span)) 0;
+      transition: none;
+    }
+
+    & :is(.dock-word, .dock-copy):nth-of-type(1) {
+      font-stretch: calc(100% - var(--at) * 10%);
+      transition: none;
+    }
+
+    & :is(.dock-word, .dock-copy):nth-of-type(2) {
+      font-stretch: calc(90% + var(--at) * 10%);
+      transition: none;
+    }
+
+    & .dock-logo {
+      rotate: calc(var(--at) * 180deg);
+      transition: none;
+    }
   }
 
   @keyframes dock-call {
@@ -454,6 +502,23 @@
 
     .dock-windows .dock-word[data-call] {
       animation: none;
+    }
+
+    /* Nothing stretches, widens, or turns step by step: the block alone stays with the finger. */
+    .dock-windows {
+      --stretch: 0px;
+    }
+
+    .dock-windows :is(.dock-word:not([aria-current]), .dock-copy:not([data-current])) {
+      font-stretch: 90%;
+    }
+
+    .dock-windows[data-dragged] .dock-logo {
+      rotate: calc(var(--window-turns, 0) * 180deg);
+    }
+
+    .dock-windows[data-dragged][data-window="table"] .dock-logo {
+      --window-turns: 1;
     }
   }
 }

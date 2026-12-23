@@ -14,6 +14,7 @@ import { useShare, useShareNews } from './use-share'
 export function TableWindow({
   store,
   shown,
+  coming,
   onRound,
   onNewMatch,
   onEnd,
@@ -25,6 +26,8 @@ export function TableWindow({
   store: MatchStore
   /** It is the window in view. */
   shown: boolean
+  /** It is on the screen on its way into view: what it will show is put in place already. */
+  coming: boolean
   /** Shows the Scoreboard after a round: with what it showed before, and what settles the round. */
   onRound: (before: Snapshot, settle: () => void) => void
   onNewMatch: (samePlayers: boolean, byKeyboard: boolean) => void
@@ -82,7 +85,7 @@ export function TableWindow({
           onImport={onImport}
           exportNote={exportNote()}
         />
-        <Board store={store} shown={shown} onRound={afterRound ? onRound : undefined} say={say} />
+        <Board store={store} shown={shown} coming={coming} onRound={afterRound ? onRound : undefined} say={say} />
       </main>
       {/* Heard with its card closed too. */}
       <p data-testid="share-announcement" role="status" className="sr-only">

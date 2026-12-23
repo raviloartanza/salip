@@ -373,6 +373,27 @@
     transition: translate var(--transition-duration-step) var(--ease-step);
   }
 
+  /* A drag along it is the choice's: up and down still scrolls what holds it. */
+  .choice {
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  /* Dragged, the block stands where the pointer has it, `--at` places from the first. */
+  .choice[data-dragged] {
+    cursor: grabbing;
+
+    & .slider-mark {
+      translate: calc(var(--at, var(--i)) * 100%) 0;
+      transition: none;
+    }
+
+    & .slider-knockout {
+      translate: calc(var(--at, var(--i)) * -100% / var(--n)) 0;
+      transition: none;
+    }
+  }
+
   /* The control itself, unseen, over its word and above the block. */
   .slider input {
     position: absolute;

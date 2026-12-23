@@ -72,12 +72,14 @@ type Change = {
   board: Board | null
 }
 
+const otherOf = (window: AppWindow): AppWindow => (window === 'table' ? 'scoreboard' : 'table')
+
 /**
  * The windows as they change into one another: by a press, by the toggle that is dragged, or by
  * what calls a window. One that the page made by itself, as it takes over from the server's
  * picture, is not one to play.
  */
-function useWindowChange(inView: AppWindow, preview: boolean) {
+function useWindowChange(inView: AppWindow, preview: boolean, choose: (next: AppWindow) => void) {
   const motion = useMotion()
   const hand = useRef<Hand>({ at: 0 })
   const pictured = useState<Board | null>(null)
@@ -113,6 +115,30 @@ function useWindowChange(inView: AppWindow, preview: boolean) {
     setState((now) => ({ ...now, change: null }))
   }, [setBoard])
 
+  /** The toggle dragged: the other window comes with it. */
+  const drag = {
+    start() {
+      hand.current.at = 0
+      if (!plays || !plays()) return
+      setState((now) => {
+        const n = now.n + 1
+        return { ...now, n, change: changeTo(inView, otherOf(inView), n, true) }
+      })
+    },
+    move(at: number) {
+      hand.current.at = at
+      hand.current.moved?.()
+    },
+    end(taken: boolean) {
+      if (taken) return choose(otherOf(inView))
+      setState((now) =>
+        now.change?.held
+          ? { ...now, change: { ...now.change, heading: now.change.from, held: false } }
+          : now,
+      )
+    },
+  }
+
   /** Takes the picture of the board as it lies, for a change that redraws it as it starts. */
   const picture = useCallback(
     (windows: HTMLElement) => {
@@ -121,7 +147,7 @@ function useWindowChange(inView: AppWindow, preview: boolean) {
     [motion, setBoard],
   )
 
-  return { change: state.change, n: state.n, motion, hand, done, picture }
+  return { change: state.change, n: state.n, motion, hand, done, drag, picture }
 }
 
 /**
@@ -135,7 +161,7 @@ export function Application() {
   // The server draws the Scoreboard, and so does the browser until it has the match.
   const inView = preview ? 'scoreboard' : chosen
   const [memory] = useState(createMemory)
-  const { change, n, motion, hand, done, picture } = useWindowChange(inView, preview)
+  const { change, n, motion, hand, done, drag, picture } = useWindowChange(inView, preview, choose)
   const windows = useRef<HTMLDivElement>(null)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
   const table = useRef<HTMLDivElement>(null)
@@ -209,6 +235,7 @@ export function Application() {
             <TableWindow
               store={store}
               shown={inView === 'table'}
+              coming={change?.to === 'table'}
               onRound={showRound}
               onNewMatch={start}
               onEnd={end}
@@ -230,7 +257,13 @@ export function Application() {
             onDone={done}
           />
         )}
-        <Toggle inView={inView} onChoose={choose} scored={hasScore(match)} full={full} />
+        <Toggle
+          inView={inView}
+          onChoose={choose}
+          drag={drag}
+          scored={hasScore(match)}
+          full={full}
+        />
       </div>
       <input
         ref={fileInput}
