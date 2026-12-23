@@ -11,13 +11,6 @@
   initial-value: 0;
 }
 
-/* How far the block of a settle has crossed its row: 0 to 1. */
-@property --pass {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
 @layer components {
   .board-block {
     --ring: var(--color-field);
@@ -174,12 +167,14 @@
     }
 
     /* A settle: a block of the accent crosses a row that got a score. Its front arrives at the
-       far end halfway, and its back follows. */
+       far end halfway, and its back follows. Each cell plays its own length of it, from `--from`
+       for `--across`, on its plane alone: a row styled anew at every frame, with all that is in
+       it, is more than a busy phone can keep up with. */
     & tbody tr[data-sweep] > :not([data-filled])::before {
-      clip-path: inset(
-        0 clamp(0%, var(--x) + 100% - min(1, var(--pass) * 2) * var(--wide), 100%) 0
-          clamp(0%, max(0, var(--pass) * 2 - 1) * var(--wide) - var(--x), 100%)
-      );
+      right: -1px;
+      animation:
+        band-front var(--across) linear var(--from) both,
+        band-back var(--across) linear calc(var(--from) + 0.25s) forwards;
     }
 
     /* The leader's row and the round being filled. Where they cross it is one flat plane. */
@@ -188,7 +183,18 @@
       --ground: var(--color-accent);
       --ring: var(--color-black);
       color: var(--color-black);
+      /* The type, and the ground that a flap paints with, change once the plane is halfway there:
+         changed at once, the cuts of the flaps would be drawn in the accent across the ink. A plane
+         that leaves is gone at once, and so is its ground. */
+      transition:
+        color 0s linear calc(var(--transition-duration-step) / 2),
+        --ground 0s linear calc(var(--transition-duration-step) / 2);
+      transition-behavior: allow-discrete;
+    }
 
+    /* The plane is at the rank from its first moment. */
+    & tr[data-lead] > [data-part="rank"] {
+      transition-delay: 0s;
     }
 
     /* The column's plane wipes in; the row's follows `--lead-sweep`. */
@@ -571,10 +577,9 @@
   }
 
   .board-table tbody tr[data-sweep] {
-    animation: pass 0.5s linear backwards;
-
+    /* The type is black while the block is over the middle of its cell. */
     & > :not([data-filled]) {
-      animation: sweep-type 0.25s linear var(--sweep-at);
+      animation: sweep-type 0.25s linear calc(var(--from) + var(--across) / 2);
     }
 
     /* The figures are whole while the block is under them. */
@@ -583,9 +588,23 @@
     }
   }
 
-  @keyframes pass {
+  @keyframes band-front {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
     to {
-      --pass: 1;
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes band-back {
+    from {
+      clip-path: inset(0);
+    }
+
+    to {
+      clip-path: inset(0 0 0 100%);
     }
   }
 
@@ -593,6 +612,7 @@
     from,
     to {
       color: var(--color-black);
+      --ground: var(--color-accent);
     }
   }
 
@@ -625,6 +645,8 @@
     .board-table tbody tr,
     .board-table th,
     .board-table td,
+    .board-table [data-filled],
+    .board-table tr[data-lead] > *,
     .board-table :is(thead th, tbody th, tbody td)::before,
     .board-table thead th[data-filled]::before,
     .board-table tbody :is(th, td)::before,

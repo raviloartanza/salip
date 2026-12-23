@@ -136,11 +136,14 @@ function play(board: HTMLElement, shot: Shot, rounds: number, done: () => void):
     for (const row of rows) {
       if (!shot.scored.has(row.dataset.player!) || was(row) < 0) continue
       if (row.dataset.lead !== undefined) continue
-      // The type turns black while the accent is under it, so each cell is told when that is.
+      // Each cell plays its own length of the block, so each is told when the block comes to it and
+      // how long it takes to cross it.
+      const reached = (x: number) =>
+        Math.min(1, Math.max(0, (x - board.scrollLeft) / (board.clientWidth || 1))) * SWEPT
       for (const cell of row.cells) {
-        const middle = cell.offsetLeft + cell.offsetWidth / 2 - board.scrollLeft
-        const at = Math.min(1, Math.max(0, middle / (board.clientWidth || 1)))
-        cell.style.setProperty('--sweep-at', `${at * SWEPT}s`)
+        const from = reached(cell.offsetLeft)
+        cell.style.setProperty('--from', `${from}s`)
+        cell.style.setProperty('--across', `${reached(cell.offsetLeft + cell.offsetWidth) - from}s`)
       }
       row.dataset.sweep = ''
       swept.push(row)
