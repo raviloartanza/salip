@@ -81,7 +81,7 @@ One family: **Archivo**, variable, width 62 to 125, weight 100 to 900. The appli
 
 Line height is 1.4 for text and 0.9 for large type. Input text is never below 16 px, because Safari on the iPhone zooms into smaller fields. Letters outside Latin fall back to the system's sans serif.
 
-**Sizing the line on a block.** All names share one size, the leader's too, and so do all totals and all ranks. It is the largest at which the letters fill 78% of the block's width while the longest line still fits the height with its name narrowed to width 62, and never less than 45% of the block's width or a sixth of the height, whichever is smaller. A name takes its own width of the typeface, 100 where it fits and down to 62 where it does not; one that is still too long ends in an ellipsis. A total narrows to width 62 before anything shrinks.
+**Sizing the line on a block.** All names share one size, the leader's too, and so do all totals and all ranks. It is the largest at which the letters fill 78% of the block's width while the longest line still fits the height with its name narrowed to width 62, and never less than the size at which the letters fill 45% of the block's width, or an eighth of the height, whichever is smaller. A name takes its own width of the typeface, 100 where it fits and down to 62 where it does not; one that is still too long ends in an ellipsis. A total narrows to width 62 before anything shrinks.
 
 ## Layout and Spacing
 
@@ -100,7 +100,7 @@ It is the same on the laptop, the tablet, and the phone: only the sizes follow t
 
 ### The toggle
 
-Two words with the logo between them, `Scoreboard`, logo, `Table`, on one `ink` block 48 px high with a 2 px edge in `field`, so it stands out from any block behind it. Bottom centre, on every device, in both windows. The accent block lies under the word of the window in view. Beside it, 8 px to the right, stands the **fullscreen button**, a block of the same height with one icon: out of fullscreen it enters, in fullscreen it leaves.
+Two words with the logo between them, `Scoreboard`, logo, `Table`, on one `ink` block 48 px high with a 2 px edge in `field`, so it stands out from any block behind it. Bottom centre, on every device, in both windows. The accent block lies under the word of the window in view. That word takes width 100 of the typeface, the other 90. Beside it, 8 px to the right, stands the **fullscreen button**, a block of the same height with one icon: out of fullscreen it enters, in fullscreen it leaves.
 
 It is made to be handled:
 
