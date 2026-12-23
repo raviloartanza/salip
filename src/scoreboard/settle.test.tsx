@@ -16,6 +16,7 @@ vi.mock('@/motion/use-motion', async () => {
   const { useEffect } = await import('react')
   return {
     useMotion: () => ({
+      FinaleMotion: () => null,
       SettleMotion: (props: Played) => {
         useEffect(() => {
           played = props
@@ -165,15 +166,11 @@ describe('a settle on the Scoreboard', () => {
     expect(picture()).toBeNull()
   })
 
-  it('has nothing to play for a match that ends or takes its place', () => {
+  it('has nothing to play for a match that takes its place', () => {
     const view = render(<Scoreboard snapshot={before} />)
 
     view.rerender(<Scoreboard snapshot={snapshotOf({ Bimo: [1], Sari: [2] })} />)
-    expect(picture()).toBeNull()
 
-    view.rerender(
-      <Scoreboard snapshot={snapshotOf({ Bimo: [1], Sari: [2] }, { status: 'ended' })} />,
-    )
     expect(picture()).toBeNull()
   })
 })

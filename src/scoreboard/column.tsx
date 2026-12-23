@@ -10,7 +10,6 @@ export function Columns({
   standings,
   wide,
   label,
-  ended = false,
   rising = false,
   picture = false,
 }: {
@@ -18,8 +17,6 @@ export function Columns({
   /** The players whose columns are wider than the rest. */
   wide?: Set<string>
   label: string
-  /** The leaders are the champions. */
-  ended?: boolean
   /** The first view is playing. */
   rising?: boolean
   /** The standings as they were, drawn for a settle to start from. */
@@ -27,9 +24,8 @@ export function Columns({
 }) {
   const share = wide?.size ? wideShare(wide.size, standings.length - wide.size) : 1
   const tracks = standings.map((row) => `minmax(2rem, ${wide?.has(row.id) ? share : 1}fr)`)
-  const List = ended ? 'ul' : 'ol'
   return (
-    <List
+    <ol
       aria-label={label}
       data-columns={picture ? undefined : true}
       data-picture={picture ? '' : undefined}
@@ -43,11 +39,10 @@ export function Columns({
           row={row}
           place={i}
           wide={wide?.has(row.id) ?? false}
-          ended={ended}
           rising={rising}
         />
       ))}
-    </List>
+    </ol>
   )
 }
 
@@ -56,14 +51,12 @@ function Column({
   row,
   place,
   wide,
-  ended,
   rising,
 }: {
   row: Standing
   /** From the left, and so its turn in the first view. */
   place: number
   wide: boolean
-  ended: boolean
   rising: boolean
 }) {
   const lead = row.rank === 1
@@ -81,7 +74,7 @@ function Column({
     >
       <span data-rank className="column-rank">
         {row.rank === null ? <span className="sr-only">No rank</span> : row.rank}
-        {lead && <span className="sr-only">{ended ? 'Champion' : 'Leader'}</span>}
+        {lead && <span className="sr-only">Leader</span>}
       </span>
       <span className="column-name">
         <span data-name>{row.name}</span>

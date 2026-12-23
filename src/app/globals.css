@@ -8,6 +8,8 @@
   --color-ink: light-dark(oklch(0.17 0.008 50), oklch(0.93 0.012 85));
   --color-accent: oklch(0.643 0.244 32);
   --color-accent-press: oklch(0.72 0.17 32);
+  /* The darkest flat step, which the lowest rows of the finale take (DESIGN.md, Color). */
+  --color-accent-deep: oklch(0.52 0.198 32);
   /* For text and icons under 24 px, which the base is too light for on white. */
   --color-accent-text: light-dark(oklch(0.52 0.198 32), oklch(0.643 0.244 32));
   /* The two that stay as they are in both theme modes: on the accent, and under a QR code. */
@@ -1060,17 +1062,81 @@
   }
 
   /* The last picture of an ended match: the champion's column, and under it the final standings. */
+  /*
+   * The last picture of an ended match (DESIGN.md, Effects, "Champion's poster"): the one time the
+   * accent fills the screen. The champion's name, the total beside it, and the standings below.
+   */
   .board[data-status="ended"] {
+    --ring: var(--color-black);
+    --under: var(--color-accent);
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+    background-color: var(--color-accent);
+    color: var(--color-black);
+  }
 
-    & .column {
-      --foot: 1rem;
-    }
+  .champions {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
 
-    & .columns {
-      --cap: 14cqh;
-      border-bottom: 2px solid var(--color-ink);
+  /* Joint champions have a band each, all of one height. */
+  .champion {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: last baseline;
+    column-gap: clamp(0.75rem, 3vw, 2.5rem);
+    padding-inline: 0.5rem;
+    container-type: size;
+
+    & + & {
+      border-top: 2px solid var(--color-black);
     }
+  }
+
+  .champion-name {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* The sizes written here are for the first paint, before the name is measured (fit.ts). */
+  .champion [data-name] {
+    display: block;
+    overflow: hidden;
+    padding-block: 0.1em;
+    font-size: min(40cqh, 14cqw);
+    font-weight: 800;
+    font-stretch: var(--stretch, 100%);
+    line-height: 0.9;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    /* Lines a little further apart, so that what hangs from one does not meet the next. */
+    &[data-lines="2"] > span {
+      display: block;
+      line-height: 1;
+    }
+  }
+
+  .champion-total {
+    flex-shrink: 0;
+    /* Never so large that it vies with the name, nor too small to read in a thin band. */
+    font-size: min(max(30cqh, 1rem), 14cqw, calc(42cqw / var(--figures)));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .champion-rolling {
+    position: absolute;
   }
 
   .final {
@@ -1091,10 +1157,11 @@
     & li {
       display: grid;
       height: 2rem;
+      min-height: 0;
       grid-template-columns: 2.5rem minmax(0, 1fr) auto;
       align-items: center;
       gap: 0.5rem;
-      border-bottom: 2px solid var(--color-ink);
+      border-top: 2px solid var(--color-black);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
 
@@ -1111,8 +1178,8 @@
     }
 
     & li[data-lead] [data-rank] {
-      background-color: var(--color-accent);
-      color: var(--color-black);
+      background-color: var(--color-black);
+      color: var(--color-accent);
     }
 
     & [data-name] {
@@ -1123,6 +1190,155 @@
 
     & [data-total] {
       font-weight: 800;
+    }
+  }
+
+  /*
+   * A phone held upright: the name runs up the screen, like the names on the columns, joint
+   * champions stand side by side, and the standings take the lower half.
+   */
+  @media (orientation: portrait) and (width < 48rem) {
+    .champions {
+      flex-basis: 0;
+      flex-direction: row;
+    }
+
+    .champion {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      row-gap: 0.75rem;
+      padding-block: 0.75rem 0.5rem;
+
+      & + & {
+        border-top: 0;
+        border-left: 2px solid var(--color-black);
+      }
+    }
+
+    .champion-name {
+      display: flex;
+      min-height: 0;
+      flex: 1;
+      align-items: flex-end;
+    }
+
+    /* A champion alone has the total beside the name, which then has the whole height. */
+    .champion:only-child {
+      flex-direction: row;
+      align-items: flex-end;
+      column-gap: 1rem;
+
+      & .champion-name {
+        flex: 0 1 auto;
+        height: 100%;
+      }
+
+      & .champion-total {
+        font-size: min(14cqh, calc(80cqw / var(--figures)));
+      }
+    }
+
+    .champion [data-name] {
+      max-height: 100%;
+      font-size: min(40cqw, 14cqh);
+      rotate: 180deg;
+      text-orientation: sideways;
+      writing-mode: vertical-rl;
+    }
+
+    .champion-total {
+      font-size: min(14cqh, calc(140cqw / var(--figures)));
+    }
+
+    .final {
+      flex: 1 1 0;
+      min-height: 0;
+      align-content: end;
+      grid-template-rows: repeat(var(--count), minmax(0, 4rem));
+
+      & li {
+        height: auto;
+      }
+    }
+  }
+
+  /*
+   * The finale on its way (src/motion/finale.tsx): the standings as they stood lie over the last
+   * picture, then the accent sweeps them, then the name in rows.
+   */
+  .board[data-finale] > .before {
+    --ring: var(--color-ink);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+  }
+
+  .before > .columns > [data-champion] {
+    position: relative;
+    z-index: 2;
+  }
+
+  .finale-block {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background-color: var(--color-accent);
+    transform-origin: left;
+    visibility: hidden;
+  }
+
+  .finale {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    overflow: hidden;
+    color: var(--color-black);
+  }
+
+  /* Each row on its own step of the accent, the lightest at the top: flat, every one. */
+  .finale-row {
+    --upper: color-mix(
+      in oklch,
+      var(--color-accent) calc(min(1, var(--t) * 2) * 100%),
+      var(--color-accent-press)
+    );
+    position: absolute;
+    overflow: hidden;
+    width: 100%;
+    height: calc(var(--row) + 1px);
+    background-color: color-mix(
+      in oklch,
+      var(--color-accent-deep) calc(max(0, var(--t) * 2 - 1) * 100%),
+      var(--upper)
+    );
+    will-change: transform;
+  }
+
+  .finale-line {
+    width: max-content;
+    font-size: calc(var(--row) * 0.92);
+    font-weight: 800;
+    line-height: var(--row);
+    white-space: pre;
+    will-change: transform;
+  }
+
+  .finale[data-upright] {
+    & .finale-row {
+      width: calc(var(--row) + 1px);
+      height: 100%;
+    }
+
+    & .finale-line {
+      width: var(--row);
+      height: max-content;
+
+      & > span {
+        display: block;
+        rotate: 180deg;
+        text-orientation: sideways;
+        writing-mode: vertical-rl;
+      }
     }
   }
 

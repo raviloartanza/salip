@@ -208,6 +208,71 @@ export function* fitting(list: HTMLElement): Generator<void, void> {
   kern(columns)
 }
 
+/**
+ * The champions' names of the last picture: one size for all, as large as the bands allow, on one
+ * line or on two where a name of several words stands larger so, then each as wide as fits.
+ */
+export function fitChampions(list: HTMLElement) {
+  const bands = [...list.querySelectorAll<HTMLElement>('.champion')].map((band) => ({
+    band,
+    name: band.querySelector<HTMLElement>('[data-name]')!,
+    total: band.querySelector<HTMLElement>('[data-total]')!,
+  }))
+  for (const { name } of bands) {
+    name.removeAttribute('style')
+    delete name.dataset.lines
+  }
+  if (!bands.length || !bands[0].band.clientWidth) return
+  const upright = getComputedStyle(bands[0].name).writingMode.startsWith('vertical')
+  const px = (value: string) => parseFloat(value) || 0
+  const rooms = bands.map(({ band, total }) => {
+    const style = getComputedStyle(band)
+    const width = band.clientWidth - px(style.paddingLeft) - px(style.paddingRight)
+    const height = band.clientHeight - px(style.paddingTop) - px(style.paddingBottom)
+    const beside = total.offsetWidth + px(style.columnGap) + SPARE
+    if (!upright) return { along: width - beside, across: height }
+    // A name that runs up the screen has the total beside it, or under its start in a narrow band.
+    return style.flexDirection === 'row'
+      ? { along: height - SPARE, across: width - beside }
+      : { along: height - total.offsetHeight - px(style.rowGap) - SPARE, across: width }
+  })
+
+  /** The largest size of each name on `lines` lines. */
+  const largest = (lines: 1 | 2) => {
+    for (const { name } of bands) {
+      if (lines === 2 && name.children.length) name.dataset.lines = '2'
+      else delete name.dataset.lines
+    }
+    setAt(
+      bands.map((band) => band.name),
+      100,
+      NARROWEST,
+    )
+    return bands.map(({ name }, i) => {
+      const count = name.dataset.lines ? 2 : 1
+      const longest = length(name, upright)
+      if (!longest) return 0
+      return Math.max(
+        0,
+        // Its lines, and the room above and below them for what reaches out.
+        Math.floor(Math.min(rooms[i].across / (count + 0.12), (100 * rooms[i].along) / longest)),
+      )
+    })
+  }
+  const one = largest(1)
+  const two = largest(2)
+  const size = Math.min(...bands.map((_, i) => Math.max(one[i], two[i])))
+  if (!size) return
+  bands.forEach(({ name }, i) => {
+    // On two lines only where one line would have it smaller than it can be.
+    if (one[i] >= size || !name.children.length) delete name.dataset.lines
+  })
+  narrow(
+    bands.map(({ name }, i) => ({ element: name, width: 125, size, room: rooms[i].along })),
+    upright,
+  )
+}
+
 /** All of it at once, before anything is painted or measured. */
 export function fitColumns(list: HTMLElement) {
   const parts = fitting(list)

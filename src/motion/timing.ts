@@ -31,4 +31,12 @@ export const BEATS = {
   window: 0.04,
   /** Between two columns in their first rise. */
   rise: 0.06,
+  /** The finale: the last two stand for this long. */
+  hold: 0.6,
+  /** How long the champion's name stays in rows, and between two rows that come in. */
+  rows: 1.4,
+  row: 0.07,
+  /** Between the rows that run together and the standings that step in, and between two of them. */
+  standings: 0.69,
+  standing: 0.06,
 } as const

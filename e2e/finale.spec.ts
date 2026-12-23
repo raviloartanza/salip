@@ -37,11 +37,26 @@ const EIGHT: [string, number][] = [
 const QUESTION = 'End the match? Scores are locked, and you can reopen it.'
 const dialog = (page: Page) => page.getByRole('dialog')
 
+const championList = (page: Page) => page.getByRole('list', { name: /^Champions?$/ })
+const board = (page: Page) => page.getByRole('main', { name: 'Scoreboard' })
+
 /** The champions of the last picture as "name total". */
 const champions = async (page: Page) => {
-  await expect(page.getByRole('list', { name: /^Champions?$/ })).toBeVisible()
-  return (await standings(page)).map((column) => column.replace(/^1 /, ''))
+  await expect(championList(page)).toBeVisible()
+  return championList(page)
+    .locator('li')
+    .evaluateAll((all) =>
+      all.map((band) =>
+        ['[data-name]', '[data-total]']
+          .map((part) => band.querySelector(part)!.textContent)
+          .join(' '),
+      ),
+    )
 }
+
+/** The finale has come to its end: it never takes 7 seconds, after the change of window. */
+const played = (page: Page) =>
+  expect(board(page)).not.toHaveAttribute('data-finale', /.*/, { timeout: 8000 })
 
 /** The final standings along the bottom, as "rank name total". */
 const finalRows = (page: Page) =>
@@ -52,8 +67,8 @@ const finalRows = (page: Page) =>
 
 const announced = (page: Page) => page.getByTestId('board-announcement')
 
-/** From the Table window. The last picture is on the Scoreboard. */
-async function end(page: Page) {
+/** From the Table window, up to the finale, which plays on the Scoreboard. */
+async function endAndWatch(page: Page) {
   await panel(page, 'Match')
   await act(page, 'button', 'End match')
   await expect(dialog(page)).toContainText(QUESTION)
@@ -61,6 +76,12 @@ async function end(page: Page) {
   await dialog(page).getByRole('button', { name: 'End match' }).click()
   await expect(page.getByRole('list', { name: 'Final standings' })).toBeVisible()
   await switched(page)
+}
+
+/** From the Table window to the last picture, with the finale played. */
+async function end(page: Page) {
+  await endAndWatch(page)
+  await played(page)
 }
 
 test('a match can be ended once it holds a score', async ({ page }) => {
@@ -91,7 +112,7 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
   await end(page)
 
   expect(await champions(page)).toEqual(['Raka 150'])
-  await expect(columns(page)).toContainText('Champion')
+  await expect(championList(page)).toContainText('Champion')
   expect(await finalRows(page)).toEqual(['1 Raka 150', '2 Dina 145', '3 Bimo 98'])
   await expect(announced(page)).toHaveText('Final. Raka wins with 150. Dina 145. Bimo 98.')
 
@@ -153,7 +174,7 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
   expect(errors).toEqual([])
 })
 
-test('sets joint champions side by side', async ({ page }) => {
+test('gives joint champions equal bands', async ({ page }) => {
   await seed(page, [
     ['Raka', 145],
     ['Dina', 145],
@@ -164,11 +185,16 @@ test('sets joint champions side by side', async ({ page }) => {
   await end(page)
 
   expect(await champions(page)).toEqual(['Raka 145', 'Dina 145'])
-  const [first, second] = await columns(page).evaluateAll((all) =>
-    all.map((column) => column.getBoundingClientRect().toJSON() as DOMRect),
-  )
-  expect(first.width).toBeCloseTo(second.width, 0)
-  expect(second.left).toBeGreaterThanOrEqual(first.right - 1)
+  const [first, second] = await championList(page)
+    .locator('li')
+    .evaluateAll((all) => all.map((band) => band.getBoundingClientRect().toJSON() as DOMRect))
+  // Equal, but for the rule of 2 px that one of them has towards the other.
+  expect(Math.abs(first.width - second.width)).toBeLessThanOrEqual(2)
+  expect(Math.abs(first.height - second.height)).toBeLessThanOrEqual(2)
+  // One above the other, and side by side on a phone, whose names run up the screen.
+  const phone = page.viewportSize()!.width < 768
+  if (phone) expect(second.left).toBeGreaterThanOrEqual(first.right - 1)
+  else expect(second.top).toBeGreaterThanOrEqual(first.bottom - 1)
 })
 
 test('shows all 8 players and their ranks on the last picture without scrolling', async ({
@@ -215,6 +241,7 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
   await end(page)
 
   await expect.poll(() => champions(watching.page)).toEqual(['Dina 145'])
+  await played(watching.page)
   await expect(announced(watching.page)).toHaveText(
     'Final. Dina wins with 145. Raka 130. Bimo 98.',
   )
@@ -225,6 +252,7 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
   const late = await viewer(browser)
   await late.page.goto(link)
   await expect.poll(() => champions(late.page)).toEqual(['Dina 145'])
+  await expect(board(late.page)).not.toHaveAttribute('data-finale', /.*/)
 
   await toTable(page)
   await panel(page, 'Match')
@@ -268,4 +296,91 @@ test('shows the last picture of a match stored as ended, and announces no change
 
   expect(await champions(page)).toEqual(['Dina 145'])
   await expect(announced(page)).toHaveText('')
+})
+
+const SIX: [string, number][] = [...THREE, ['Sari', 75], ['Tono', 40], ['Wulan', -12]]
+const FINAL = 'Final. Dina wins with 145. Raka 130. Bimo 98. Sari 75. Tono 40. Wulan \u221212.'
+
+test('plays the finale: the last ranks drop, the name fills the screen in rows', async ({
+  page,
+}) => {
+  const errors = errorsOf(page)
+  await seed(page, SIX)
+  await openTable(page)
+
+  await endAndWatch(page)
+
+  await expect(board(page)).toHaveAttribute('data-finale', 'true')
+  await expect(announced(page)).toHaveText('')
+  // The rows cover the screen, each on its own step of the accent and as wide as its own.
+  const rows = page.locator('.finale-row')
+  await expect(rows.first()).toBeInViewport()
+  const looks = await rows.evaluateAll((all) =>
+    all.map((row) => [
+      getComputedStyle(row).backgroundColor,
+      getComputedStyle(row.firstElementChild!).fontStretch,
+      row.textContent!.slice(0, 4),
+    ]),
+  )
+  expect(looks.length).toBeGreaterThanOrEqual(5)
+  expect(new Set(looks.map(([colour]) => colour)).size).toBe(looks.length)
+  expect(new Set(looks.map(([, width]) => width)).size).toBe(looks.length)
+  expect(new Set(looks.map(([, , name]) => name))).toEqual(new Set(['Dina']))
+
+  await played(page)
+
+  await expect(announced(page)).toHaveText(FINAL)
+  await expect(page.locator('.finale, .finale-block, .champion-rolling, .before')).toHaveCount(0)
+  expect(await finalRows(page)).toHaveLength(6)
+  expect(errors).toEqual([])
+})
+
+test('goes to the last picture at a key or a tap, which does nothing else', async ({ page }) => {
+  const errors = errorsOf(page)
+  await seed(page, SIX)
+  await openTable(page)
+  await endAndWatch(page)
+  await expect(board(page)).toHaveAttribute('data-finale', 'true')
+
+  // On the way to the Table, which the press must not take.
+  if (isTouch()) {
+    const box = (await button(page, 'Table').boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  } else {
+    await button(page, 'Table').focus()
+    await page.keyboard.press('Enter')
+  }
+
+  await expect(board(page)).not.toHaveAttribute('data-finale', /.*/, { timeout: 1000 })
+  await expect(announced(page)).toHaveText(FINAL)
+  await expect(button(page, 'Reopen')).toBeHidden()
+  // And the next press is an ordinary one.
+  await toWindow(page, 'Table')
+  await expect(button(page, 'Reopen')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('goes to the last picture when the screen is turned', async ({ page }) => {
+  await seed(page, SIX)
+  await openTable(page)
+  await endAndWatch(page)
+  await expect(board(page)).toHaveAttribute('data-finale', 'true')
+
+  const { width, height } = page.viewportSize()!
+  await page.setViewportSize({ width: height, height: width })
+
+  await expect(board(page)).not.toHaveAttribute('data-finale', /.*/, { timeout: 1000 })
+  await expect(championList(page)).toBeVisible()
+  await expect(page.locator('.finale, .finale-block, .before')).toHaveCount(0)
+})
+
+test('is its last picture at once for who asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await seed(page, SIX)
+  await openTable(page)
+
+  await endAndWatch(page)
+
+  await expect(announced(page)).toHaveText(FINAL)
+  await expect(page.locator('.finale, .finale-block, .before')).toHaveCount(0)
 })

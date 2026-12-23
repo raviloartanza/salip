@@ -10,7 +10,7 @@ import { reducedMotion } from '@/motion/tokens'
 import { useMotion } from '@/motion/use-motion'
 import { Columns } from './column'
 import { FinalPicture } from './final-picture'
-import { fitColumns, fitInTurns } from './fit'
+import { fitChampions, fitColumns, fitInTurns } from './fit'
 import { createMemory, type Memory } from './memory'
 import { sameMatch, settled, viewOf } from './view'
 import { useWakeLock } from './wake-lock'
@@ -35,7 +35,9 @@ function sentenceAfter(before: Snapshot, next: Snapshot, said: string): string {
 }
 
 const fit = (board: HTMLElement, lists: string) =>
-  board.querySelectorAll<HTMLElement>(lists).forEach(fitColumns)
+  board
+    .querySelectorAll<HTMLElement>(lists)
+    .forEach((list) => (list.dataset.champions === undefined ? fitColumns : fitChampions)(list))
 
 const sizeOf = (board: HTMLElement) => `${board.clientWidth}x${board.clientHeight}`
 
@@ -104,8 +106,29 @@ export function Scoreboard({
   const held = useRef<ReturnType<typeof copyOf>>(null)
   const playing = settle && settle.to === snapshot && !leaving ? settle : null
   const ended = useCallback(() => setSettle(null), [])
+  // The finale of this match, while it plays over its last picture (DESIGN.md, Effects).
+  const [finale, setFinale] = useState<Snapshot | null>(null)
+  const ending = finale === snapshot && !leaving
+  // Over for good once the match has moved on, or the view is leaving.
+  if (finale && !ending) setFinale(null)
+  const finished = useCallback(() => setFinale(null), [])
+  // The end is said when the finale has shown it, however it got there.
+  const unsaid = useRef<Snapshot | null>(null)
   useEffect(() => {
-    const hidden = () => document.visibilityState !== 'visible' && setSettle(null)
+    if (ending) return void (unsaid.current = snapshot)
+    if (unsaid.current !== snapshot || leaving) return
+    unsaid.current = null
+    const frame = requestAnimationFrame(() =>
+      setSaid((now) => ({ ...now, sentence: describeFinal(snapshot) })),
+    )
+    return () => cancelAnimationFrame(frame)
+  }, [ending, snapshot, leaving])
+  useEffect(() => {
+    const hidden = () => {
+      if (document.visibilityState === 'visible') return
+      setSettle(null)
+      setFinale(null)
+    }
     document.addEventListener('visibilitychange', hidden)
     return () => document.removeEventListener('visibilitychange', hidden)
   }, [])
@@ -130,7 +153,14 @@ export function Scoreboard({
         n: ++settles.current,
         picture: drawnBefore ? copy.list : null,
       })
-    } else if (view.play === 'settle' && 'matchMedia' in window && reducedMotion()) {
+    } else if (view.play === 'finale' && motion && canPlay()) {
+      setFinale(snapshot)
+      return memory.set(snapshot)
+    } else if (
+      (view.play === 'settle' || view.play === 'finale') &&
+      'matchMedia' in window &&
+      reducedMotion()
+    ) {
       root.current?.animate?.({ opacity: [0, 1] }, FADE_MS)
     }
     if (view.play !== 'finale') return memory.set(snapshot)
@@ -150,15 +180,15 @@ export function Scoreboard({
     const keep = () => (held.current = copyOf(board))
     const first = !held.current && board.querySelector<HTMLElement>('[data-columns][data-rise]')
     if (first) return fitInTurns(first, keep)
-    fit(board, '[data-columns]')
+    fit(board, '[data-columns], [data-champions]')
     keep()
   }, [snapshot])
-  useLayoutEffect(() => fit(root.current!, '[data-picture=""]'), [playing])
+  useLayoutEffect(() => fit(root.current!, '[data-picture=""]'), [playing, ending])
 
   useLayoutEffect(() => {
     const element = root.current!
     const both = () => {
-      fit(element, '[data-columns], [data-picture]')
+      fit(element, '[data-columns], [data-picture], [data-champions]')
       held.current = copyOf(element)
     }
     // The observer's first word is the size the board has, read once the page is laid out. Read
@@ -169,8 +199,9 @@ export function Scoreboard({
       const same = size === undefined || now === size
       size = now
       if (same) return
-      // A settle that was drawn for another size, as after a turn of the device, goes to its end.
+      // What was drawn for another size, as after a turn of the device, goes to its end.
       setSettle(null)
+      setFinale(null)
       both()
     }
     const observer = 'ResizeObserver' in window ? new ResizeObserver(resized) : null
@@ -196,6 +227,7 @@ export function Scoreboard({
       className="board"
       data-status={snapshot.status}
       data-playing={playing ? true : undefined}
+      data-finale={ending || undefined}
     >
       {snapshot.status === 'ended' ? (
         <FinalPicture snapshot={snapshot} />
@@ -206,6 +238,19 @@ export function Scoreboard({
           label="Standings"
           rising={rising}
         />
+      )}
+      {ending && motion && (
+        <>
+          <div key="before-finale" className="before" aria-hidden inert>
+            <Columns
+              standings={snapshot.standings}
+              wide={wideColumns(snapshot)}
+              label="Standings before"
+              picture
+            />
+          </div>
+          <motion.FinaleMotion board={root} snapshot={snapshot} hold={hold} onDone={finished} />
+        </>
       )}
       {playing && (
         <div
