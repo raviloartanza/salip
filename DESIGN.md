@@ -15,7 +15,7 @@
 
 ### Logo
 
-Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones. It looks the same after half a turn, and the navbar uses that (Effects, Half turn). Its 45-degree cuts belong to the logo alone.
+Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones. It looks the same after half a turn, and the navbar uses that (Effects, Half turn). Its 45-degree cuts belong to the logo alone; the only other thing that ever stands at that angle is the cursor's "×".
 
 Icon background: the accent, `oklch(0.643 0.244 32)`, with `salip_black.svg` on it, in both theme modes.
 
@@ -106,7 +106,7 @@ Three panels.
 | --- | --- |
 | **Table** | One row per player, one column per round, and the total: rank, name, scores. Adding, renaming, and removing players; entering scores |
 | **Match** | Win rule, number of rounds, End match or Reopen, New match, Export CSV, Import CSV |
-| **Display** | Theme mode, fullscreen, and Share with its link and QR code |
+| **Display** | Theme mode, fullscreen, and Share with its link and QR code. At its foot the link "Report a problem" |
 
 | | Laptop | Tablet | Phone |
 | --- | --- | --- | --- |
@@ -152,18 +152,18 @@ Every component has a form for each state and one motion between them.
 
 ### The cursor
 
-With a mouse or a trackpad the application has a cursor of its own: three standing bars side by side, tall, middle, and short from the left, 20 px high in all. They are the standings in miniature, and their outline is that of an arrow; the point is the top left corner.
+With a mouse or a trackpad the application has a cursor of its own: a "+", 24 px in all, two arms 3 px thick with square ends. Its point is the centre, where they cross. Over whatever can be triggered it becomes an "×".
 
 | Where | Form |
 | --- | --- |
-| At rest | The three bars |
-| Over anything that can be clicked | The bars close up and grow into one solid block in the accent |
-| Pressed | The block flattens to half its height, and stands up again on release |
-| Over a column of the Scoreboard | The bars move apart, as wide as the column's response |
-| Over a text field or a score | Two bars leave; one thin bar stays as a caret |
-| Over something disabled | The bars lie down as three short lines |
+| At rest | "+" |
+| Over anything that can be clicked | It turns 45 degrees clockwise into "×" and takes the accent; back to "+" it turns the other way |
+| Pressed | The arms draw in to 60% of their length, and return on release |
+| Over a column of the Scoreboard | "+", its level arm as wide as the column's response makes it |
+| Over a text field or a score | The level arm draws in; the upright one stays as a caret |
+| Over something disabled | The upright arm draws in; a "−" stays |
 
-Its colour is `ink`; on `ink` it is `field`, and on the accent it is black, so it is never lost. It stays exactly on the pointer, without easing or delay: only its form moves, in `quick`. The system's own cursor stays on touch screens, in forced colours, and whenever the drawn one is not running.
+Its colour is `ink`; on `ink` it is `field`, and on the accent it is black in every form. The arms carry an edge of 2 px in the opposite colour, so the cursor is never lost on the large letters. It stays exactly on the pointer, without easing or delay: only its form moves, in `quick`. The system's own cursor stays on touch screens, in forced colours, and whenever the drawn one is not running.
 
 ## Motion
 

@@ -22,7 +22,7 @@ Salip opens in a browser, takes the scores round by round, and turns every round
 - Rules of particular games: automatic scoring, target scores, brackets, timers, and turn order.
 - Undo. Destructive steps ask first instead.
 - Working without a connection from a cold start. A page already open keeps scoring without one.
-- Analytics, advertisements, and payments.
+- Analytics of its own, advertisements, and payments. Cloudflare counts the visits of every application of the workspace (`STACK.md`, Public use).
 - An interface in more than one language.
 
 ## User Personas
@@ -69,6 +69,7 @@ Sits across the table or at the back of the room and wants one answer at a glanc
 | FR-24 | The screen does not go to sleep while the Scoreboard is in view, on devices that allow it. | Dina, viewer | Should |
 | FR-25 | Salip can be added to the home screen of a phone or a tablet, where it opens without the browser's bars. | Raka | Should |
 | FR-26 | With a mouse or a trackpad Salip has a cursor of its own, whose form says whether what is under it can be clicked, typed into, or neither. | Raka, Dina | Should |
+| FR-27 | A visible link, "Report a problem", leads from the Table to the contact section of the main application, `https://piloo.site/#contacts`. It opens beside Salip, so the match stays in view. | All | Must |
 
 ## Non-Functional Requirements
 
@@ -86,7 +87,7 @@ Sits across the table or at the back of the room and wants one answer at a glanc
 
 ## Success Metrics
 
-The application measures nobody, so these are observed, not tracked.
+The application does not measure how it is used, so these are observed, not tracked.
 
 - Five people who never saw Salip each record a first round within 60 seconds of opening it, without help.
 - The PO runs one whole remi evening on it, five players or more, without going back to paper.
@@ -94,4 +95,4 @@ The application measures nobody, so these are observed, not tracked.
 
 ## Release Scope
 
-Release v1.0.0 holds FR-01 to FR-26 and NFR-01 to NFR-09. Nothing is deferred.
+Release v1.0.0 holds FR-01 to FR-27 and NFR-01 to NFR-09. Nothing is deferred.

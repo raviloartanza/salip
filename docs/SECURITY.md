@@ -37,6 +37,7 @@ Requests carry no cookie, so there is no cross-site request to forge.
 - In transit everything is HTTPS, by the host.
 - Deleting is the operator's: a new match overwrites the old one, and clearing the browser's data removes everything. Safari may remove it by itself after 7 days of use without a visit ([research/browser-limits.md](research/browser-limits.md)).
 - The shared page is marked `noindex` and sends `Referrer-Policy: no-referrer`, so a scoreboard link does not leak into search results or other sites' logs.
+- Cloudflare Web Analytics counts visits by the address of the page, so the address of a shared page is among them. Cloudflare carries all traffic of the application already, and only the PO reads the counts. The application itself sends it nothing: no name, no score.
 
 ## Secrets Management
 
@@ -72,7 +73,7 @@ A stop counts as an update of its share. A new share counts against its visitor 
 
 The host adds its own protection around these (`STACK.md`, Hosting): Cloudflare in front, no open port, a sandbox, and a memory ceiling that restarts this application alone. What stays open: the processor time of one application is not capped on the host, and an attack larger than Cloudflare's free plan absorbs stops sharing. Scoring on open pages goes on in both cases.
 
-**Content Security Policy:** `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. Inline scripts stay allowed because a nonce would force every page to be rendered per request, which costs the server more than it protects here: no visitor's text ever reaches the HTML the server sends.
+**Content Security Policy:** `default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. Inline scripts stay allowed because a nonce would force every page to be rendered per request, which costs the server more than it protects here: no visitor's text ever reaches the HTML the server sends.
 
 ## Dependencies
 

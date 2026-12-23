@@ -123,7 +123,7 @@ Events of the stream:
 | `unknown` | None: no such share | The server closes it |
 | `full` | None: the share has its most viewers, or the visitor or the server its most open streams | The server closes it |
 
-A comment line every 25 seconds keeps the stream alive: Cloudflare ends a response that is silent for 125 seconds. `no-transform` keeps Caddy from compressing the stream.
+A comment line every 25 seconds keeps the stream alive: Cloudflare ends a response that is silent for 125 seconds. `no-transform` keeps Caddy from compressing the stream. Only the stream sends it: on a page it would stop Cloudflare's analytics (`STACK.md`, Public use).
 
 The relay lives on `globalThis`, because Next.js may load a module once per route.
 
