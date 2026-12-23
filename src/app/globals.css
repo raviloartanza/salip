@@ -428,6 +428,8 @@
       overflow: hidden;
       height: 100%;
       margin-block: -0.06em;
+      /* The line keeps room above its capitals, which would set a name in from its figures. */
+      margin-left: -0.1em;
       padding-block: 0.06em;
       transform: rotate(180deg);
       writing-mode: vertical-rl;
