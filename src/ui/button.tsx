@@ -10,7 +10,7 @@ const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).joi
  * travels over it from the left, so that the type changes exactly where the block is. The words are
  * on the page once: the fill draws them from an attribute.
  */
-export function PlainLabel({ icon, children }: { icon?: ReactNode; children: string }) {
+function PlainLabel({ icon, children }: { icon?: ReactNode; children: string }) {
   return (
     <>
       <span className="plain-label">
@@ -62,7 +62,7 @@ export function MainButton({ className, children, ...props }: Props) {
 }
 
 /** Which way the icon of a button shifts: the way of what the button does. */
-export type Nudge = 'up' | 'down' | 'left' | 'right'
+type Nudge = 'up' | 'down' | 'left' | 'right'
 
 /** An icon alone: the name is for those who cannot see it, and for the tooltip. */
 export function IconButton({
