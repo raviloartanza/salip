@@ -5,8 +5,11 @@ import {
   act,
   address,
   button,
+  enter,
   isTouch,
+  leaveScores,
   panel,
+  played,
   seed,
   switched,
   toWindow,
@@ -194,6 +197,7 @@ test('nothing moves step by step on the Scoreboard and the Table', async ({ page
 })
 
 test('nothing moves step by step on the shared page', async ({ page, browser }) => {
+  test.slow()
   await page.setExtraHTTPHeaders(address())
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await seed(page, THREE)
@@ -219,6 +223,34 @@ test('nothing moves step by step on the shared page', async ({ page, browser }) 
   await watching.keyboard.press('Escape')
   await still(watching, 'the bar that leaves', () => watching.waitForTimeout(3000))
   await watching.keyboard.press('Shift')
+
+  // What the operator does, as it arrives here.
+  await panel(page, 'Table')
+  await still(watching, 'a column that opens', async () => {
+    await act(page, 'button', 'Add player')
+    await expect(watching.locator('.column')).toHaveCount(4)
+  })
+  await still(watching, 'a column that closes', async () => {
+    await page.getByRole('textbox', { name: 'Name of player 4' }).focus()
+    await act(page, 'button', 'Remove Player 4')
+    await expect(watching.locator('.column')).toHaveCount(3)
+  })
+  await still(watching, 'an overtake with a new leader', async () => {
+    await enter(page, 'Bimo', 2, 90)
+    await leaveScores(page)
+    await expect(watching.locator('.column').first()).toContainText('Bimo')
+  })
+  await panel(page, 'Match')
+  await act(page, 'button', 'End match')
+  await still(watching, 'the finale', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'End match' }).click()
+    await expect(watching.getByRole('list', { name: 'Final standings' })).toBeVisible()
+  })
+  // The operator has not asked for less motion, and watches the finale to its end.
+  await played(page)
+  await toWindow(page, 'Table')
+  await panel(page, 'Display')
+
   await still(watching, 'the heading that follows the standings', async () => {
     await act(page, 'button', 'Stop sharing')
     await expect(watching.getByRole('heading', { name: 'Sharing ended' })).toBeVisible()
