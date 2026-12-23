@@ -593,7 +593,7 @@
     }
 
     & :focus-visible {
-      outline-offset: -5px;
+      outline-offset: -3px;
     }
 
     [data-rest] > & {
@@ -650,6 +650,14 @@
     transition:
       font-stretch var(--transition-duration-step) var(--ease-step),
       opacity var(--transition-duration-quick) var(--ease-quick);
+  }
+
+  /* A word or a link that shows the focus has soft corners and keeps its ring inside the block. */
+  .dock-word,
+  .dock-back {
+    height: 2.75rem;
+    align-self: center;
+    border-radius: var(--radius-box);
   }
 
   .dock-said {

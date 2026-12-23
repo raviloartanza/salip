@@ -24,7 +24,6 @@ const EIGHT = [
   'Setiawan',
   'Christof',
 ]
-const SIX = ['Rahmat', 'Sutomo', 'Kurnia', 'Melati']
 
 /** What each block shows of its name and of its total, and the size of each. */
 const texts = (page: Page) =>
@@ -48,20 +47,13 @@ const texts = (page: Page) =>
   )
 
 // One player far ahead, and totals of three figures and a minus sign behind.
-// With few players the names are large, down to a sixth of the height and no further (DESIGN.md,
-// Typography, Sizing the line on a block): there a line holds six letters beside such a total.
-for (const [count, names] of [
-  [2, SIX],
-  [3, SIX],
-  [5, SIX],
-  [8, EIGHT],
-] as const) {
-  test(`shows names of ${names[0].length} letters and their totals whole, with ${count} players`, async ({
-    page,
-  }) => {
+// With few players the names are large, down to an eighth of the height and no further (DESIGN.md,
+// Typography, Sizing the line on a block): there a line holds eight letters beside such a total.
+for (const count of [2, 3, 5, 8]) {
+  test(`shows names of 8 letters and their totals whole, with ${count} players`, async ({ page }) => {
     await seed(page, [
       ['Al', 999],
-      ...Array.from({ length: count - 1 }, (_, i): [string, number] => [names[i], -101 - i]),
+      ...Array.from({ length: count - 1 }, (_, i): [string, number] => [EIGHT[i], -101 - i]),
     ])
     await visit(page)
 

@@ -21,7 +21,7 @@ export const rankSize = (name: number): number => Math.max(SMALLEST_RANK, name *
 
 /** The least that a name is, whatever its length. */
 const leastSize = (width: number, height: number) =>
-  Math.min((LEAST * width) / CAPITALS, height / 6)
+  Math.min((LEAST * width) / CAPITALS, height / 8)
 
 /**
  * The lengths of a line's parts at width 62: the rank per pixel of its own size, 0 where there is
@@ -32,7 +32,7 @@ export type Line = { rank: number; name: number; total: number }
 /**
  * The size of the name, on which the whole line hangs: the largest at which the letters fill 78% of
  * the block while the longest line, its name narrowed to 62, fits in `room`, and never less than 45%
- * of the block or a sixth of the height, whichever is smaller. A name that is then too long is cut.
+ * of the block or an eighth of the height, whichever is smaller. A name that is then too long is cut.
  */
 export function lineSize({
   width,

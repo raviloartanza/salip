@@ -20,8 +20,8 @@ describe('the one size of the line', () => {
     expect(lineSize({ width: 180, height: 900, room: 820, lines: [line(12)] })).toBe(110)
   })
 
-  it('has as its floor no more than a sixth of the height, so that a wide block cuts no short name', () => {
-    expect(lineSize({ width: 720, height: 900, room: 820, lines: [line(20)] })).toBe(150)
+  it('has as its floor no more than an eighth of the height, so that a wide block cuts no short name', () => {
+    expect(lineSize({ width: 720, height: 900, room: 820, lines: [line(20)] })).toBe(112)
   })
 
   it('keeps room for a rank that is never under 16 px', () => {
