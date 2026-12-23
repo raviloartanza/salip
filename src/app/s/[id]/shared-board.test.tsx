@@ -29,7 +29,7 @@ const buttons = () =>
   screen
     .queryAllByRole('button')
     .map((button) => button.getAttribute('aria-label') ?? button.textContent)
-const lanes = () =>
+const columns = () =>
   within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem')
 const announced = () => screen.getByTestId('connection').textContent
 const heading = (name: string) => screen.getByRole('heading', { level: 2, name })
@@ -55,7 +55,7 @@ describe('the shared Scoreboard', () => {
 
     arrive()
 
-    expect(lanes()).toHaveLength(2)
+    expect(columns()).toHaveLength(2)
     expect(document.title).toBe('Scoreboard | Salip')
     expect(announced()).toBe('')
   })
@@ -66,7 +66,7 @@ describe('the shared Scoreboard', () => {
 
     act(() => streams.drop())
 
-    expect(lanes()).toHaveLength(2)
+    expect(columns()).toHaveLength(2)
     expect(document.querySelector('.bar')!.textContent).toBe('Reconnecting')
     expect(announced()).toBe('Reconnecting.')
     act(() => vi.advanceTimersByTime(1000))
@@ -139,7 +139,7 @@ describe('the shared Scoreboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
 
     expect(buttons()).toEqual(['Exit fullscreen', 'Theme'])
-    expect(lanes()).toHaveLength(2)
+    expect(columns()).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
     expect(buttons()).toEqual(['Fullscreen', 'Theme'])
   })

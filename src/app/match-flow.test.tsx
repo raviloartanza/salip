@@ -58,11 +58,11 @@ const type = (input: HTMLInputElement, value: string) =>
     fireEvent.change(input, { target: { value } })
   })
 const stored = () => JSON.parse(localStorage.getItem('salip.match')!)
-const lanes = () =>
+const columns = () =>
   within(screen.getByRole('list', { name: 'Standings' }))
     .getAllByRole('listitem')
-    .map((lane) =>
-      ['[data-name]', '[data-total]'].map((part) => lane.querySelector(part)!.textContent).join(' '),
+    .map((column) =>
+      ['[data-name]', '[data-total]'].map((part) => column.querySelector(part)!.textContent).join(' '),
     )
 
 describe('ending a match', () => {
@@ -125,7 +125,7 @@ describe('ending a match', () => {
     expect(stored().status).toBe('live')
     expect(control('End match').disabled).toBe(false)
     await goTo('Scoreboard')
-    expect(lanes()).toEqual(['Player 1 4', 'Player 2 0'])
+    expect(columns()).toEqual(['Player 1 4', 'Player 2 0'])
   })
 })
 
@@ -155,7 +155,7 @@ describe('a new match', () => {
     expect(stored()).toMatchObject({ status: 'live', roundCount: 20 })
     expect(stored().players.map((player: { name: string }) => player.name)).toEqual(['Dina', ''])
     await goTo('Scoreboard')
-    expect(lanes()).toEqual(['Dina 0', 'Player 2 0'])
+    expect(columns()).toEqual(['Dina 0', 'Player 2 0'])
   })
 
   it('can be empty, from the menu', async () => {
@@ -165,7 +165,7 @@ describe('a new match', () => {
     await answer('Empty match')
 
     await goTo('Scoreboard')
-    expect(lanes()).toEqual(['Player 1 0', 'Player 2 0'])
+    expect(columns()).toEqual(['Player 1 0', 'Player 2 0'])
   })
 
   it('does not ask to lose scores where there are none', async () => {
