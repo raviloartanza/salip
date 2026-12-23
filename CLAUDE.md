@@ -31,7 +31,7 @@ The workspace standard (`STACK.md`, Project conventions). The Tech Lead changes 
 - **Changes to a match** are functions from a match to a new match, never mutations.
 - **Expected failures are values.** Validation, CSV import, and the relay return a result the caller must handle; an exception means a bug.
 - **Time and randomness** are passed in where a test needs to control them.
-- **Motion** is started only in `src/motion`, from a snapshot before and after, inside `useGSAP`. A component never animates by itself beyond a CSS transition with a token of `DESIGN.md` (Motion).
+- **Motion** from one snapshot to the next is started only in `src/motion`, from the snapshot before and after, inside `useGSAP`. What needs no library (the column rise, the column response, the change of window, the cursor, the states of controls) is played by the stylesheet or the browser's own animations, with its script, where it needs one, in `src/motion`. A component never animates by itself beyond a CSS transition with a token of `DESIGN.md` (Motion).
 - **Styling** uses the tokens of `DESIGN.md`, defined once in `src/app/globals.css`. No colour, duration, or easing is written in a component.
 - **Comments** say why, not what.
 

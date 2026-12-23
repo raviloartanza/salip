@@ -159,7 +159,7 @@ With a mouse or a trackpad the application has a cursor of its own: a "+", 24 px
 | At rest | "+" |
 | Over anything that can be clicked | It turns 45 degrees clockwise into "×" and takes the accent; back to "+" it turns the other way |
 | Pressed | The arms draw in to 60% of their length, and return on release |
-| Over a column of the Scoreboard | "+", its level arm as wide as the column's response makes it |
+| Over a column of the Scoreboard | "+", its level arm longer by as much as the column widens, 48 px more at most |
 | Over a text field or a score | The level arm draws in; the upright one stays as a caret |
 | Over something disabled | The upright arm draws in; a "−" stays |
 
@@ -187,7 +187,7 @@ Its colour is `ink`; on `ink` it is `field`, and on the accent it is black in ev
 | Column rise + letter roll | The columns rise from the bottom edge one after another; the names roll in letter by letter and the totals roll up | First view of the Scoreboard, and a viewer opening a link | `travel`, 60 ms apart. The columns are painted before it, so it delays nothing | The same |
 | Overtake (figure roll + column pass) | All totals roll to their new value. Then every climbing column lifts out of the row, slides left in front of the columns it passes, and sets down in its place, while the passed ones step right | Scoreboard, at every settle | Roll 500 ms, pass `travel`, the longest climb starts first | The same |
 | Leader takeover | The accent leaves the old leader's column as one solid block, crosses to the new leader's, and fills it; that column widens and its letters widen with it, while the old one narrows back | Scoreboard, after the pass | `travel`, starting with the last third of the pass | The same; on the phone the letters change width in one step under the block |
-| Column response | The column under the pointer or the finger widens by a quarter and its letters widen; the others give way evenly; it returns by itself | Scoreboard | `step`; with a finger it returns after 1.5 seconds | By touch |
+| Column response | The column under the pointer or the finger widens by a quarter and its letters widen; the others give way evenly, their letters narrowing where they have no room to spare; it returns by itself. A row that scrolls sideways does not respond | Scoreboard | `step`; with a finger it returns after 1.5 seconds | By touch |
 | Change of window | The Scoreboard's columns narrow and turn into the Table's rows by leaving through the left edge, while the Table's panels enter from the right, each on its own grid step; the other way round on the way back | Navbar | `travel`, 40 ms apart | The same, with the one panel in view |
 | Half turn | The logo turns by 180 degrees and stands as before | Navbar, at every change of window; the bar of the shared page, at every press | `step`, clockwise to the Table and back again | The same |
 | Row settle | Rows step to their new places, and the leader's rank cell fills with the accent | Table, at every settle | `step` | The same |
