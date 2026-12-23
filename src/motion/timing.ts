@@ -12,3 +12,19 @@ export function secondsOf(written: string): number {
 /** The four numbers of a `cubic-bezier()`. */
 export const bezierOf = (written: string): number[] =>
   written.slice(written.indexOf('(') + 1, written.lastIndexOf(')')).split(',').map(Number)
+
+/**
+ * The times that `DESIGN.md` (Effects) gives its effects beside the tokens, in seconds. `step` and
+ * `travel` are tokens, read from the stylesheet.
+ */
+export const BEATS = {
+  /** The totals roll. */
+  roll: 0.5,
+  /** Between two climbers, and the most that they are apart in all. */
+  apart: 0.06,
+  spread: 0.18,
+  /** Between two columns or panels in the change of window. */
+  window: 0.04,
+  /** Between two columns in their first rise. */
+  rise: 0.06,
+} as const
