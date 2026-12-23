@@ -18,8 +18,8 @@
 
   --ease-*: initial;
   --ease-quick: cubic-bezier(0.3, 0, 0, 1);
-  --ease-step: cubic-bezier(0.8, 0, 0.1, 1);
-  --ease-travel: cubic-bezier(0.8, 0, 0.1, 1);
+  --ease-step: cubic-bezier(0.5, 0, 0, 1);
+  --ease-travel: cubic-bezier(0.5, 0, 0, 1);
   --transition-duration-quick: 140ms;
   --transition-duration-step: 300ms;
   --transition-duration-travel: 600ms;
@@ -37,8 +37,12 @@
   --text-2xl: 2.5rem;
   --text-2xl--line-height: 0.9;
 
-  /* Corners are square and there are no shadows. */
+  /* What the hand touches has soft corners: 12 px alone, 8 inside such a block, 6 on a flap. The
+     blocks of the Scoreboard and the finale are square. There are no shadows. */
   --radius-*: initial;
+  --radius-box: 0.75rem;
+  --radius-inner: 0.5rem;
+  --radius-flap: 0.375rem;
   --shadow-*: initial;
 }
 
@@ -49,29 +53,15 @@
   --font-name: var(--font-antonio), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* `dark:` follows the theme mode: the stored one, and otherwise the system's. */
-@custom-variant dark {
-  &:where([data-theme="dark"] *) {
-    @slot;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    &:where(:root:not([data-theme="light"]) *) {
-      @slot;
-    }
-  }
-}
+/* `dark:` follows the theme mode, never the device. */
+@custom-variant dark (&:where([data-theme="dark"] *));
 
 @layer base {
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
     /* The colour of the text around a control, for its focus ring, and of what it lies on. */
     --ring: var(--color-ink);
     --under: var(--color-field);
-  }
-
-  :root[data-theme="light"] {
-    color-scheme: light;
   }
 
   :root[data-theme="dark"] {

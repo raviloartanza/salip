@@ -6,15 +6,14 @@ import { chooseTheme, followTheme, shownTheme, type ThemeMode } from './theme-mo
 
 /** The mode the page is in, kept in step with what another tab chooses. */
 export const useTheme = (): ThemeMode =>
-  useSyncExternalStore(followTheme, shownTheme, () => 'system')
+  useSyncExternalStore(followTheme, shownTheme, () => 'light')
 
 const MODES: [ThemeMode, string][] = [
-  ['dark', 'Dark'],
   ['light', 'Light'],
-  ['system', 'System'],
+  ['dark', 'Dark'],
 ]
 
-/** Three words side by side, the chosen one on the accent. */
+/** Two words side by side, the chosen one on the accent. */
 export function ThemeChoice() {
   const mode = useTheme()
   return <Choice legend="Theme" options={MODES} value={mode} onChoose={chooseTheme} />

@@ -277,14 +277,14 @@ describe('the theme choice', () => {
   it('shows the mode that is on, and changes it at once', async () => {
     await open()
     const choice = (name: string) => display().getByRole<HTMLInputElement>('radio', { name })
-    const chosen = () => ['Dark', 'Light', 'System'].filter((name) => choice(name).checked)
-    expect(chosen()).toEqual(['System'])
-
-    await click(choice('Light'))
-
+    const chosen = () => ['Dark', 'Light'].filter((name) => choice(name).checked)
     expect(chosen()).toEqual(['Light'])
-    expect(document.documentElement.dataset.theme).toBe('light')
-    expect(localStorage.getItem('salip.theme')).toBe('light')
+
+    await click(choice('Dark'))
+
+    expect(chosen()).toEqual(['Dark'])
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('salip.theme')).toBe('dark')
   })
 })
 

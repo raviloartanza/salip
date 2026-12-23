@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { themeScript } from './theme'
 
-type Meta = { name?: string; content?: string }
+type Meta = { name?: string; content?: string; dataset: Record<string, string> }
 
 /** Run the inline script against the few browser objects it touches. */
 function run(storage: { getItem(key: string): string | null }) {
@@ -12,7 +12,7 @@ function run(storage: { getItem(key: string): string | null }) {
     localStorage: storage,
     document: {
       documentElement: { dataset },
-      createElement: (): Meta => ({}),
+      createElement: (): Meta => ({ dataset: {} }),
       head: { prepend: (meta: Meta) => head.unshift(meta) },
     },
   })
@@ -23,21 +23,19 @@ const stored = (value: string | null) =>
   run({ getItem: (key) => (key === 'salip.theme' ? value : null) })
 
 describe('the theme script', () => {
-  it.each([
-    ['dark', '#120e0c'],
-    ['light', '#ebe7df'],
-  ])('applies a stored %s mode to the page and the browser bars', (mode, color) => {
-    const page = stored(mode)
+  it('applies a stored dark mode to the page and the browser bars', () => {
+    const page = stored('dark')
 
-    expect(page.theme).toBe(mode)
-    expect(page.head).toEqual([{ name: 'theme-color', content: color }])
+    expect(page.theme).toBe('dark')
+    expect(page.head).toEqual([{ name: 'theme-color', content: '#120e0c', dataset: { mode: '' } }])
   })
 
-  it.each([null, 'system', '"><script>'])('leaves the system mode when %j is stored', (value) => {
+  // Light is what the page is drawn in, whatever the device prefers: nothing is to be done.
+  it.each([null, 'light', 'system', '"><script>'])('leaves the page light when %j is stored', (value) => {
     expect(stored(value)).toEqual({ theme: undefined, head: [] })
   })
 
-  it('leaves the system mode when storage is blocked', () => {
+  it('leaves the page light when storage is blocked', () => {
     const page = run({
       getItem: () => {
         throw new Error('SecurityError')

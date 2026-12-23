@@ -5,49 +5,39 @@ import { chooseTheme, followTheme, shownTheme } from './theme-mode'
 beforeEach(() => {
   localStorage.clear()
   delete document.documentElement.dataset.theme
-  document.head.innerHTML =
-    '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#120e0c">'
+  // What the server sends: the light mode, in which the page is drawn.
+  document.head.innerHTML = '<meta name="theme-color" content="#ebe7df">'
 })
 afterEach(() => vi.restoreAllMocks())
 
-/** What the browser's bars are told beside what follows the system. */
+/** What the browser's bars are told: it takes the first of the tags. */
 const bars = () =>
-  [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]:not([media])')].map(
-    (meta) => meta.content,
-  )
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content
 
 const elsewhere = (key: string | null, newValue: string | null) =>
   window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
 
-describe('choosing a theme mode', () => {
-  it('applies it at once, to the bars too, and remembers it', () => {
+describe('the theme mode', () => {
+  it('is light before anything was chosen, whatever the device prefers', () => {
+    expect(shownTheme()).toBe('light')
+  })
+
+  it('is applied at once when chosen, to the bars too, and remembered', () => {
     chooseTheme('dark')
 
     expect(shownTheme()).toBe('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('salip.theme')).toBe('dark')
-    expect(bars()).toEqual(['#120e0c'])
-    // Before what follows the system, or the browser would not take it.
-    expect(document.head.firstElementChild!.getAttribute('media')).toBeNull()
+    expect(bars()).toBe('#120e0c')
 
     chooseTheme('light')
 
     expect(shownTheme()).toBe('light')
-    expect(bars()).toEqual(['#ebe7df'])
+    expect(localStorage.getItem('salip.theme')).toBe('light')
+    expect(bars()).toBe('#ebe7df')
   })
 
-  it('follows the system again, with nothing left stored', () => {
-    chooseTheme('light')
-
-    chooseTheme('system')
-
-    expect(shownTheme()).toBe('system')
-    expect(document.documentElement.dataset.theme).toBeUndefined()
-    expect(localStorage.getItem('salip.theme')).toBeNull()
-    expect(bars()).toEqual([])
-  })
-
-  it('applies it where the browser refuses to save', () => {
+  it('applies where the browser refuses to save', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError')
     })
@@ -71,24 +61,34 @@ describe('choosing a theme mode', () => {
 })
 
 describe('a theme mode chosen in another tab', () => {
-  it('applies here too, and the way back to the system with it', () => {
+  it('applies here too', () => {
     const listener = vi.fn()
     const forget = followTheme(listener)
 
     elsewhere('salip.theme', 'dark')
 
     expect(shownTheme()).toBe('dark')
-    expect(bars()).toEqual(['#120e0c'])
+    expect(bars()).toBe('#120e0c')
     expect(listener).toHaveBeenCalledOnce()
 
-    elsewhere('salip.theme', null)
+    elsewhere('salip.theme', 'light')
 
-    expect(shownTheme()).toBe('system')
-    expect(bars()).toEqual([])
+    expect(shownTheme()).toBe('light')
     forget()
   })
 
-  it('goes when the other tab clears everything, and ignores other keys', () => {
+  // A value that an earlier version stored counts as light.
+  it.each(['system', null])('is light when %j is what is stored', (value) => {
+    const forget = followTheme(() => {})
+    chooseTheme('dark')
+
+    elsewhere('salip.theme', value)
+
+    expect(shownTheme()).toBe('light')
+    forget()
+  })
+
+  it('is light when the other tab clears everything, and ignores other keys', () => {
     const forget = followTheme(() => {})
     chooseTheme('dark')
 
@@ -96,7 +96,7 @@ describe('a theme mode chosen in another tab', () => {
     expect(shownTheme()).toBe('dark')
 
     elsewhere(null, null)
-    expect(shownTheme()).toBe('system')
+    expect(shownTheme()).toBe('light')
     forget()
   })
 })
