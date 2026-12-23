@@ -39,7 +39,7 @@ export const LIMITS = {
   playerName: 24,
   players: 8,
   rounds: 100,
-  startRounds: 20,
+  startRounds: 10,
   score: 99_999,
   id: 64,
 } as const

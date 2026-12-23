@@ -148,7 +148,7 @@ describe('a new match', () => {
     expect(document.activeElement?.textContent).toBe('Keep')
     await answer('Same players')
 
-    expect(stored()).toMatchObject({ status: 'live', roundCount: 20 })
+    expect(stored()).toMatchObject({ status: 'live', roundCount: 10 })
     expect(stored().players.map((player: { name: string }) => player.name)).toEqual(['Dina', ''])
     await goTo('Scoreboard')
     expect(columns()).toEqual(['Dina 0', 'Player 2 0'])

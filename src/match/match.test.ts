@@ -20,15 +20,15 @@ import type { Match } from './model'
 const match = () => createMatch(['a', 'b'])
 
 describe('a new match', () => {
-  it('has two unnamed players, 20 empty rounds, and highest wins', () => {
+  it('has two unnamed players, 10 empty rounds, and highest wins', () => {
     expect(match()).toEqual({
       version: 1,
       winRule: 'highest',
       status: 'live',
-      roundCount: 20,
+      roundCount: 10,
       players: [
-        { id: 'a', name: '', scores: Array(20).fill(null) },
-        { id: 'b', name: '', scores: Array(20).fill(null) },
+        { id: 'a', name: '', scores: Array(10).fill(null) },
+        { id: 'b', name: '', scores: Array(10).fill(null) },
       ],
     })
   })
@@ -89,17 +89,17 @@ describe('players', () => {
 })
 
 describe('rounds', () => {
-  const scored = setScore(setScore(match(), 'a', 20, 5), 'b', 19, -3)
+  const scored = setScore(setScore(match(), 'a', 10, 5), 'b', 9, -3)
 
   it('adds and removes rounds at the end', () => {
-    const longer = setRoundCount(scored, 21)
-    const shorter = setRoundCount(scored, 19)
+    const longer = setRoundCount(scored, 11)
+    const shorter = setRoundCount(scored, 9)
 
-    expect(longer.roundCount).toBe(21)
-    expect(longer.players[0].scores).toHaveLength(21)
-    expect(longer.players[0].scores.slice(19)).toEqual([5, null])
-    expect(shorter.players[0].scores).toEqual(Array(19).fill(null))
-    expect(shorter.players[1].scores[18]).toBe(-3)
+    expect(longer.roundCount).toBe(11)
+    expect(longer.players[0].scores).toHaveLength(11)
+    expect(longer.players[0].scores.slice(9)).toEqual([5, null])
+    expect(shorter.players[0].scores).toEqual(Array(9).fill(null))
+    expect(shorter.players[1].scores[8]).toBe(-3)
   })
 
   it('keeps 1 to 100 rounds', () => {
@@ -107,14 +107,14 @@ describe('rounds', () => {
     expect(setRoundCount(match(), 101).roundCount).toBe(100)
     expect(setRoundCount(match(), 100).players[0].scores).toHaveLength(100)
     const unchanged = match()
-    expect(setRoundCount(unchanged, 20)).toBe(unchanged)
+    expect(setRoundCount(unchanged, 10)).toBe(unchanged)
     expect(setRoundCount(unchanged, 2.5)).toBe(unchanged)
   })
 
   it('counts the scores a shorter match would lose', () => {
-    expect(countScoresAfter(scored, 20)).toBe(0)
-    expect(countScoresAfter(scored, 19)).toBe(1)
-    expect(countScoresAfter(scored, 18)).toBe(2)
+    expect(countScoresAfter(scored, 10)).toBe(0)
+    expect(countScoresAfter(scored, 9)).toBe(1)
+    expect(countScoresAfter(scored, 8)).toBe(2)
   })
 })
 
@@ -231,7 +231,7 @@ describe('the match that follows', () => {
     return () => `n${++next}`
   }
 
-  it('can be empty: two new players, 20 rounds, the same win rule', () => {
+  it('can be empty: two new players, 10 rounds, the same win rule', () => {
     expect(newMatch(endMatch(played()), ids(), null)).toEqual({
       ...createMatch(['n1', 'n2']),
       winRule: 'lowest',
@@ -245,11 +245,11 @@ describe('the match that follows', () => {
       version: 1,
       winRule: 'lowest',
       status: 'live',
-      roundCount: 20,
+      roundCount: 10,
       players: [
-        { id: 'n1', name: '', scores: Array(20).fill(null) },
-        { id: 'n2', name: 'Raka', scores: Array(20).fill(null) },
-        { id: 'n3', name: 'Dina', scores: Array(20).fill(null) },
+        { id: 'n1', name: '', scores: Array(10).fill(null) },
+        { id: 'n2', name: 'Raka', scores: Array(10).fill(null) },
+        { id: 'n3', name: 'Dina', scores: Array(10).fill(null) },
       ],
     })
   })

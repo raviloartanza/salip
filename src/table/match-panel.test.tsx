@@ -78,10 +78,10 @@ describe('rounds', () => {
 
     click('More rounds')
     click('More rounds')
-    expect(store.getState().match.roundCount).toBe(22)
+    expect(store.getState().match.roundCount).toBe(12)
 
     click('Fewer rounds')
-    expect(store.getState().match.roundCount).toBe(21)
+    expect(store.getState().match.roundCount).toBe(11)
     expect(asked()).toBeNull()
   })
 
@@ -90,7 +90,7 @@ describe('rounds', () => {
 
     enter(count(), '1')
     // Nothing happens while the number is being typed.
-    expect(store.getState().match.roundCount).toBe(20)
+    expect(store.getState().match.roundCount).toBe(10)
     fireEvent.change(count(), { target: { value: '12' } })
     key('Enter')
     expect(store.getState().match.roundCount).toBe(12)
@@ -104,11 +104,11 @@ describe('rounds', () => {
   })
 
   it.each([
-    ['19', 'Remove round 20 and 1 score?', 'Remove round 20'],
-    ['18', 'Remove rounds 19 to 20 and 1 score?', 'Remove 2 rounds'],
+    ['9', 'Remove round 10 and 1 score?', 'Remove round 10'],
+    ['8', 'Remove rounds 9 to 10 and 1 score?', 'Remove 2 rounds'],
   ])('ask before a score is lost, down to %s', (wanted, sentence, action) => {
     const store = open()
-    enter(score('Player 1', 20), '4')
+    enter(score('Player 1', 10), '4')
     blur()
 
     typeCount(wanted)
@@ -116,8 +116,8 @@ describe('rounds', () => {
     expect(asked()!.textContent).toContain(sentence)
     expect(document.activeElement!.textContent).toBe('Keep')
     click('Keep')
-    expect(store.getState().match.roundCount).toBe(20)
-    expect(count().value).toBe('20')
+    expect(store.getState().match.roundCount).toBe(10)
+    expect(count().value).toBe('10')
 
     typeCount(wanted)
     click(action)

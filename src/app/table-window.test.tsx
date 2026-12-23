@@ -76,7 +76,7 @@ describe('the Table window', () => {
     const table = panel('table')
 
     expect(table.getByRole('textbox', { name: 'Name of player 1' })).toBeTruthy()
-    expect(table.getByRole('textbox', { name: 'Player 1, round 20' })).toBeTruthy()
+    expect(table.getByRole('textbox', { name: 'Player 1, round 10' })).toBeTruthy()
     expect(table.getByRole('button', { name: 'Add player' })).toBeTruthy()
     expect(table.queryByRole('textbox', { name: 'Number of rounds' })).toBeNull()
     expect(table.queryByRole('button', { name: 'Add round' })).toBeNull()
@@ -101,9 +101,10 @@ describe('the Table window', () => {
     await open()
     const display = panel('display')
 
-    for (const name of ['Dark', 'Light', 'System']) {
+    for (const name of ['Dark', 'Light']) {
       expect(display.getByRole('radio', { name }), name).toBeTruthy()
     }
+    expect(screen.queryByRole('radio', { name: 'System' })).toBeNull()
     expect(display.getByRole('button', { name: 'Fullscreen' })).toBeTruthy()
     expect(display.getByRole('button', { name: 'Start sharing' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Fullscreen' })).toHaveLength(1)
@@ -135,18 +136,18 @@ describe('the Table window', () => {
 
   it('changes the rounds from the stepper, and asks before scores are lost', async () => {
     await open()
-    await type(score('Player 1', 20), '4')
+    await type(score('Player 1', 10), '4')
 
     await click(panel('match').getByRole('button', { name: 'More rounds' }))
-    expect(screen.getByRole('textbox', { name: 'Player 1, round 21' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Player 1, round 11' })).toBeTruthy()
 
     await click(panel('match').getByRole('button', { name: 'Fewer rounds' }))
     await click(panel('match').getByRole('button', { name: 'Fewer rounds' }))
 
     const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getByText('Remove round 20 and 1 score?')).toBeTruthy()
-    await click(dialog.getByRole('button', { name: 'Remove round 20' }))
-    expect(screen.queryByRole('textbox', { name: 'Player 1, round 20' })).toBeNull()
+    expect(dialog.getByText('Remove round 10 and 1 score?')).toBeTruthy()
+    await click(dialog.getByRole('button', { name: 'Remove round 10' }))
+    expect(screen.queryByRole('textbox', { name: 'Player 1, round 10' })).toBeNull()
   })
 })
 

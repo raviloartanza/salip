@@ -42,11 +42,11 @@ const rows = () =>
 const UNSETTLED = ['–No rank Player 1 0', '–No rank Player 2 0']
 
 describe('the empty match', () => {
-  it('shows two unnamed players, 20 rounds, and no rank', () => {
+  it('shows two unnamed players, 10 rounds, and no rank', () => {
     open()
 
     expect(rows()).toEqual(UNSETTLED)
-    expect(screen.getAllByRole('textbox', { name: /^Player 1, round/ })).toHaveLength(20)
+    expect(screen.getAllByRole('textbox', { name: /^Player 1, round/ })).toHaveLength(10)
     expect(score('Player 1', 1).value).toBe('')
   })
 
