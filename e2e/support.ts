@@ -1,19 +1,64 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 /** On the touch sizes scores are entered with the score pad, on the laptop with the keyboard. */
 export const isTouch = () => test.info().project.name !== 'laptop'
 
-/** Bring a panel of the Table window into view: below the laptop's width it is behind a tab. */
-export async function panel(page: Page, name: 'Table' | 'Match' | 'Display') {
-  if (isTouch()) await page.getByRole('tab', { name, exact: true }).tap()
-}
+export const press = (target: Locator) => (isTouch() ? target.tap() : target.click())
 
-export const act = async (page: Page, role: 'button' | 'textbox' | 'radio', name: string) => {
-  const target = page.getByRole(role, { name, exact: true })
-  await (isTouch() ? target.tap() : target.click())
-}
+export const act = async (
+  page: Page,
+  role: 'button' | 'textbox' | 'radio' | 'switch',
+  name: string,
+) => press(page.getByRole(role, { name, exact: true }))
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+export type Part = 'Match' | 'Share' | 'Settings'
+
+/** A part of the bar: its name, and the value it shows. */
+export const part = (page: Page, name: Part) =>
+  page.getByRole('button', { name: new RegExp(`^${name} `) })
+
+export const card = (page: Page, name: Part) => page.getByRole('dialog', { name, exact: true })
+
+/** Open a part's card, unless it is open. */
+export async function openCard(page: Page, name: Part) {
+  if ((await part(page, name).getAttribute('aria-expanded')) !== 'true') {
+    await press(part(page, name))
+  }
+  await expect(card(page, name)).toBeVisible()
+}
+
+export async function closeCard(page: Page, name: Part) {
+  await press(part(page, name))
+  await expect(card(page, name)).toHaveCount(0)
+}
+
+/** Open a part's card and press one of its controls. */
+export async function inCard(
+  page: Page,
+  name: Part,
+  role: 'button' | 'radio' | 'switch',
+  control: string,
+) {
+  await openCard(page, name)
+  await press(card(page, name).getByRole(role, { name: control, exact: true }))
+}
+
+/** The card that asks before the match is ended. */
+export const ending = (page: Page) => page.getByRole('dialog', { name: 'End match', exact: true })
+
+/** End the match from the main button. */
+export async function endMatch(page: Page) {
+  await act(page, 'button', 'End match')
+  await press(ending(page).getByRole('button', { name: 'End match', exact: true }))
+}
+
+/** The message at the foot of the page, and what it offers. */
+export const message = (page: Page) => page.locator('.message')
+
+export const undo = (page: Page) =>
+  press(message(page).getByRole('button', { name: 'Undo', exact: true }))
 
 export const pad = (page: Page) => page.getByRole('group', { name: 'Score pad' })
 
@@ -114,10 +159,8 @@ export async function toWindow(page: Page, name: 'Scoreboard' | 'Table') {
   await switched(page)
 }
 
-/** To the Table window, with the Table panel in view. */
 export async function toTable(page: Page) {
   await toWindow(page, 'Table')
-  await panel(page, 'Table')
   await expect(page.getByRole('table')).toBeVisible()
 }
 
@@ -142,6 +185,13 @@ export const storedMatch = (
       scores: Array.from({ length: roundCount }, (_, round) => scores[round] ?? null),
     })),
   })
+
+/**
+ * Keep the Table after a round, for the tests that write over more than one round or look at the
+ * settle there.
+ */
+export const stay = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem('salip.after-round', 'off'))
 
 /** Open the page with this match stored, and keep what becomes of it over a reload. */
 export const seed = (page: Page, ...match: Parameters<typeof storedMatch>) =>

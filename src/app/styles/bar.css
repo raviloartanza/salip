@@ -132,6 +132,14 @@
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .part > button,
+    .part > button::before,
+    .part-name {
+      transition: none;
+    }
+  }
+
   .part-short {
     display: none;
   }

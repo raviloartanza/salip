@@ -3,18 +3,24 @@ import {
   act,
   button,
   cell,
+  closeCard,
   enter,
   errorsOf,
+  inCard,
   isTouch,
   leaveScores,
+  message,
+  openCard,
   openTable,
   pad,
-  panel,
   ready,
   rows,
   seed,
   standings,
+  stay,
   toTable,
+  toWindow,
+  undo,
   visit,
   write,
 } from './support'
@@ -30,7 +36,7 @@ test('a first visit shows an empty match and leads to the Table', async ({ page 
     await button(page, 'Table').focus()
     await page.keyboard.press('Enter')
   }
-  await panel(page, 'Table')
+  await expect(page.getByRole('table')).toBeVisible()
 
   expect(await rows(page)).toEqual(['- Player 1 0', '- Player 2 0'])
   await expect(page.getByText('Name your players, then enter round 1.')).toBeVisible()
@@ -40,10 +46,12 @@ test('a first visit shows an empty match and leads to the Table', async ({ page 
 
 test('keeps the score of a match and finds it again', async ({ page }) => {
   const errors = errorsOf(page)
+  await stay(page)
   await openTable(page)
 
-  await act(page, 'button', 'Add player')
-  for (const [index, name] of ['Raka', 'Dina', 'Bimo'].entries()) {
+  await page.getByRole('textbox', { name: 'Add player' }).fill('Bimo')
+  await page.keyboard.press('Enter')
+  for (const [index, name] of ['Raka', 'Dina'].entries()) {
     await page.getByRole('textbox', { name: `Name of player ${index + 1}` }).fill(name)
   }
 
@@ -63,21 +71,20 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
   await leaveScores(page)
   expect(await rows(page)).toEqual(['1 Dina 35', '2 Bimo 21', '3 Raka 20'])
 
-  await panel(page, 'Match')
-  await act(page, 'radio', 'Lowest wins')
-  await panel(page, 'Table')
+  await inCard(page, 'Match', 'radio', 'Lowest wins')
+  await closeCard(page, 'Match')
   expect(await rows(page)).toEqual(['1 Raka 20', '2 Bimo 21', '3 Dina 35'])
 
+  // Removed at once, and taken back from the message.
   await act(page, 'textbox', 'Name of player 3')
   await act(page, 'button', 'Remove Bimo')
-  await expect(page.getByRole('dialog')).toContainText('Remove Bimo and 2 scores?')
-  await expect(page.getByRole('button', { name: 'Keep' })).toBeFocused()
-  await act(page, 'button', 'Keep')
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(message(page)).toContainText('Bimo and 2 scores removed.')
+  await expect.poll(() => rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
+  await undo(page)
+  await expect.poll(() => rows(page)).toEqual(['1 Raka 20', '2 Bimo 21', '3 Dina 35'])
   await act(page, 'textbox', 'Name of player 3')
   await act(page, 'button', 'Remove Bimo')
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove Bimo' }).click()
-  expect(await rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
+  await expect.poll(() => rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
 
   // The Table was in view, and is again.
   await page.reload()
@@ -85,7 +92,7 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
 
   expect(await rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
   await expect(cell(page, 'Dina', 1)).toHaveValue('-5')
-  await panel(page, 'Match')
+  await openCard(page, 'Match')
   await expect(page.getByRole('radio', { name: 'Lowest wins' })).toBeChecked()
   expect(errors).toEqual([])
 })
@@ -93,6 +100,7 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
 test('goes from the last player to the first row of the next round in the new order', async ({
   page,
 }) => {
+  await stay(page)
   await openTable(page)
   const next = () =>
     isTouch()
@@ -189,4 +197,57 @@ test('one tap reaches the score that is tapped, also after the keyboard had the 
   // The key with a word and an arrow holds both, also where it is narrowest.
   const next = pad(page).getByRole('button', { name: 'Next', exact: true })
   expect(await next.evaluate((key) => key.scrollWidth - key.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('shows the Scoreboard after a round, and comes back to the next one', async ({ page }) => {
+  const errors = errorsOf(page)
+  await seed(page, [['Raka'], ['Dina'], ['Bimo']])
+  await openTable(page)
+  const next = () =>
+    isTouch()
+      ? pad(page).getByRole('button', { name: 'Next' }).tap()
+      : page.keyboard.press('Enter')
+
+  await enter(page, 'Raka', 1, 3)
+  await next()
+  await write(page, 9)
+  await next()
+  await write(page, 5)
+  await next()
+
+  await expect(page.getByRole('main', { name: 'Scoreboard' })).toBeVisible()
+  await expect.poll(() => standings(page)).toEqual(['1 Dina 9', '2 Bimo 5', '3 Raka 3'])
+  await toWindow(page, 'Table')
+  await expect(cell(page, 'Dina', 2)).toBeFocused()
+
+  // Turned off, the Table stays.
+  await inCard(page, 'Settings', 'switch', 'Show the Scoreboard after each round')
+  await closeCard(page, 'Settings')
+  await enter(page, 'Dina', 2, 1)
+  await next()
+  await write(page, 1)
+  await next()
+  await write(page, 1)
+  await next()
+  await expect(cell(page, 'Dina', 3)).toBeFocused()
+  await expect(page.getByRole('table')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('takes a change back with Undo, and with the keyboard', async ({ page }) => {
+  await stay(page)
+  await seed(page, [['Raka', 4], ['Dina', 2]])
+  await openTable(page)
+  await enter(page, 'Dina', 2, 30)
+  await leaveScores(page)
+  await expect.poll(() => rows(page)).toEqual(['1 Dina 32', '2 Raka 4'])
+
+  await act(page, 'button', 'Undo')
+  await expect.poll(() => rows(page)).toEqual(['1 Raka 4', '2 Dina 2'])
+
+  await enter(page, 'Raka', 2, 1)
+  await leaveScores(page)
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => rows(page)).toEqual(['1 Raka 4', '2 Dina 2'])
+  await expect(button(page, 'Undo')).toBeDisabled()
 })

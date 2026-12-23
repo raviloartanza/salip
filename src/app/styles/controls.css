@@ -30,6 +30,12 @@
       height: 0;
       font-stretch: 110%;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      & > span {
+        transition: none;
+      }
+    }
   }
 
   /* A button in a card: an ink block. Under the pointer it widens by 4 px to each side. */

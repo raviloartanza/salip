@@ -5,15 +5,18 @@ import {
   address,
   button,
   blocks,
+  card,
+  closeCard,
   enter,
   errorsOf,
-  isTouch,
   leaveScores,
+  openCard,
   openTable,
-  panel,
+  part,
   ready,
   seed,
   standings,
+  stay,
 } from './support'
 
 /** Another device: a browser of its own, of the same size. */
@@ -30,12 +33,13 @@ const announced = (page: Page) => page.getByTestId('board-announcement')
 const unexpected = (errors: string[]) =>
   errors.filter((error) => !error.includes('ERR_INTERNET_DISCONNECTED'))
 
-/** What the Display panel says of the share. */
+/** What the Share card says of the share. */
 const says = (page: Page, state: 'Live' | 'Reconnecting') =>
-  expect(page.getByText(state, { exact: true })).toBeVisible()
+  expect(card(page, 'Share').getByText(state, { exact: true })).toBeVisible()
 
+/** Opens the Share card, starts, and leaves it open. */
 async function start(page: Page) {
-  await panel(page, 'Display')
+  await openCard(page, 'Share')
   await act(page, 'button', 'Start sharing')
   await says(page, 'Live')
   // Shown without the scheme.
@@ -75,6 +79,7 @@ test('a share is watched live on another device, until it is stopped', async ({
     ['Raka', 20],
     ['Dina', 10],
   ])
+  await stay(page)
   await openTable(page)
 
   const link = await start(page)
@@ -88,12 +93,9 @@ test('a share is watched live on another device, until it is stopped', async ({
   await act(page, 'button', 'Copy link')
   await expect(page.getByText('Link copied.')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
-  // With its panel behind a tab, the tab says it.
-  await panel(page, 'Table')
-  if (isTouch()) {
-    const tab = page.getByRole('tab', { name: 'Display', exact: true })
-    await expect(tab).toHaveAccessibleDescription('Sharing is live.')
-  }
+  // With the card closed, the bar says it.
+  await closeCard(page, 'Share')
+  await expect(part(page, 'Share')).toHaveAccessibleName('Share Live')
 
   const viewer = await device(browser)
   await viewer.page.goto(link)
@@ -117,9 +119,9 @@ test('a share is watched live on another device, until it is stopped', async ({
   // The share goes on after a reload, under the same link.
   await page.reload()
   await ready(page)
-  await panel(page, 'Display')
+  await openCard(page, 'Share')
   await says(page, 'Live')
-  await panel(page, 'Table')
+  await closeCard(page, 'Share')
   await enter(page, 'Saka', 3, 50)
   await leaveScores(page)
   await expect.poll(() => standings(viewer.page)).toEqual(['1 Saka 70', '2 Dina 40'])
@@ -138,7 +140,7 @@ test('a share is watched live on another device, until it is stopped', async ({
   await expect(reconnecting).toHaveCount(0)
 
   // So does the operator.
-  await panel(page, 'Display')
+  await openCard(page, 'Share')
   await context.setOffline(true)
   await says(page, 'Reconnecting')
   await context.setOffline(false)

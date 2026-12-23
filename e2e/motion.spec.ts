@@ -9,6 +9,7 @@ import {
   errorsOf,
   isTouch,
   leaveScores,
+  openCard,
   openTable,
   pad,
   risen,
@@ -25,7 +26,7 @@ test('rows slide to their new order and leave nothing behind', async ({ page }) 
     const seen = { slid: false }
     Object.assign(window, { seen })
     new MutationObserver(() => {
-      seen.slid ||= document.querySelector('.table-scroll[data-motion]') !== null
+      seen.slid ||= document.querySelector('.board-scroll[data-motion]') !== null
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-motion'] })
   })
   await openTable(page)
@@ -38,7 +39,7 @@ test('rows slide to their new order and leave nothing behind', async ({ page }) 
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { seen: { slid: boolean } }).seen.slid))
     .toBe(true)
-  await expect(page.locator('[data-motion], .row-ghost')).toHaveCount(0)
+  await expect(page.locator('[data-motion], .board-ghost')).toHaveCount(0)
   await expect(page.locator('tbody tr[data-player]').first().locator('[data-name]')).toHaveAttribute(
     'placeholder',
     'Player 2',
@@ -86,10 +87,10 @@ test('takes a score at once while the frame travels, the rows settle, and a roun
   test.skip(isTouch(), 'the pad writes there')
   const errors = errorsOf(page)
   await table(page)
-  const grid = page.locator('.table-scroll')
+  const grid = page.locator('.board-scroll')
   await cell(page, 'Raka', 1).click()
 
-  // The frame travels.
+  // The open flap arrives.
   await cell(page, 'Bimo', 2).click()
   await holdMidway(page)
   await page.keyboard.type('50')
@@ -110,16 +111,18 @@ test('takes a score at once while the frame travels, the rows settle, and a roun
   await expect(grid).not.toHaveAttribute('data-motion')
 
   // A round's column comes in. The total still stands where it opens, and the keys reach it.
+  await openCard(page, 'Match')
   await stopClock(page)
   await button(page, 'More rounds').click()
-  await expect(page.locator('.open-cover').first()).toBeVisible()
+  await expect(grid).toHaveAttribute('data-motion')
+  // A press beside the card closes it, and reaches what was pressed.
   await cell(page, 'Raka', 5).click({ force: true })
   await page.keyboard.press('ArrowRight')
   await page.keyboard.type('4')
   await expect(cell(page, 'Raka', 6)).toHaveValue('4')
   await page.clock.runFor(1000)
 
-  await expect(page.locator('[data-motion], .open-cover, .row-ghost')).toHaveCount(0)
+  await expect(page.locator('[data-motion], .board-ghost')).toHaveCount(0)
   await expect(cell(page, 'Raka', 6)).toHaveValue('4')
   expect(errors).toEqual([])
 })
@@ -142,10 +145,10 @@ test('takes a score from the pad at once while it rises, and while the rows sett
   await expect(cell(page, 'Bimo', 2)).toHaveValue('50')
   await page.clock.runFor(1000)
 
-  // Another round settles this one: the frame travels back while Bimo's row climbs.
+  // Another round settles this one, and Bimo's row climbs.
   await stopClock(page)
   await cell(page, 'Raka', 1).tap({ force: true })
-  await expect(page.locator('.table-scroll')).toHaveAttribute('data-motion')
+  await expect(page.locator('.board-scroll')).toHaveAttribute('data-motion')
   await holdMidway(page)
   await key('7').tap({ force: true })
   await expect(cell(page, 'Raka', 1)).toHaveValue('7')
@@ -162,12 +165,11 @@ test('a player is removed without the table scrolling or cutting off its rows', 
   await openTable(page)
   await page.waitForLoadState('networkidle')
   await page.getByRole('textbox', { name: 'Name of player 1' }).focus()
+  await stopClock(page)
+
   await button(page, 'Remove Raka').click()
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100)
 
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove Raka' }).click()
-
-  const grid = page.locator('.table-scroll')
+  const grid = page.locator('.board-scroll')
   await expect(grid).toHaveAttribute('data-motion')
   const over = () => grid.evaluate((g) => [g.scrollHeight - g.clientHeight, g.scrollTop])
   expect(await over()).toEqual([0, 0])
@@ -336,15 +338,15 @@ test('the cursor turns to "\u00d7" over what can be pressed or typed into', asyn
   expect(await form()).toBe('cross')
   await page.getByRole('textbox', { name: 'Name of player 1' }).hover()
   expect(await form()).toBe('cross')
-  await page.getByRole('heading', { name: 'Table' }).hover()
+  await page.getByRole('columnheader', { name: 'Player' }).hover()
   expect(await form()).toBe('plus')
 
   // Over what is opened on top, it is still on top.
-  await button(page, 'New match').click()
-  await button(page, 'Keep').hover()
+  await openCard(page, 'Match')
+  await button(page, 'Empty').hover()
   expect(await form()).toBe('cross')
   const under = await page.evaluate(() => ({
-    cursor: getComputedStyle(document.querySelector('.dialog button')!).cursor,
+    cursor: getComputedStyle(document.querySelector('.card button')!).cursor,
     open: document.querySelector('.cursor')!.matches(':popover-open'),
   }))
   expect(under).toEqual({ cursor: 'none', open: true })

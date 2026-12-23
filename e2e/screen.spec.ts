@@ -3,13 +3,15 @@ import {
   act,
   address,
   blocks,
+  card,
   cell,
   covered,
   dock,
   drawnTogether,
   errorsOf,
+  inCard,
+  openCard,
   openTable,
-  panel,
   risen,
   seed,
   stir,
@@ -61,7 +63,7 @@ test('changes the theme mode at once, in other tabs too, and remembers it', asyn
   expect(await lightness(page)).toBe('light')
 
   const mode = (name: string) => page.getByRole('radio', { name, exact: true })
-  await panel(page, 'Display')
+  await openCard(page, 'Settings')
   await expect(mode('Light')).toBeChecked()
   await expect(mode('System')).toHaveCount(0)
   await act(page, 'radio', 'Dark')
@@ -72,7 +74,7 @@ test('changes the theme mode at once, in other tabs too, and remembers it', asyn
 
   await page.reload()
   await expect.poll(() => lightness(page)).toBe('dark')
-  await panel(page, 'Display')
+  await openCard(page, 'Settings')
   await act(page, 'radio', 'Light')
   expect(await lightness(page)).toBe('light')
   await expect.poll(() => lightness(other)).toBe('light')
@@ -116,7 +118,6 @@ test('opens the clean view where the browser has no fullscreen for a page', asyn
   await expect(exit(page)).toBeInViewport()
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false)
   // The Table keeps working, the score pad included.
-  await panel(page, 'Table')
   await act(page, 'textbox', 'Player 1, round 1')
   if (test.info().project.name === 'laptop') await page.keyboard.type('7')
   else {
@@ -141,9 +142,8 @@ async function share(page: Page) {
     ['Dina', 10],
   ])
   await openTable(page)
-  await panel(page, 'Display')
-  await act(page, 'button', 'Start sharing')
-  await expect(page.getByText('Live', { exact: true })).toBeVisible()
+  await inCard(page, 'Share', 'button', 'Start sharing')
+  await expect(card(page, 'Share').getByText('Live', { exact: true })).toBeVisible()
   return `http://${await page.getByTestId('share-link').textContent()}`
 }
 

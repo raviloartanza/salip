@@ -588,14 +588,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .board-table tr,
+    .board-table tbody tr,
     .board-table th,
     .board-table td,
-    .board-table th::before,
-    .board-table td::before {
-      transition: none;
-    }
-
+    .board-table thead th[data-filled]::before,
+    .board-table tbody :is(th, td)::before,
     .board-table tbody [data-filled]::before {
       transition: none;
     }

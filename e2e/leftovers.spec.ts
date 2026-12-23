@@ -3,11 +3,11 @@ import {
   act,
   button,
   blocks,
+  ending,
   enter,
   errorsOf,
   leaveScores,
   openTable,
-  panel,
   played,
   seed,
   toTable,
@@ -101,28 +101,25 @@ test('narrows the longest name and only then cuts it, and shows the largest tota
   await expect(blocks(page).last()).toContainText('−9999900')
 })
 
-test('leaves the focus on the first name after a new match by keyboard', async ({ page }) => {
+test('leaves the focus on the first score after a new match by keyboard', async ({ page }) => {
   const errors = errorsOf(page)
   await openTable(page)
   await enter(page, 'Player 1', 1, 4)
   await leaveScores(page)
   const press = async (name: string) => {
-    await panel(page, 'Match')
     await button(page, name).focus()
     await page.keyboard.press('Enter')
   }
   await press('End match')
-  await page.getByRole('dialog').getByRole('button', { name: 'End match' }).focus()
+  await ending(page).getByRole('button', { name: 'End match', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('list', { name: 'Champion' })).toBeVisible()
   await played(page)
 
   await toTable(page)
-  await press('New match')
-  await page.getByRole('dialog').getByRole('button', { name: 'Same players' }).focus()
-  await page.keyboard.press('Enter')
+  await press('Play again')
 
-  await expect(page.locator('tbody [data-name]').first()).toBeFocused()
+  await expect(page.locator('tbody input[data-round="1"]').first()).toBeFocused()
   expect(errors).toEqual([])
 })
 

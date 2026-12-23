@@ -5,12 +5,19 @@ import {
   act,
   address,
   button,
+  card,
+  closeCard,
+  ending,
+  endMatch,
   enter,
+  inCard,
   isTouch,
   leaveScores,
-  panel,
+  openCard,
   played,
+  press,
   seed,
+  stay,
   switched,
   toWindow,
   visit,
@@ -117,6 +124,7 @@ test('nothing moves step by step on the Scoreboard and the Table', async ({ page
   test.slow()
   // Its own address, so that the share it starts counts against no other test.
   await page.setExtraHTTPHeaders(address())
+  await stay(page)
   await seed(page, THREE)
   await visit(page)
   await page.waitForTimeout(SETTLED)
@@ -129,49 +137,54 @@ test('nothing moves step by step on the Scoreboard and the Table', async ({ page
   await page.keyboard.press('Shift')
   await still(page, 'the change to the Table', () => toWindow(page, 'Table'))
 
-  if (isTouch()) {
-    await still(page, 'the tab to Match', () => panel(page, 'Match'))
-    await still(page, 'the tab to Table', () => panel(page, 'Table'))
-  }
   await still(page, 'a score that is active', () => act(page, 'textbox', 'Raka, round 2'))
-  await still(page, 'the frame to another score', () => act(page, 'textbox', 'Bimo, round 2'))
+  await still(page, 'the flap that moves to another score', () => act(page, 'textbox', 'Bimo, round 2'))
   await still(page, 'a score', async () => {
     if (isTouch()) await act(page, 'button', '9')
     else await page.keyboard.type('9')
   })
   await still(page, 'the settle of the rows', () => act(page, 'textbox', 'Dina, round 3'))
   if (isTouch()) await still(page, 'the pad that leaves', () => act(page, 'button', 'Done'))
-  await still(page, 'the rule under a name', () => act(page, 'textbox', 'Name of player 1'))
-  await still(page, 'a player that comes', () => act(page, 'button', 'Add player'))
+  await still(page, 'the flap under a name', () => act(page, 'textbox', 'Name of player 1'))
+  await still(page, 'a player that comes', async () => {
+    await page.getByRole('textbox', { name: 'Add player' }).fill('Sari')
+    await page.keyboard.press('Enter')
+  })
   await still(page, 'a player that goes', async () => {
     await page.getByRole('textbox', { name: 'Name of player 4' }).focus()
-    await act(page, 'button', 'Remove Player 4')
+    await act(page, 'button', 'Remove Sari')
   })
 
-  await panel(page, 'Match')
+  await still(page, 'a card that opens', () => openCard(page, 'Match'))
   await still(page, 'the choice of the win rule', () => act(page, 'radio', 'Lowest wins'))
   await still(page, 'a round more', () => act(page, 'button', 'More rounds'))
   await still(page, 'a round less', () => act(page, 'button', 'Fewer rounds'))
+  if (!isTouch()) {
+    await still(page, 'the icon that steps', () => button(page, 'Export CSV').hover())
+  }
+  await still(page, 'a card that closes', () => closeCard(page, 'Match'))
   await still(page, 'the question before the end', () => act(page, 'button', 'End match'))
   await still(page, 'the question taken back', () => act(page, 'button', 'Keep playing'))
 
-  await panel(page, 'Display')
+  await openCard(page, 'Settings')
   await still(page, 'the choice of the theme mode', () => act(page, 'radio', 'Dark'))
   await still(page, 'the choice of the theme mode, back', () => act(page, 'radio', 'Light'))
+  await still(page, 'the switch', () =>
+    act(page, 'switch', 'Show the Scoreboard after each round'),
+  )
+  await closeCard(page, 'Settings')
+  await openCard(page, 'Share')
   await still(page, 'the code of a share', async () => {
     await act(page, 'button', 'Start sharing')
-    await expect(page.getByText('Live', { exact: true })).toBeVisible()
+    await expect(card(page, 'Share').getByText('Live', { exact: true })).toBeVisible()
   })
   if (!isTouch()) {
-    await still(page, 'a plain button under the pointer', () =>
-      button(page, 'Copy link').hover(),
-    )
+    await still(page, 'a button under the pointer', () => button(page, 'Copy link').hover())
   }
   await still(page, 'the code that leaves', () => act(page, 'button', 'Stop sharing'))
+  await closeCard(page, 'Share')
 
-  await panel(page, 'Match')
   if (!isTouch()) {
-    await still(page, 'the icon that steps', () => button(page, 'Export CSV').hover())
     await still(page, 'the arrow of the main button', () => button(page, 'End match').hover())
   }
   await still(page, 'a file that cannot be read', () =>
@@ -185,10 +198,9 @@ test('nothing moves step by step on the Scoreboard and the Table', async ({ page
   await still(page, 'the change back to the Scoreboard', () => toWindow(page, 'Scoreboard'))
 
   await toWindow(page, 'Table')
-  await panel(page, 'Match')
   await act(page, 'button', 'End match')
   await still(page, 'the finale', async () => {
-    await page.getByRole('dialog').getByRole('button', { name: 'End match' }).click()
+    await press(ending(page).getByRole('button', { name: 'End match', exact: true }))
     await switched(page)
   })
   await expect(page.getByRole('list', { name: 'Final standings' })).toBeVisible()
@@ -198,12 +210,12 @@ test('nothing moves step by step on the shared page', async ({ page, browser }) 
   test.slow()
   await page.setExtraHTTPHeaders(address())
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await stay(page)
   await seed(page, THREE)
   await visit(page)
   await toWindow(page, 'Table')
-  await panel(page, 'Display')
-  await act(page, 'button', 'Start sharing')
-  await expect(page.getByText('Live', { exact: true })).toBeVisible()
+  await inCard(page, 'Share', 'button', 'Start sharing')
+  await expect(card(page, 'Share').getByText('Live', { exact: true })).toBeVisible()
   const link = `http://${await page.getByTestId('share-link').textContent()}`
   const context = await browser.newContext({
     extraHTTPHeaders: address(),
@@ -222,14 +234,15 @@ test('nothing moves step by step on the shared page', async ({ page, browser }) 
   await watching.keyboard.press('Shift')
 
   // What the operator does, as it arrives here.
-  await panel(page, 'Table')
+  await closeCard(page, 'Share')
   await still(watching, 'a block that comes', async () => {
-    await act(page, 'button', 'Add player')
+    await page.getByRole('textbox', { name: 'Add player' }).fill('Sari')
+    await page.keyboard.press('Enter')
     await expect(watching.locator('.block')).toHaveCount(4)
   })
   await still(watching, 'a block that goes', async () => {
     await page.getByRole('textbox', { name: 'Name of player 4' }).focus()
-    await act(page, 'button', 'Remove Player 4')
+    await act(page, 'button', 'Remove Sari')
     await expect(watching.locator('.block')).toHaveCount(3)
   })
   await still(watching, 'an overtake with a new leader', async () => {
@@ -237,16 +250,14 @@ test('nothing moves step by step on the shared page', async ({ page, browser }) 
     await leaveScores(page)
     await expect(watching.locator('.block').first()).toContainText('Bimo')
   })
-  await panel(page, 'Match')
-  await act(page, 'button', 'End match')
   await still(watching, 'the finale', async () => {
-    await page.getByRole('dialog').getByRole('button', { name: 'End match' }).click()
+    await endMatch(page)
     await expect(watching.getByRole('list', { name: 'Final standings' })).toBeVisible()
   })
   // The operator has not asked for less motion, and watches the finale to its end.
   await played(page)
   await toWindow(page, 'Table')
-  await panel(page, 'Display')
+  await openCard(page, 'Share')
 
   await still(watching, 'the heading that follows the standings', async () => {
     await act(page, 'button', 'Stop sharing')

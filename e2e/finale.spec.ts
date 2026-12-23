@@ -6,13 +6,19 @@ import {
   button,
   cell,
   blocks,
+  card,
+  closeCard,
+  ending,
   enter,
   errorsOf,
+  inCard,
   isTouch,
   leaveScores,
+  message,
+  openCard,
   openTable,
-  panel,
   played,
+  press,
   ready,
   seed,
   standings,
@@ -37,8 +43,6 @@ const EIGHT: [string, number][] = [
 ]
 
 const QUESTION = 'End the match? Scores are locked, and you can reopen it.'
-const dialog = (page: Page) => page.getByRole('dialog')
-
 const championList = (page: Page) => page.getByRole('list', { name: /^Champions?$/ })
 /** The champions of the last picture as "name total". */
 const champions = async (page: Page) => {
@@ -66,11 +70,10 @@ const announced = (page: Page) => page.getByTestId('board-announcement')
 
 /** From the Table window, up to the finale, which plays on the Scoreboard. */
 async function endAndWatch(page: Page) {
-  await panel(page, 'Match')
   await act(page, 'button', 'End match')
-  await expect(dialog(page)).toContainText(QUESTION)
+  await expect(ending(page)).toContainText(QUESTION)
   await expect(button(page, 'Keep playing')).toBeFocused()
-  await dialog(page).getByRole('button', { name: 'End match' }).click()
+  await press(ending(page).getByRole('button', { name: 'End match', exact: true }))
   await expect(page.getByRole('list', { name: 'Final standings' })).toBeVisible()
   await switched(page)
 }
@@ -83,17 +86,14 @@ async function end(page: Page) {
 
 test('a match can be ended once it holds a score', async ({ page }) => {
   await openTable(page)
-  await panel(page, 'Match')
-  await expect(button(page, 'End match')).toBeDisabled()
+  await expect(button(page, 'End match')).toHaveCount(0)
 
-  await panel(page, 'Table')
   await enter(page, 'Player 1', 1, 0)
+  await leaveScores(page)
 
-  await panel(page, 'Match')
-  await expect(button(page, 'End match')).toBeEnabled()
   await act(page, 'button', 'End match')
   await act(page, 'button', 'Keep playing')
-  await expect(dialog(page)).toBeHidden()
+  await expect(ending(page)).toHaveCount(0)
   await expect(button(page, 'End match')).toBeVisible()
 })
 
@@ -120,10 +120,9 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
   if (isTouch()) await expect(page.getByRole('group', { name: 'Score pad' })).toBeHidden()
   else await page.keyboard.type('9')
   await expect(cell(page, 'Raka', 2)).toHaveValue('20')
-  await expect(button(page, 'Add player')).toHaveCount(0)
-  await expect(page.getByText('The match has ended. Scores are locked.')).toBeVisible()
-  await panel(page, 'Match')
-  await expect(button(page, 'New match')).toBeVisible()
+  await expect(message(page)).toContainText('The match has ended. Reopen it to change a score.')
+  await expect(page.getByRole('textbox', { name: 'Add player' })).toHaveCount(0)
+  await expect(button(page, 'Play again')).toBeVisible()
 
   // A reload gets the last picture.
   await toWindow(page, 'Scoreboard')
@@ -133,8 +132,7 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
 
   // Reopened: the blocks again.
   await toTable(page)
-  await panel(page, 'Match')
-  await act(page, 'button', 'Reopen')
+  await inCard(page, 'Match', 'button', 'Reopen')
   await expect(button(page, 'End match')).toBeVisible()
   await toWindow(page, 'Scoreboard')
   await expect.poll(() => standings(page)).toEqual(['1 Raka 150', '2 Dina 145', '3 Bimo 98'])
@@ -149,14 +147,9 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
 
   // The next match, with the same players in the order in which they stand.
   await toTable(page)
-  await panel(page, 'Match')
-  await act(page, 'button', 'New match')
-  await expect(dialog(page)).toContainText('Start a new match? The scores of this one are lost.')
-  await expect(button(page, 'Keep')).toBeFocused()
-  await act(page, 'button', 'Same players')
-
-  await panel(page, 'Match')
-  await expect(button(page, 'End match')).toBeDisabled()
+  await act(page, 'button', 'Play again')
+  await expect(message(page)).toContainText('New match with the same players.')
+  await expect(button(page, 'End match')).toHaveCount(0)
   await toWindow(page, 'Scoreboard')
   await expect.poll(() => standings(page)).toEqual(['- Dina 0', '- Raka 0', '- Bimo 0'])
   // Nothing to watch again, so the toggle says where to go.
@@ -164,9 +157,7 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
 
   // And an empty one.
   await toTable(page)
-  await panel(page, 'Match')
-  await act(page, 'button', 'New match')
-  await act(page, 'button', 'Empty match')
+  await inCard(page, 'Match', 'button', 'Empty')
 
   await expect(page.locator('tbody tr[data-player]')).toHaveCount(2)
   expect(errors).toEqual([])
@@ -228,13 +219,14 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
   await page.setExtraHTTPHeaders(address())
   await seed(page, THREE)
   await openTable(page)
-  await panel(page, 'Display')
-  await act(page, 'button', 'Start sharing')
-  await expect(page.getByText('Live', { exact: true })).toBeVisible()
+  await inCard(page, 'Share', 'button', 'Start sharing')
+  const live = card(page, 'Share').getByText('Live', { exact: true })
+  await expect(live).toBeVisible()
   const link = `http://${await page.getByTestId('share-link').textContent()}`
   const watching = await viewer(browser)
   await watching.page.goto(link)
   await expect(blocks(watching.page)).toHaveCount(3)
+  await closeCard(page, 'Share')
 
   await end(page)
 
@@ -253,14 +245,12 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
   await expect(board(late.page)).not.toHaveAttribute('data-finale', /.*/)
 
   await toTable(page)
-  await panel(page, 'Match')
-  await act(page, 'button', 'Reopen')
+  await inCard(page, 'Match', 'button', 'Reopen')
   await expect
     .poll(() => standings(watching.page))
     .toEqual(['1 Dina 145', '2 Raka 130', '3 Bimo 98'])
   await expect(watching.page.getByRole('list', { name: 'Final standings' })).toHaveCount(0)
 
-  await panel(page, 'Table')
   await enter(page, 'Raka', 2, 40)
   await leaveScores(page)
   await expect
@@ -271,12 +261,10 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
 
   // The share goes on into the next match, under the same link.
   await toTable(page)
-  await panel(page, 'Match')
-  await act(page, 'button', 'New match')
-  await act(page, 'button', 'Same players')
+  await act(page, 'button', 'Play again')
   await expect.poll(() => standings(watching.page)).toEqual(['- Raka 0', '- Dina 0', '- Bimo 0'])
-  await panel(page, 'Display')
-  await expect(page.getByText('Live', { exact: true })).toBeVisible()
+  await openCard(page, 'Share')
+  await expect(live).toBeVisible()
 
   expect(errors).toEqual([])
   expect(watching.errors).toEqual([])
@@ -351,10 +339,10 @@ test('goes to the last picture at a key or a tap, which does nothing else', asyn
 
   await expect(board(page)).not.toHaveAttribute('data-finale', /.*/, { timeout: 1000 })
   await expect(announced(page)).toHaveText(FINAL)
-  await expect(button(page, 'Reopen')).toBeHidden()
+  await expect(button(page, 'Play again')).toBeHidden()
   // And the next press is an ordinary one.
   await toWindow(page, 'Table')
-  await expect(button(page, 'Reopen')).toBeVisible()
+  await expect(button(page, 'Play again')).toBeVisible()
   expect(errors).toEqual([])
 })
 
