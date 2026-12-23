@@ -5,9 +5,9 @@ import { describeErrors } from '@/csv/csv'
 import { hasScore } from '@/match/match'
 import type { Match, Snapshot } from '@/match/model'
 import { canPlay } from '@/motion/can-play'
-import { BEATS } from '@/motion/timing'
-import { tokens } from '@/motion/tokens'
+import type { Board } from '@/motion/pictures'
 import { useMotion } from '@/motion/use-motion'
+import type { Hand } from '@/motion/windows'
 import { createMemory } from '@/scoreboard/memory'
 import { Scoreboard } from '@/scoreboard/scoreboard'
 import type { MatchStore } from '@/store/store'
@@ -57,33 +57,71 @@ function useNews(store: MatchStore) {
   return { message, say, dismiss }
 }
 
+/** The change of window that is on the screen. */
+type Change = {
+  /** Which change of this page it is. */
+  n: number
+  from: AppWindow
+  /** Where it was made to go. */
+  to: AppWindow
+  /** Where it goes now: asked back, it returns to `from`. */
+  heading: AppWindow
+  /** A hand holds it, and sets how far it has come. */
+  held: boolean
+  /** The board as it lay before what brought this change redrew it. */
+  board: Board | null
+}
+
 /**
- * The change of window that is playing: the window that is leaving, while it does. One that the
- * page made by itself, as it takes over from the server's picture, is not one to play.
+ * The windows as they change into one another: by a press, by the toggle that is dragged, or by
+ * what calls a window. One that the page made by itself, as it takes over from the server's
+ * picture, is not one to play.
  */
-function useWindowChange(inView: AppWindow, preview: boolean, players: number) {
+function useWindowChange(inView: AppWindow, preview: boolean) {
   const motion = useMotion()
-  const [change, setChange] = useState({
+  const hand = useRef<Hand>({ at: 0 })
+  const pictured = useState<Board | null>(null)
+  const [board, setBoard] = pictured
+  const [state, setState] = useState({
     shown: inView,
     preview,
-    from: null as AppWindow | null,
     n: 0,
-    hold: 0,
+    change: null as Change | null,
   })
-  if (change.shown !== inView || change.preview !== preview) {
-    const switched = change.shown !== inView && !change.preview
-    const plays = switched && !!motion && canPlay()
-    setChange({
-      shown: inView,
-      preview,
-      from: plays ? change.shown : null,
-      n: change.n + (switched ? 1 : 0),
-      // What the blocks take to arrive, before which nothing settles on them.
-      hold: plays && inView === 'scoreboard' ? tokens().travel + BEATS.window * (players - 1) : 0,
-    })
+  const plays = !!motion && canPlay
+  const changeTo = (from: AppWindow, to: AppWindow, n: number, held: boolean): Change => ({
+    n,
+    from,
+    to,
+    heading: to,
+    held,
+    board: from === 'table' ? board : null,
+  })
+
+  if (state.shown !== inView || state.preview !== preview) {
+    const switched = state.shown !== inView && !state.preview
+    const n = state.n + (switched ? 1 : 0)
+    let { change } = state
+    // One that is on its way, or in the hand, goes to where it is now asked to go.
+    if (switched && change) change = { ...change, heading: inView, held: false }
+    else if (switched && plays && plays()) change = changeTo(state.shown, inView, n, false)
+    setState({ shown: inView, preview, n, change })
   }
-  const done = useCallback(() => setChange((now) => ({ ...now, from: null })), [])
-  return { ...change, motion, done }
+
+  const done = useCallback(() => {
+    setBoard(null)
+    setState((now) => ({ ...now, change: null }))
+  }, [setBoard])
+
+  /** Takes the picture of the board as it lies, for a change that redraws it as it starts. */
+  const picture = useCallback(
+    (windows: HTMLElement) => {
+      if (motion && canPlay()) setBoard(motion.boardOf(windows))
+    },
+    [motion, setBoard],
+  )
+
+  return { change: state.change, n: state.n, motion, hand, done, picture }
 }
 
 /**
@@ -97,19 +135,22 @@ export function Application() {
   // The server draws the Scoreboard, and so does the browser until it has the match.
   const inView = preview ? 'scoreboard' : chosen
   const [memory] = useState(createMemory)
-  const change = useWindowChange(inView, preview, match.players.length)
+  const { change, n, motion, hand, done, picture } = useWindowChange(inView, preview)
   const windows = useRef<HTMLDivElement>(null)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
   const table = useRef<HTMLDivElement>(null)
   const { message, say, dismiss } = useNews(store)
   const { end, start, replace, reopen } = useMatchEnd(store, memory, showScoreboard, table, say)
   // After a round the Scoreboard is shown with what it showed before, so that it plays the settle.
+  // The board is taken as it lies before the round settles on it.
   const showRound = useCallback(
-    (before: Snapshot) => {
+    (before: Snapshot, settle: () => void) => {
+      picture(windows.current!)
+      settle()
       memory.set(before)
       showScoreboard()
     },
-    [memory, showScoreboard],
+    [memory, showScoreboard, picture],
   )
   const full = useFullscreen()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -139,17 +180,21 @@ export function Application() {
         ref={windows}
         className="windows"
         data-preview={preview || undefined}
-        data-switching={change.from ? true : undefined}
-        data-switched={change.n > 0 || undefined}
+        data-switching={change ? true : undefined}
+        data-switched={n > 0 || undefined}
         inert={preview}
       >
-        {(inView === 'scoreboard' || change.from === 'scoreboard') && (
-          <div className="window" inert={inView !== 'scoreboard'}>
+        {(inView === 'scoreboard' || change) && (
+          <div
+            className="window"
+            data-arriving={change?.to === 'scoreboard' || undefined}
+            inert={inView !== 'scoreboard'}
+          >
             <Scoreboard
               snapshot={snapshot}
               memory={preview ? undefined : memory}
-              leaving={inView !== 'scoreboard'}
-              hold={change.hold}
+              leaving={change ? change.heading !== 'scoreboard' : inView !== 'scoreboard'}
+              held={change?.heading === 'scoreboard'}
             />
           </div>
         )}
@@ -157,7 +202,8 @@ export function Application() {
           <div
             ref={table}
             className="window"
-            data-away={(inView !== 'table' && change.from !== 'table') || undefined}
+            data-arriving={change?.to === 'table' || undefined}
+            data-away={(inView !== 'table' && !change) || undefined}
             inert={inView !== 'table'}
           >
             <TableWindow
@@ -173,12 +219,15 @@ export function Application() {
             />
           </div>
         )}
-        {change.from && change.motion && (
-          <change.motion.WindowMotion
+        {change && motion && (
+          <motion.WindowMotion
             key={change.n}
-            windows={windows}
-            to={inView}
-            onDone={change.done}
+            windowsRef={windows}
+            to={change.heading}
+            held={change.held}
+            handRef={hand}
+            board={change.board}
+            onDone={done}
           />
         )}
         <Toggle inView={inView} onChoose={choose} scored={hasScore(match)} full={full} />

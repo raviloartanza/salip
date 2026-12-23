@@ -7,15 +7,15 @@
 import { type RefObject, useRef } from 'react'
 import type { Match, Snapshot } from '@/match/model'
 import type { MatchStore, StoreState } from '@/store/store'
+import { rowOf } from './row-copy'
 import { Flip, gsap, motionTokens, useGSAP } from './setup'
 import { FADE } from './timing'
 import { reducedMotion } from './tokens'
 
 /**
- * The times of a row settle beside the tokens, in seconds: it takes 0.7 in all. The block reaches the
- * far end of a row in SWEPT and has left it in twice that, as the stylesheet plays it.
+ * When the rows begin to pass one another, in seconds: the settle takes 0.7 in all, of which the
+ * block that sweeps a row takes 0.5, as the stylesheet plays it.
  */
-const SWEPT = 0.25
 const PASS_AT = 0.4
 
 const rowsOf = (board: HTMLElement) => [
@@ -31,19 +31,6 @@ const cellsAfter = (board: HTMLElement, from: number) =>
 const scoresOf = (match: Match) =>
   new Map(match.players.map((player) => [player.id, player.scores.join()]))
 
-/** A copy that nothing takes for what it is a copy of: it keeps only what it is styled by. */
-function copyOf<T extends HTMLElement>(element: T): T {
-  const copy = element.cloneNode(true) as T
-  for (const each of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
-    for (const name of ['player', 'round', 'col', 'name', 'rank', 'total', 'distance']) {
-      delete each.dataset[name]
-    }
-    each.removeAttribute('id')
-    each.removeAttribute('aria-label')
-  }
-  return copy
-}
-
 /** A block beside the board, over `area` of the screen. */
 function ghost(board: HTMLElement, area: { left: number; top: number; width: number }) {
   const element = document.createElement('div')
@@ -55,24 +42,6 @@ function ghost(board: HTMLElement, area: { left: number; top: number; width: num
   element.style.top = `${area.top - from.top}px`
   element.style.width = `${area.width}px`
   return element
-}
-
-/** A copy of `cells` as one row of the board's own kind, each cell as wide as it was. */
-function rowOf(board: HTMLElement, row: HTMLTableRowElement, cells: HTMLTableCellElement[]) {
-  const table = board.querySelector('table')!.cloneNode(false) as HTMLTableElement
-  // The share of the board's height that a row takes cannot be had outside it.
-  table.style.setProperty('--row', `${row.offsetHeight}px`)
-  const body = table.appendChild(document.createElement('tbody'))
-  const copied = body.appendChild(copyOf(row.cloneNode(false) as HTMLTableRowElement))
-  let width = 0
-  for (const cell of cells) {
-    const copy = copied.appendChild(copyOf(cell))
-    copy.style.width = `${cell.offsetWidth}px`
-    copy.style.height = `${cell.offsetHeight}px`
-    width += cell.offsetWidth
-  }
-  table.style.width = `${width}px`
-  return table
 }
 
 /**

@@ -375,34 +375,39 @@ function playSettle(
 
 /**
  * The way from `from`, which the Scoreboard draws as a picture over itself, to `to`, which it draws
- * as it is. It starts once both have been fitted, and after `hold` seconds.
+ * as it is. It starts once both have been fitted, and is not started while `held`.
  */
 export function SettleMotion({
   board,
   from,
   to,
-  hold,
+  held,
   onDone,
 }: {
   board: RefObject<HTMLElement | null>
   from: Snapshot
   to: Snapshot
-  hold: number
+  held: boolean
   onDone: () => void
 }) {
   const done = useRef(onDone)
   useLayoutEffect(() => void (done.current = onDone))
 
-  useGSAP(() => {
-    let remove: (() => void) | null = null
-    const wait = gsap.delayedCall(hold, () => {
-      remove = playSettle(board.current!, from, to, () => done.current())
-    })
-    return () => {
-      wait.kill()
-      remove?.()
-    }
-  })
+  useGSAP(
+    () => {
+      if (held) return
+      let remove: (() => void) | null = null
+      // A turn later: what it starts from and ends at has been fitted by then.
+      const wait = gsap.delayedCall(0, () => {
+        remove = playSettle(board.current!, from, to, () => done.current())
+      })
+      return () => {
+        wait.kill()
+        remove?.()
+      }
+    },
+    { dependencies: [held], revertOnUpdate: true },
+  )
 
   return null
 }

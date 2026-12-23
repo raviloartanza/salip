@@ -29,6 +29,138 @@
   }
 
   /*
+   * The change of window (src/motion/morph.ts). The window that comes is laid out first, unseen,
+   * and from then on a stage over both draws the standings, while the board's own ground, its bar,
+   * and its actions move under it and over it.
+   */
+  .windows[data-morph="preparing"] > .window[data-arriving] {
+    /* Not hidden: what is in it takes input and the focus from the first moment. */
+    opacity: 0;
+  }
+
+  .windows[data-morph="playing"] {
+    & .board {
+      visibility: hidden;
+    }
+
+    & > .window .board-scroll,
+    & > .window .round-head,
+    & > .window .score-pad {
+      opacity: 0;
+    }
+  }
+
+  .morph {
+    position: absolute;
+    /* Over the windows, under the bar, the toggle, and the score pad. */
+    z-index: 30;
+    overflow: clip;
+    inset: 0;
+    pointer-events: none;
+    contain: strict;
+  }
+
+  .morph-lines,
+  .morph-backdrop,
+  .morph-rest,
+  .morph-rest > .board-scroll,
+  .morph-rest > .board-scroll > div,
+  .morph-line,
+  .morph-ground,
+  .morph-fill,
+  .morph-edge,
+  .morph-divider,
+  .morph-mover,
+  .morph-words {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .morph-lines {
+    inset: 0;
+    isolation: isolate;
+  }
+
+  .morph-backdrop {
+    background-color: var(--color-accent);
+  }
+
+  .morph-ground {
+    overflow: clip;
+    transform-origin: 0 50%;
+    will-change: transform;
+  }
+
+  .morph-fill,
+  .morph-edge {
+    inset: 0;
+  }
+
+  /* It parts a line from those of its own colour that it crosses. */
+  .morph-edge {
+    border-block: 1px solid var(--color-field);
+    opacity: 0;
+  }
+
+  /* Between two joint leaders: along the edge of the block that is on the left. */
+  .morph-divider {
+    width: 100%;
+    background-color: var(--color-black);
+  }
+
+  /* A point on its line, which a part of it is drawn around. */
+  .morph-mover {
+    width: 0;
+    height: 0;
+    will-change: transform;
+  }
+
+  .morph-words {
+    overflow: hidden;
+    padding-block: 0.15em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: pre;
+    text-align: center;
+    transform-origin: 0 0;
+  }
+
+  /* The board as it lies, over the lines: its ground is theirs, and the board's own behind them. */
+  .morph-rest.board-area {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: none;
+  }
+
+  .morph-rest > .board-scroll {
+    overflow: clip;
+    scroll-snap-type: none;
+  }
+
+  /* The lines are the planes of their rows, and lie under the cells. */
+  .morph-rest .board-table :is(th, td)[data-part] {
+    background-color: transparent;
+  }
+
+  /* Each row of the copy is a table of its own: the column being filled is one plane all the same. */
+  .morph-rest .board-table tbody [data-filled]::before {
+    bottom: -1px;
+    border-radius: 0;
+  }
+
+  .morph-rest [data-last] .board-table tbody [data-filled]::before {
+    bottom: 0;
+    border-radius: 0 0 var(--radius-inner) var(--radius-inner);
+  }
+
+  .morph-rest .board-table tbody tr[data-lead] > *::before {
+    display: none;
+  }
+
+  /*
    * The toggle, and the block of the shared page in its form (DESIGN.md, The toggle): one ink block
    * 48 px high with a 2 px edge in the field's colour, bottom centre, and the fullscreen button
    * 8 px to its right.

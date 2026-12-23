@@ -8,7 +8,7 @@ import { createMemory } from './memory'
 import { Scoreboard } from './scoreboard'
 import { snapshotOf } from './testing'
 
-type Played = { from: Snapshot; to: Snapshot; hold: number; onDone: () => void }
+type Played = { from: Snapshot; to: Snapshot; held: boolean; onDone: () => void }
 let played: Played | null = null
 let playing = 0
 
@@ -18,12 +18,11 @@ vi.mock('@/motion/use-motion', async () => {
     useMotion: () => ({
       FinaleMotion: () => null,
       SettleMotion: (props: Played) => {
+        played = props
         useEffect(() => {
-          played = props
           playing++
           return () => void playing--
           // One settle to one instance, as the engine's.
-          // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [])
         return null
       },
@@ -70,7 +69,7 @@ describe('a settle on the Scoreboard', () => {
 
     expect(standings()).toEqual(['Dina', 'Raka'])
     expect(pictured()).toEqual(['Raka', 'Dina'])
-    expect([played!.from, played!.to, played!.hold]).toEqual([before, after, 0])
+    expect([played!.from, played!.to, played!.held]).toEqual([before, after, false])
   })
 
   it('is read once: a reader of the screen finds neither the old picture nor its blocks', () => {
@@ -125,13 +124,39 @@ describe('a settle on the Scoreboard', () => {
     expect(standings()).toEqual(['Dinda', 'Raka'])
   })
 
-  it('plays what settled while the view was away, after the time it is given', () => {
+  it('waits with what settled while it was away until its window has arrived', () => {
     const memory = createMemory()
     memory.set(before)
 
-    render(<Scoreboard snapshot={after} memory={memory} hold={0.9} />)
+    const view = render(<Scoreboard snapshot={after} memory={memory} held />)
 
-    expect([played!.from, played!.hold]).toEqual([before, 0.9])
+    // The standings arrive as they were last seen.
+    expect(pictured()).toEqual(['Raka', 'Dina'])
+    expect([played!.from, played!.held]).toEqual([before, true])
+    expect(memory.get()).toBe(before)
+
+    view.rerender(<Scoreboard snapshot={after} memory={memory} />)
+
+    expect(played!.held).toBe(false)
+    expect(playing).toBe(1)
+    expect(memory.get()).toBe(after)
+  })
+
+  it('keeps what it has not shown for the next time, where the window turns back', () => {
+    const memory = createMemory()
+    memory.set(before)
+    const view = render(<Scoreboard snapshot={after} memory={memory} held />)
+
+    view.rerender(<Scoreboard snapshot={after} memory={memory} leaving />)
+
+    expect(picture()).toBeNull()
+    expect(memory.get()).toBe(before)
+  })
+
+  it('does not raise its blocks where its window brings them', () => {
+    render(<Scoreboard snapshot={after} memory={createMemory()} held />)
+
+    expect(document.querySelector('[data-rise]')).toBeNull()
   })
 
   it.each([

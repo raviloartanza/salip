@@ -4,7 +4,11 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-type Change = { to: 'scoreboard' | 'table'; onDone: () => void }
+type Change = {
+  to: 'scoreboard' | 'table'
+  held: boolean
+  onDone: () => void
+}
 let change: Change | null = null
 
 vi.mock('@/motion/use-motion', async () => {
@@ -19,6 +23,7 @@ vi.mock('@/motion/use-motion', async () => {
     },
     SettleMotion: () => null,
     TableMotion: () => null,
+    boardOf: () => null,
   }
   return { useMotion: () => motion }
 })

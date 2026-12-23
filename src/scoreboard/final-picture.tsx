@@ -27,7 +27,12 @@ export function FinalPicture({ snapshot: { standings } }: { snapshot: Snapshot }
           const total = formatScore(row.total)
           const parts = halves(row.name)
           return (
-            <li key={row.id} className="champion" style={{ '--figures': total.length } as CSSProperties}>
+            <li
+              key={row.id}
+              className="champion"
+              data-line={row.id}
+              style={{ '--figures': total.length } as CSSProperties}
+            >
               <span data-rank className="sr-only">
                 {row.rank}
                 <span>Champion</span>
@@ -56,7 +61,7 @@ export function FinalPicture({ snapshot: { standings } }: { snapshot: Snapshot }
         style={{ '--rows': Math.ceil(standings.length / 2), '--count': standings.length } as CSSProperties}
       >
         {standings.map((row) => (
-          <li key={row.id} data-lead={row.rank === 1 || undefined}>
+          <li key={row.id} data-line={row.id} data-lead={row.rank === 1 || undefined}>
             <span data-rank>{row.rank}</span>
             <span data-name>{row.name}</span>
             <span data-total>{formatScore(row.total)}</span>

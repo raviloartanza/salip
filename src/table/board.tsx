@@ -86,10 +86,11 @@ export function Board({
   /** The Table is the window in view. */
   shown?: boolean
   /**
-   * The score that completes a round is confirmed: called with what the Scoreboard showed before.
-   * Absent where the Table is to stay.
+   * The score that completes a round is confirmed: called with what the Scoreboard showed before,
+   * and with what settles the round, so that the board can be looked at as it lies first. Absent
+   * where the Table is to stay.
    */
-  onRound?: (before: Snapshot) => void
+  onRound?: (before: Snapshot, settle: () => void) => void
   say: (said: Said) => void
 }) {
   const { match, snapshot, settles, saved, undos } = useStoreState(store)
@@ -212,14 +213,14 @@ export function Board({
     if (!onRound || !completes(at)) return false
     entered.current = null
     resume.current = at!.round + 1
-    const before = store.getState().snapshot
-    // The settle is the Scoreboard's to show: the board does not move as it leaves.
-    const board = scroller.current!
-    board.dataset.still = ''
-    store.settle()
-    delete board.dataset.still
-    ;(document.activeElement as HTMLElement | null)?.blur?.()
-    onRound(before)
+    onRound(store.getState().snapshot, () => {
+      // The settle is the Scoreboard's to show: the board does not move as it leaves.
+      const board = scroller.current!
+      board.dataset.still = ''
+      store.settle()
+      delete board.dataset.still
+      ;(document.activeElement as HTMLElement | null)?.blur?.()
+    })
     return true
   }
 

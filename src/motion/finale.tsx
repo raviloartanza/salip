@@ -63,12 +63,7 @@ function drawRows(board: HTMLElement, names: string[], upright: boolean) {
 }
 
 /** Plays the finale on `board`. Returns what takes it all away again. */
-function playFinale(
-  board: HTMLElement,
-  snapshot: Snapshot,
-  hold: number,
-  done: () => void,
-): () => void {
+function playFinale(board: HTMLElement, snapshot: Snapshot, done: () => void): () => void {
   const blocks = board.querySelector<HTMLElement>(':scope > .before > .blocks')
   const champions = [...board.querySelectorAll<HTMLElement>(':scope > .champions > li')]
   const standings = [...board.querySelectorAll<HTMLElement>(':scope > .final > li')]
@@ -90,7 +85,7 @@ function playFinale(
   const { layer, rows, size } = drawRows(board, names, upright)
   const made: HTMLElement[] = [block, layer]
 
-  const timeline = gsap.timeline({ delay: hold, onComplete: done })
+  const timeline = gsap.timeline({ onComplete: done })
 
   for (const { place, at, duration } of plan.drops) {
     timeline.to(cards[place], { y: board.clientHeight, duration, ease: 'salip-travel' }, at)
@@ -249,30 +244,34 @@ function skipOnPress(skip: () => void): () => void {
   }
 }
 
-/** Plays the finale of `snapshot` on `board`, after `hold` seconds. */
+/** Plays the finale of `snapshot` on `board`, once it is not `held`. */
 export function FinaleMotion({
   board,
   snapshot,
-  hold,
+  held,
   onDone,
 }: {
   board: RefObject<HTMLElement | null>
   snapshot: Snapshot
-  hold: number
+  held: boolean
   onDone: () => void
 }) {
   const done = useRef(onDone)
   useLayoutEffect(() => void (done.current = onDone))
 
-  useGSAP(() => {
-    const finish = () => done.current()
-    const takeDown = playFinale(board.current!, snapshot, hold, finish)
-    const stopListening = skipOnPress(finish)
-    return () => {
-      stopListening()
-      takeDown()
-    }
-  })
+  useGSAP(
+    () => {
+      if (held) return
+      const finish = () => done.current()
+      const takeDown = playFinale(board.current!, snapshot, finish)
+      const stopListening = skipOnPress(finish)
+      return () => {
+        stopListening()
+        takeDown()
+      }
+    },
+    { dependencies: [held], revertOnUpdate: true },
+  )
 
   return null
 }

@@ -1,102 +1,120 @@
 'use client'
 
-// Change of window (DESIGN.md, Effects): the Scoreboard's columns narrow and leave through the left
-// edge while the Table's panels come in from the right, and the other way round on the way back.
-// The Table's ground moves with the right edge of the last column, so that nothing ever overlaps.
+// Change of window (DESIGN.md, Effects): the standing blocks lie down and become their players'
+// rows, and on the way back the rows stand up (morph.ts). Here is when it is built, what sets its
+// time, and when it is over.
 import { type RefObject, useLayoutEffect, useRef } from 'react'
-import { useGSAP } from './setup'
-import { BEATS } from './timing'
+import { buildMorph, type Morph } from './morph'
+import { type Board, boardOf, standingsOf } from './pictures'
 import { tokens } from './tokens'
 
-/** How far behind its ground a panel starts, against the width of the screen. */
-const BEHIND = 0.25
+export type To = 'scoreboard' | 'table'
+
+/** Where a hand holds a change that it drags: how much of the way it has come, from 0 to 1. */
+export type Hand = { at: number; moved?: () => void }
 
 /**
- * Plays one change in `windows`, to `to`. The movement is given to the browser and not written on
- * the elements, so that nothing is left on them however it ends.
+ * Plays one change in `windows`. Made towards `to`; asked back, it runs the other way from where it
+ * is, and held, it stands where the hand puts it.
  */
 export function WindowMotion({
-  windows,
+  windowsRef,
   to,
+  held,
+  handRef,
+  board,
   onDone,
 }: {
-  windows: RefObject<HTMLElement | null>
-  to: 'scoreboard' | 'table'
+  windowsRef: RefObject<HTMLElement | null>
+  to: To
+  held: boolean
+  handRef: RefObject<Hand>
+  /** The board as it was drawn before what brought this change, where that redraws it. */
+  board?: Board | null
   onDone: () => void
 }) {
   const done = useRef(onDone)
   useLayoutEffect(() => void (done.current = onDone))
+  /** What it was made towards, and where the picture of the board was taken. */
+  const first = useRef({ to, board })
+  const now = useRef({ to, held })
+  const apply = useRef(() => {})
 
-  useGSAP(() => {
-    const playing: Animation[] = []
-    let over = false
-    const end = () => !over && done.current()
-    // Once React has drawn all that the change brings with it, and before the screen shows it.
-    queueMicrotask(() => {
-      const root = windows.current
-      if (over || !root) return
-      const { travel, curves } = tokens()
-      const area = root.getBoundingClientRect()
-      const move = (element: Element, away: string, arriving: boolean, place: number) =>
-        element.animate?.(
-          {
-            transform: arriving ? [away, 'none'] : ['none', away],
-            transformOrigin: ['0 50%', '0 50%'],
-          },
-          {
-            duration: travel * 1000,
-            delay: place * BEATS.window * 1000,
-            easing: curves.travel,
-            fill: 'both',
-          },
-        )
+  useLayoutEffect(() => {
+    const root = windowsRef.current!
+    const holding = handRef.current
+    // The window that comes is laid out, and is not seen until the stage stands over both.
+    root.dataset.morph = 'preparing'
+    let morph: Morph | null = null
+    const end = () => done.current()
 
-      const moves: [Element, string, boolean, number][] = []
-      const toTable = to === 'table'
-      // The place in the queue of the last block, which the Table's ground moves with.
-      let last = 0
-      // The last picture's bands and standings leave and arrive as the blocks do.
-      for (const list of root.querySelectorAll('.board :is(.blocks, .champions, .final)')) {
-        const blocks = [...list.children]
-        blocks.forEach((block, i) => {
-          // Closed up into the left edge.
-          const from = block.getBoundingClientRect().left - area.left
-          const away = `translateX(${-from}px) scaleX(0)`
-          // They leave from the left, and come back the other way round.
-          moves.push([block, away, !toTable, toTable ? i : blocks.length - 1 - i])
-        })
-        last = Math.max(last, blocks.length - 1)
-      }
-      const all = [...root.querySelectorAll('[data-panel]')]
-      const ground = all[0]?.closest('.window')
-      // Where there are tabs, one panel is in view, and only that one takes a step.
-      const panels = all.filter((panel) => getComputedStyle(panel).visibility !== 'hidden')
-      const behindScoreboard = toTable ? last : 0
-      if (ground) {
-        moves.push([ground, `translateX(${area.width}px)`, toTable, behindScoreboard])
-      }
-      panels.forEach((panel, i) => {
-        const away = `translateX(${area.width * BEHIND}px)`
-        moves.push([panel, away, toTable, behindScoreboard + i])
+    apply.current = () => {
+      if (!morph) return
+      if (now.current.held) return morph.seek(morph.timeAt(holding.at))
+      const forwards = now.current.to === first.current.to
+      // At the end it is asked for there is nothing to run.
+      if (forwards ? morph.time() >= morph.duration : morph.time() <= 0) return end()
+      morph.play(forwards)
+    }
+    holding.moved = () => apply.current()
+
+    const build = () => {
+      const standings = standingsOf(root)
+      const lying = first.current.board ?? boardOf(root)
+      if (!standings?.sides.size || !lying) return end()
+      const stage = root.appendChild(document.createElement('div'))
+      stage.className = 'morph'
+      stage.setAttribute('aria-hidden', 'true')
+      stage.inert = true
+      morph = buildMorph({
+        stage,
+        windows: root,
+        standings,
+        board: lying,
+        lying: first.current.to === 'table',
+        tokens: tokens(),
       })
-      for (const each of moves) {
-        const animation = move(...each)
-        if (animation) playing.push(animation)
-      }
-      void Promise.allSettled(playing.map((animation) => animation.finished)).then(end)
-    })
+      morph.whenDone(end)
+      root.dataset.morph = 'playing'
+      apply.current()
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let frame = 0
+    let live = true
+    // A board that was redrawn as this began is covered before it is painted: by the end of this
+    // turn the Scoreboard has drawn what it stands over it with. Otherwise it is once the press has
+    // been answered on the screen, and all that comes with it is laid out.
+    if (first.current.board) queueMicrotask(() => live && build())
+    else frame = requestAnimationFrame(() => (timer = setTimeout(build)))
 
-    // Drawn for this size and this tab: anything else and it goes to its end.
+    // Drawn for this size and this tab, and for what is on it: a press or a key that is not the
+    // toggle's takes it to its end.
     const hidden = () => document.visibilityState !== 'visible' && end()
+    const used = (event: Event) => {
+      if (!now.current.held && !(event.target as Element).closest?.('.dock')) end()
+    }
     window.addEventListener('resize', end)
+    window.addEventListener('pointerdown', used, true)
+    window.addEventListener('keydown', used, true)
     document.addEventListener('visibilitychange', hidden)
     return () => {
-      over = true
+      live = false
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
       window.removeEventListener('resize', end)
+      window.removeEventListener('pointerdown', used, true)
+      window.removeEventListener('keydown', used, true)
       document.removeEventListener('visibilitychange', hidden)
-      playing.forEach((animation) => animation.cancel())
+      delete holding.moved
+      morph?.remove()
+      delete root.dataset.morph
     }
-  })
+  }, [windowsRef, handRef])
+
+  useLayoutEffect(() => {
+    now.current = { to, held }
+    apply.current()
+  }, [to, held])
 
   return null
 }

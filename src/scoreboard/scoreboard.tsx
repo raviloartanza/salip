@@ -60,13 +60,13 @@ function copyOf(board: HTMLElement): { size: string; list: HTMLElement } | null 
 export function Scoreboard({
   snapshot,
   memory: kept,
-  hold = 0,
+  held = false,
   leaving = false,
 }: {
   snapshot: Snapshot
   memory?: Memory
-  /** The seconds that a change of window takes, before which nothing settles. */
-  hold?: number
+  /** Its window is still on its way (src/motion/windows.tsx): nothing settles before it is here. */
+  held?: boolean
   /** Another window is taking this one's place. */
   leaving?: boolean
 }) {
@@ -85,7 +85,8 @@ export function Scoreboard({
   }
 
   // The server's picture is a first view too, so that it rises without waiting for any script.
-  const [rising, setRising] = useState(() => !memory.get() && snapshot.status !== 'ended')
+  // Blocks that a change of window brings are the board's rows standing up, and do not rise.
+  const [rising, setRising] = useState(() => !held && !memory.get() && snapshot.status !== 'ended')
   const risen = useCallback(() => setRising(false), [])
   useRiseEnd(root, rising, snapshot, risen)
   // What this view drew last, which another memory does not know.
@@ -96,7 +97,9 @@ export function Scoreboard({
   const motion = useMotion()
   const [settle, setSettle] = useState<Settle | null>(null)
   const settles = useRef(0)
-  const held = useRef<ReturnType<typeof copyOf>>(null)
+  const copied = useRef<ReturnType<typeof copyOf>>(null)
+  // What was set up while the window was on its way, and has not been seen yet.
+  const waiting = useRef<Snapshot | null>(null)
   const playing = settle && settle.to === snapshot && !leaving ? settle : null
   const ended = useCallback(() => setSettle(null), [])
   // The finale of this match, while it plays over its last picture (DESIGN.md, Effects).
@@ -129,16 +132,23 @@ export function Scoreboard({
   useLayoutEffect(() => {
     // One on its way out keeps what it showed: what settles now is for the next to play.
     if (leaving) return
+    if (waiting.current === snapshot) {
+      if (held) return
+      waiting.current = null
+      return memory.set(snapshot)
+    }
     const seen = drawn.current
     drawn.current = snapshot
     const again = seen !== null && !memory.get() && sameSnapshot(seen, snapshot)
     const view = again ? ({ play: 'nothing' } as const) : viewOf(memory.get(), snapshot)
-    if (view.play === 'rise') setRising(true)
+    if (view.play === 'rise' && !held) setRising(true)
     else if (view.play !== 'nothing') setRising(false)
+    // Turned back before it has arrived, it has shown nothing: the next view plays it.
+    const shown = () => (held ? void (waiting.current = snapshot) : memory.set(snapshot))
     // Without its motion, or with no one to see it, a settle is over at once.
     if (view.play === 'settle' && motion && canPlay()) {
       // What this view drew last is at hand, unless the board has another size by now.
-      const copy = held.current
+      const copy = copied.current
       const drawnBefore = copy && seen === view.from && copy.size === sizeOf(root.current!)
       setSettle({
         from: view.from,
@@ -148,7 +158,7 @@ export function Scoreboard({
       })
     } else if (view.play === 'finale' && motion && canPlay()) {
       setFinale(snapshot)
-      return memory.set(snapshot)
+      return shown()
     } else if (
       (view.play === 'settle' || view.play === 'finale') &&
       'matchMedia' in window &&
@@ -156,6 +166,7 @@ export function Scoreboard({
     ) {
       root.current?.animate?.({ opacity: [0, 1] }, FADE_MS)
     }
+    if (view.play === 'settle' && motion && canPlay()) return shown()
     if (view.play !== 'finale') return memory.set(snapshot)
     // The end is said a frame later: this view may have opened after the match ended, and a region
     // that is new says nothing of what it already holds.
@@ -164,16 +175,16 @@ export function Scoreboard({
       setSaid((now) => ({ ...now, sentence: describeFinal(snapshot) }))
     })
     return () => cancelAnimationFrame(frame)
-  }, [snapshot, memory, motion, leaving])
+  }, [snapshot, memory, motion, leaving, held])
 
   // Each list is measured once for what it shows: every measurement lays the page out, and a settle
   // is about to start. The first view is measured in turns, while its words are still on their way.
   // Under reduced motion they stand in their places from the first frame, so it is measured at once.
   useLayoutEffect(() => {
     const board = root.current!
-    const keep = () => (held.current = copyOf(board))
+    const keep = () => (copied.current = copyOf(board))
     const first =
-      !held.current &&
+      !copied.current &&
       !reducedMotion() &&
       board.querySelector<HTMLElement>('[data-blocks][data-rise]')
     if (first) return fitInTurns(first, keep)
@@ -186,7 +197,7 @@ export function Scoreboard({
     const element = root.current!
     const both = () => {
       fit(element, '[data-blocks], [data-picture], [data-champions]')
-      held.current = copyOf(element)
+      copied.current = copyOf(element)
     }
     // The observer's first word is the size the board has, read once the page is laid out. Read
     // here, the page would be laid out in the task that draws it.
@@ -233,7 +244,7 @@ export function Scoreboard({
           <div key="before-finale" className="before" aria-hidden inert>
             <Blocks standings={snapshot.standings} label="Standings before" picture />
           </div>
-          <motion.FinaleMotion board={root} snapshot={snapshot} hold={hold} onDone={finished} />
+          <motion.FinaleMotion board={root} snapshot={snapshot} held={held} onDone={finished} />
         </>
       )}
       {playing && (
@@ -257,7 +268,7 @@ export function Scoreboard({
           board={root}
           from={playing.from}
           to={snapshot}
-          hold={hold}
+          held={held}
           onDone={ended}
         />
       )}

@@ -205,6 +205,11 @@
       right: -1px;
     }
 
+    /* And so do the cells of the column being filled, from one row to the next. */
+    & tbody tr:not(:last-child) > [data-filled]::before {
+      bottom: -1px;
+    }
+
     & thead th {
       position: sticky;
       z-index: 3;

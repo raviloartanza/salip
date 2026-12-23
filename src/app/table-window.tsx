@@ -25,8 +25,8 @@ export function TableWindow({
   store: MatchStore
   /** It is the window in view. */
   shown: boolean
-  /** Shows the Scoreboard after a round, with what it showed before. */
-  onRound: (before: Snapshot) => void
+  /** Shows the Scoreboard after a round: with what it showed before, and what settles the round. */
+  onRound: (before: Snapshot, settle: () => void) => void
   onNewMatch: (samePlayers: boolean, byKeyboard: boolean) => void
   onEnd: () => void
   onReopen: () => void

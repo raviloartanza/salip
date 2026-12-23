@@ -8,7 +8,7 @@ import { createMemory } from './memory'
 import { Scoreboard } from './scoreboard'
 import { snapshotOf } from './testing'
 
-type Played = { snapshot: Snapshot; hold: number; onDone: () => void }
+type Played = { snapshot: Snapshot; held: boolean; onDone: () => void }
 let played: Played | null = null
 let playing = 0
 
@@ -17,12 +17,11 @@ vi.mock('@/motion/use-motion', async () => {
   const engine = {
     SettleMotion: () => null,
     FinaleMotion: (props: Played) => {
+      played = props
       useEffect(() => {
-        played = props
         playing++
         return () => void playing--
         // One finale to one instance, as the engine's.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [])
       return null
     },
@@ -74,7 +73,7 @@ const frame = () => act(() => new Promise<void>((done) => requestAnimationFrame(
 const champion = () => screen.queryByRole('list', { name: 'Champion' })
 
 /** A Scoreboard that sees its match end. */
-function end(props: { hold?: number } = {}) {
+function end(props: { held?: boolean } = {}) {
   const view = render(<Scoreboard snapshot={live} {...props} />)
   resize?.()
   view.rerender(<Scoreboard snapshot={ended} {...props} />)
@@ -83,9 +82,9 @@ function end(props: { hold?: number } = {}) {
 
 describe('the finale on the Scoreboard', () => {
   it('plays over the last picture, from the standings on their blocks', () => {
-    end({ hold: 0.9 })
+    end({ held: true })
 
-    expect([played!.snapshot, played!.hold]).toEqual([ended, 0.9])
+    expect([played!.snapshot, played!.held]).toEqual([ended, true])
     const names = [...picture()!.querySelectorAll('[data-name]')]
     expect(names.map((name) => name.textContent)).toEqual(['Dina', 'Raka', 'Bimo'])
     expect(picture()!.getAttribute('aria-hidden')).toBe('true')
