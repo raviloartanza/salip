@@ -2,7 +2,7 @@
 
 ## About
 
-Salip keeps the score of any match played for points, from a card game among friends to a class quiz, and shows it like a live broadcast. One person enters the scores round by round; totals, ranks, and the leader follow by themselves, on the same device or on a second screen opened from a link. It runs in the browser, without an account, and the match stays on your own device.
+Salip keeps the score of any match played for points, from a card game among friends to a class quiz, and shows the standings as a poster that moves with every round. One person enters the scores round by round; totals, ranks, and the leader follow by themselves, on the same device or on a second screen opened from a link. It runs in the browser, without an account, and the match stays on your own device.
 
 ## Install
 
@@ -12,10 +12,11 @@ Node.js 26. The commands are in the Commands table of [CLAUDE.md](CLAUDE.md).
 
 Production: `https://salip.piloo.site` (from the first release on).
 
-1. **Table:** name the match and the players, choose whether the highest or the lowest total wins, and enter each round. The rows reorder when you leave a round.
-2. **Scoreboard:** switch to it on the same device, or press Share and open the link or scan the QR code on another one. Whoever has the link can watch, and only your device can edit. "Stop sharing" ends the link at once.
-3. **End match** plays the finale and locks the scores. A match can be reopened.
-4. **Export CSV** keeps a match for later; **Import CSV** brings it back. The match on your device is replaced by the next one, and clearing the browser's data removes it.
+1. **Scoreboard**, the main window: every player is a column with rank, name, and total, the leader first. "Enter scores" leads to the Table, and the small bar at the bottom switches between the two.
+2. **Table:** name the players and enter each round. The order changes when you leave a round. Beside it, **Match** holds the win rule, the number of rounds, End match, New match, and the CSV file, and **Display** the theme, fullscreen, and Share.
+3. **Share** shows the Scoreboard on another device, from a link or a QR code. Whoever has the link can watch, and only your device can edit. "Stop sharing" ends the link at once.
+4. **End match** plays the finale and locks the scores. A match can be reopened.
+5. **Export CSV** keeps a match for later; **Import CSV** brings it back. The match on your device is replaced by the next one, and clearing the browser's data removes it.
 
 ## Documentation
 

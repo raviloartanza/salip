@@ -32,7 +32,7 @@ Requests carry no cookie, so there is no cross-site request to forge.
 
 ## Data Protection
 
-- Names and scores stay in the operator's browser until a share starts. A share sends names, totals, and the match name, never the single rounds.
+- Names and scores stay in the operator's browser until a share starts. A share sends names, ranks, and totals, never the single rounds.
 - The server keeps them in memory only, and drops them when the share ends, expires, or the process restarts.
 - In transit everything is HTTPS, by the host.
 - Deleting is the operator's: a new match overwrites the old one, and clearing the browser's data removes everything. Safari may remove it by itself after 7 days of use without a visit ([research/browser-limits.md](research/browser-limits.md)).
@@ -44,7 +44,7 @@ The application has no secret of its own: no variable, no vendor key. The operat
 
 ## Input Validation
 
-**Snapshot** (server and viewer): exactly the fields of the Data Model in [ARCHITECTURE.md](ARCHITECTURE.md), nothing more; the match name up to 60 characters and player names up to 24; 1 to 16 standings with unique identifiers; totals and changes are whole numbers within 100 × 99,999; ranks from 1 to 16 or null; rounds within 0 to 100. Control characters and characters that reverse the direction of text are removed from names.
+**Snapshot** (server and viewer): exactly the fields of the Data Model in [ARCHITECTURE.md](ARCHITECTURE.md), nothing more; player names up to 24 characters; 1 to 8 standings with unique identifiers; totals are whole numbers within 100 × 99,999; ranks from 1 to 8 or null. Control characters and characters that reverse the direction of text are removed from names.
 
 **CSV import:** a file up to 256 KB; the first line must name the format; player, round, and score limits as in the PRD; each error is reported with its row.
 

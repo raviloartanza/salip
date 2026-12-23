@@ -4,202 +4,216 @@
 
 ### Name
 
-**Salip**, said "SAH-lip". From the Indonesian *menyalip*: to pass the one in front of you. It names the moment the whole application is built around, a player overtaking another, and it is short enough to say across a card table.
+**Salip**, said "SAH-lip". From the Indonesian *menyalip*: to pass the one in front of you. It names the moment the whole application is built around, a player overtaking another.
 
 ### Personality
 
-- **Fast.** A score is in within seconds, and nothing on the screen waits for an animation to end.
-- **Heated.** It treats a card game among friends as a final worth broadcasting.
-- **Exact.** Numbers are always right, always aligned, and never decorated until they are hard to read.
-- **Fair.** The last player is shown as clearly as the first; only the leader's lane is louder.
+- **Objective.** It states the standings the way a timetable states departures: large, exact, without comment.
+- **Kinetic.** Type and blocks move whenever the match does, and always for a reason.
+- **Quick.** A score is in within seconds; nothing waits for an animation.
+- **Bare.** What is not needed to read the standings is not there.
 
 ### Logo
 
-Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones. Four bars that shift past one another, their ends cut at 45 degrees, form an S: the lanes of the Scoreboard in the middle of an overtake.
+Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones. It looks the same after half a turn, and the navbar uses that (Effects, Half turn). Its 45-degree cuts belong to the logo alone.
 
-Icon background: Signal orange, `oklch(0.70 0.20 45)`, with `salip_black.svg` on it, in both theme modes.
+Icon background: the accent, `oklch(0.643 0.244 32)`, with `salip_black.svg` on it, in both theme modes.
 
 ### Page titles
 
-The category is "Live Scoreboard": the application's page is titled `Salip | Live Scoreboard`. The shared page is `Scoreboard | Salip` until it knows the match, then `<match name> | Salip`.
+The category is "Live Scoreboard": the application is titled `Salip | Live Scoreboard`, the shared page `Scoreboard | Salip`.
 
 ## Theme and Art Direction
 
 ### Theme
 
-**Esports Broadcast leads.** The Scoreboard, the panel switch, and the finale behave like the graphics of a live final: cut slabs, hard wipes, names set wide and heavy, and a pace that is quick in and firm at the stop.
-
-**Swiss Grid with a Cyber-Brutalist hand carries the Table.** Square cells, thin rules, one strict grid, no rounded corners, no shadows. It is the workbench: quiet, so that typing six numbers is easy.
-
-**Tactical HUD adds the instruments, on both panels.** Corner brackets lock on to the active cell, labels are small and monospaced, and every label carries information, such as `ROUND 07/20` or `LIVE`. No invented coordinates, codes, or readouts.
+**Classic Swiss Kinetic.** The International Typographic Style of the 1950s and 1960s, set in motion. A strict grid, everything flush left, empty space used on purpose, one sans-serif family, three flat colours, and type so large that it is the picture. Kinetic means that this order is alive: letters gain width and weight, figures roll like a station board, and blocks travel along the grid.
 
 ### Art Direction
 
-**The match is a race, seen from the side.** Every player drives a lane. The front edge of the lane shows how far that player is behind the leader, so the gap is seen before the number is read. A round settles, the lanes surge or fall back, and whoever passes cuts across the lanes in between. The leader's lane breaks out of the layout: it opens to both edges of the screen, turns yellow, and its letters widen.
+**The standings are a poster that keeps redrawing itself.** Each player is a standing column; the name runs up the column in letters as large as the column allows. The leader's column is wider and in the accent. When a round settles, the columns change places in front of the reader's eyes, and the accent moves house.
 
-One cut is the signature, and it is the logo's: 45 degrees, falling to the right, so that the foot of a shape runs ahead of its head. It belongs to what moves or acts: the front edge of lanes, wipes, the main button. The back edge of a lane, and everything that is typed into, stays upright and square.
+The Scoreboard is the poster: columns and nothing else. The Table is its workshop: the same grid, the same type, smaller, with every tool and setting in it.
 
-What it looks to: the forward momentum and the flexible grid of [BUCK's identity for VALORANT Champions](https://buck.co/work/valorant-champions), and the discipline of the posters in [The Swiss Grid](https://swissgrid.posterhouse.org/). It borrows their attitude, not their shapes.
+What it looks to: classic Swiss posters, and [the same posters set in motion](https://www.webdesignerdepot.com/2016/01/swiss-in-css-animating-the-international-typographic-style/).
 
-What it is not: Valorant's red and teal, its shapes, or its typeface; neon on black; glitch noise; glass panels; gradients; fake military data.
+What it is not: diagonal cuts, stripes, corner brackets, small monospaced labels, capitals with wide spacing, gradients, shadows, rounded corners, glass, glow, texture, and any ornament that carries no information. No grey.
 
 ## Design Principles
 
-1. **The gap before the number.** Position, length, and size tell who is ahead; the digits confirm it.
-2. **Motion is the news.** Something moves only because something in the match changed, or because someone acted.
-3. **One loud thing.** Only the leader is yellow. Only the main action is orange.
-4. **Typing is never interrupted.** No animation takes the focus, moves the cell being typed in, or delays the next number.
-5. **Read it from the sofa.** The Scoreboard is judged from three metres away, the Table from an arm's length.
+1. **Type is the image.** Before adding anything, make the type larger.
+2. **The grid is the only path.** Everything stands on it and moves along it, straight.
+3. **The accent is news.** It marks the leader, the one main action, and what is active now. It fills the screen once: in the finale.
+4. **Every component moves, by one rule.** A control that changes state shows it in form, not only in colour.
+5. **Entering a score is never delayed.** Motion runs behind the hand, not in front of it.
 
 ## Color
 
-Black and white are the workspace's two. Contrast against the background each token is used on is at least 4.5:1 for text and 3:1 for lines and states.
+Three colours in the proportion 60, 30, 10: a neutral field, a second for type, bars, and panels, and the accent. No other hue and no grey.
 
-| Token | Dark mode | Light mode | Use |
+| Token | Light mode | Dark mode | Use |
 | --- | --- | --- | --- |
-| `background` | Black `oklch(0.17 0.008 50)` | White `oklch(0.93 0.012 85)` | The page |
-| `text` | White `oklch(0.93 0.012 85)` | Black `oklch(0.17 0.008 50)` | Names, numbers, headings |
-| `muted` | `oklch(0.74 0.02 215)` | `oklch(0.44 0.03 215)` | Labels and secondary text |
-| `lane` | Petrol `oklch(0.38 0.07 215)` | Ice `oklch(0.86 0.05 215)` | Lanes of everyone but the leader, the active round's column |
-| `surface` | Deep petrol `oklch(0.27 0.045 215)` | Soft ice `oklch(0.90 0.03 215)` | Bars, dialogs, the score pad |
-| `line` | `oklch(0.60 0.03 215)` | `oklch(0.58 0.03 215)` | Grid rules and borders of controls |
-| `action` | Signal orange `oklch(0.70 0.20 45)` | The same | The main action, the leading edge of every wipe. Text on it is black |
-| `action-text` | Signal orange `oklch(0.70 0.20 45)` | Burnt orange `oklch(0.50 0.15 42)` | Links, focus rings, the brackets on the active cell, error text |
-| `leader` | Champion yellow `oklch(0.88 0.18 98)` | The same | The leader and the champion, nothing else. Text on it is black |
+| `field` (60) | White `oklch(0.93 0.012 85)` | Black `oklch(0.17 0.008 50)` | The page, the columns, the Table |
+| `ink` (30) | Black `oklch(0.17 0.008 50)` | White `oklch(0.93 0.012 85)` | Type, rules, the navbar, the Match and Display panels, the score pad. On it, type is `field` |
+| `accent` (10) | `oklch(0.643 0.244 32)` | The same | The leader's column, the main action, the active cell and tab. On it, type is black in both modes |
 
-- Hover raises the lightness of a token by 0.04, active lowers it by 0.04, disabled halves its chroma and uses `muted` for text.
-- In light mode yellow and white are close, so the leader's lane has a black rank slab and a black front edge there.
-- The browser's own bars take `background`. The web app manifest holds one colour only, the dark mode's `background`.
+The accent is a base colour with flat steps, never a smooth gradient: `accent-press` `oklch(0.72 0.17 32)` while pressed, lighter so that black type on it keeps its contrast, and `accent-text` for text and icons under 24 px, `oklch(0.52 0.198 32)` on white and the base on black, because the base has a contrast of 3.03:1 on white and is allowed there only for large type and blocks. In the finale the rows run through all steps, from the lightest at the top to `oklch(0.52 0.198 32)` at the bottom.
+
+What another design does with grey is done with weight: secondary text is weight 400 beside 700, a placeholder is weight 300, a disabled control is an outline with weight 300. Rules are 2 px in `ink`.
 
 ## Typography
 
-| Role | Typeface | Setting |
-| --- | --- | --- |
-| Application name | Antonio | 700, upper case, black or white |
-| Player's name on the Scoreboard | Saira | Weight 700, width 75, upper case; the leader's weight 800, width 125 |
-| Totals | Saira | Weight 800, width 100, tabular figures |
-| Headings and buttons | Saira | Weight 700, width 87, upper case |
-| Text and dialogs | Saira | Weight 450, width 100, sentence case |
-| Labels, round numbers, single scores | Martian Mono | Weight 500, width 87, labels in upper case with 0.04 em of spacing |
+One family: **Archivo**, variable, width 62 to 125, weight 100 to 900. The application's name alone is set in Antonio 700, as the workspace asks, in the case "Salip".
 
-Sizes: 12, 14, 16, 20, 28, 40 px for the interface. Names and totals on the Scoreboard take their size from the height of their lane: totals 68% of it, names 46%. Line height is 1.4 for text and 1 for everything on a lane. Input text is never below 16 px, because Safari on the iPhone zooms into smaller fields.
+| Role | Setting |
+| --- | --- |
+| Name on a column | Weight 700, width 100; the leader's weight 800, width 125. As typed, no capitals forced |
+| Rank and total on a column | Weight 700, tabular figures; the leader's weight 800 |
+| Panel titles | Weight 700, 40 px on the laptop, 28 px on the tablet and the phone, tracking -0.02 em |
+| Navbar, tabs, buttons | Weight 500, 700 when active, 16 px, sentence case |
+| Text | Weight 400, 16 px |
+| Scores | Weight 500, tabular figures, 18 px |
 
-A name that is too long for its lane first narrows to width 50, then shrinks to no less than 60% of its size, and only then ends in an ellipsis; the total never shrinks for it. On a phone the totals are 56% of the lane, so that a name of eight letters of ordinary width is whole even in the shortest lane beside a total of three digits and a sign. On a tablet held upright, the widest of such names end in an ellipsis there. Letters outside Latin fall back to the system's sans serif.
+Sizes: 14, 16, 18, 28, 40 px for the workshop; on the poster the size follows the column. Line height is 1.4 for text and 0.9 for large type. Input text is never below 16 px, because Safari on the iPhone zooms into smaller fields. Letters outside Latin fall back to the system's sans serif.
+
+**The name on a column** is turned a quarter to the left, so it reads from the bottom up, and starts just above the total. All names but the leader's share one size: the largest that fills the column's width while the longest name, narrowed to width 62, still fits the height, and never less than 45% of the column's width. A name takes its own width of the typeface, 100 where it fits and down to 62 where it does not; one that is still too long ends in an ellipsis.
+
+**The totals** share one size in the same way, set by the longest one: they narrow to width 62 before they shrink. The leader's name and total are sized by the same rule in the wider column.
 
 ## Layout and Spacing
 
-Spacing in steps of 4 px. Corners are square everywhere. No shadows: layers are told apart by `surface` and `line`. The gap between lanes is 6 px.
+Spacing in steps of 8 px. Square corners, no shadows. Twelve columns on the laptop, eight on the tablet, four on the phone.
 
 ### The Scoreboard
 
-- **Header:** the match name at the left; at the right `ROUND 07/20`, the win rule, and `LIVE` or `FINAL`.
-- **Lanes** fill the rest of the height. The leader's lane is 1.6 times as tall as the others. Up to 16 lanes fit without scrolling on every device; no lane is taller than 140 px, the leader's 220 px, and on a phone 84 px and 136 px. When the lanes do not fill the height they sit in its middle. On a screen lower than 512 px, such as a zoomed window or a phone on its side, no lane is lower than 32 px and the lanes scroll.
-- **A lane** holds, from the left, the rank on a slab of its own, the name, and at its front edge, clear of the cut, the total. Its length runs from 58% of the width for the last player to 100% for the leader, in proportion to the gap between their totals. When everyone is equal, all lanes are full length.
-- **The leader's lane** goes past the margins to both edges of the screen.
+- Nothing but the columns, edge to edge, over the whole height, parted by 2 px rules. No header.
+- **A column** holds, from the top: the rank, the name, the total. Rank and total are level, flush left, and stand on the same lines in every column.
+- **Order:** rank 1 at the far left, then 2, 3, and on to the right. At most 8.
+- **Width:** all columns are equal but the leader's, which is 1.75 times as wide and never more than 56% of the screen. Joint leaders are all wide and all in the accent. When everybody leads, or nobody has a score, all are equal; without a score there is no rank and no accent.
+- The lowest 56 px stay free of content, for the navbar.
+
+It is the same on the laptop, the tablet, and the phone: only the sizes follow the width.
+
+### The navbar
+
+Two words with the logo between them, `Scoreboard`, logo, `Table`, on one `ink` block 44 px high, bottom centre, on every device. It only switches windows. On the Scoreboard it sinks out of the screen after 3 seconds without a touch, a key, or a movement of the pointer, and rises again at the next one. On the Table it stays.
+
+### The Table window
+
+Three panels.
+
+| Panel | Holds |
+| --- | --- |
+| **Table** | One row per player, one column per round, and the total: rank, name, scores. Adding, renaming, and removing players; entering scores |
+| **Match** | Win rule, number of rounds, End match or Reopen, New match, Export CSV, Import CSV |
+| **Display** | Theme mode, fullscreen, and Share with its link and QR code |
 
 | | Laptop | Tablet | Phone |
 | --- | --- | --- | --- |
-| Margins | 48 px | 32 px | 16 px |
-| Header | One line, 72 px | One line, 64 px | Two lines, 72 px |
-| Shortest lane | 58% | 62% | 78% |
+| Panels | All in view: Table on `field` over eight of the twelve columns, Match above Display on `ink` over four | Tabs at the top, one panel in view | The same as the tablet |
+| Name column | 240 px | 180 px | 120 px |
+| Round column | 72 px | 72 px | 60 px |
+| Total column | 112 px | 96 px | 72 px |
+| Row height | 56 px | 56 px | 56 px |
+| Entering scores | Keyboard | Score pad docked at the bottom, over the navbar | The same as the tablet |
 
-### The Table
+Rank, name, and total stay in place while the rounds scroll sideways. The score pad follows the input, not the width: it appears for a touch and stays away for a keyboard. The panels keep what was done in them when another is in view.
 
-One grid: rank, name, the rounds, total. The rank, the name, and the total stay in place while the rounds scroll sideways between them. After the last player a row adds a player; after the last round a column adds a round.
+### The shared page
 
-| | Laptop | Tablet | Phone |
-| --- | --- | --- | --- |
-| Name column | 240 px | 180 px | 116 px |
-| Round column | 72 px | 68 px | 60 px |
-| Total column | 112 px | 96 px | 68 px |
-| Row height | 48 px | 52 px | 52 px |
-| Entering scores | Keyboard | Score pad docked at the bottom | Score pad docked at the bottom |
+The same Scoreboard, for watching. Where the application has its navbar, it has a bar of the same form: `Fullscreen`, logo, `Theme`. It leaves and returns in the same way. The only word that may appear beside the standings is "Reconnecting", in that bar's place, while the connection is down. Opened from the home screen, the bar also holds "Back".
 
-The score pad follows the input, not the width: it appears for a touch and stays away for a keyboard.
-
-### The application around them
-
-| | Laptop | Tablet | Phone |
-| --- | --- | --- | --- |
-| Top bar | Name of the application, match name, panel switch, Share, menu, fullscreen, End match | The same, with icons for all but the switch and End match | Match name, Share, menu |
-| Bottom bar | None | None | Panel switch, End match |
-| Menu | Win rule, New match, Export CSV, Import CSV, Theme | The same | The same, and fullscreen, in a sheet from the bottom |
-
-End match and, once the match has ended, Reopen are one control, and Reopen is a plain button. New match is also offered under the last picture and under the ended Table, on the operator's device only. While the score pad is out, End match is a plain button, so that Next is the one orange action.
-
-In fullscreen and in the clean view the bars leave. Moving the pointer or tapping brings a small Exit control back for 3 seconds. The shared Scoreboard has no bars, only fullscreen and theme at the end of its header. Opened from the home screen, where the browser has no back button, it also has a way back: an arrow, "Back to Salip", at the start of the header, and a button of the same words under the message where there are no standings.
+In fullscreen and in the clean view nothing changes on the Scoreboard but the browser's bars; the navbar keeps leaving and returning, and holds "Exit" after `Table`.
 
 ## Interface Components
 
-| Component | States and behaviour |
-| --- | --- |
-| Main button | Orange, its right end cut like a lane, black text. One per view. Hover and focus as in Color; while working it shows its verb in progress, such as "Starting…". Disabled: its orange at half chroma, as a 40% wash over what it stands on, with muted text |
-| Plain button | Square, bordered with `line`, text in `text` |
-| Icon button | 44 px target, a Lucide icon of 20 px, always with an accessible name; a tooltip on hover |
-| Panel switch | Two halves, TABLE and SCOREBOARD. The chosen half is filled with `text` and set in `background` |
-| Score cell | Empty (a faint dot), filled, active (corner brackets), locked (match ended), invalid (keeps the old value and says why) |
-| Rank slab | A number, or a dash before the first score. The leader's holds a filled triangle pointing forward beside the number, so the highlight never rests on colour alone |
-| Score pad | Digits, `±`, delete, Next (orange), and Done. `±` works before or after the digits. Next goes to the next player, and after the last player to the next round. Done leaves the scores |
-| Remove player | An icon button at the end of the name cell, shown while the name has the focus and, with a mouse, while the pointer is on the row. The only player of a match has none |
-| Stepper for rounds | Minus, the number, plus; the number can be typed |
-| Dialog | Says what will happen and what is lost, in one sentence. Its buttons name the action ("Remove Raka", "Keep"), never "OK". Destructive dialogs start with the focus on the safe button |
-| Share panel | Before: one sentence and "Start sharing". Starting: the button reads "Starting…", with "Cancel". Refused: the reason in words, and "Start sharing" again. Live: the QR code, black on white in both theme modes, the link, "Copy link", the state (Live or Reconnecting), and "Stop sharing", with the line "Stopping ends this link for good." Stopping, while the server has not heard of it: one sentence that says so. While the panel is closed, the Share control says the state: Live, Reconnecting, or Stopping |
-| Shared Scoreboard states | Connecting, live, reconnecting (the last standings stay, with a label in the header), sharing ended, not live, full. Where there are no standings, the logo and the name stand where the header is, and a heading and one sentence in the middle of the screen |
-| Message | A slab at the bottom for 5 seconds, for what succeeded; errors stay until dismissed. After a copy on a phone it sits at the foot of the share sheet, and covers none of its controls |
+Every component has a form for each state and one motion between them.
 
-**First visit.** The Table with "Player 1" and "Player 2", the match name in edit mode, and one line under the grid that names the next step and disappears after the first settle.
+| Component | Form and states | Its motion |
+| --- | --- | --- |
+| Navbar and tabs | The active word is weight 700 and width 110 on the accent; the others weight 500 | The accent block slides along the bar to the new word while the letters gain and lose width |
+| Main button | An accent block, black type, flush left, an arrow at its right end. One per panel | Under the pointer the arrow travels to the edge and the letters widen; pressed, the block gives 2 px |
+| Plain button | A 2 px outline in the colour of its text | An `ink` block fills it from the left; the type changes colour where the block passes |
+| Icon button | 44 px target, a Lucide icon of 20 px, always with an accessible name | The icon shifts one step in the direction of its meaning (down for export, up for import) |
+| Choice (win rule, theme mode) | Words side by side; the chosen one on the accent | The accent block slides to the choice |
+| Stepper for rounds | Minus, the number at 40 px, plus; the number can be typed | The figure rolls up or down; the Table's columns enter or leave at the same moment |
+| Score cell | Empty, filled, active (an accent frame of 2 px), locked, invalid (keeps the old value and says why) | The frame travels from cell to cell; a settled score rolls in the total |
+| Name field | The name itself, with a 2 px rule under it while it has the focus | The rule draws from left to right |
+| Remove player | An icon button at the end of the name cell, shown while the name has the focus and, with a mouse, while the pointer is on the row. The only player has none | The row closes to the left and the others move up |
+| Score pad | Digits, `±`, delete, Next (accent), Done, on `ink`. `±` works before or after the digits. Next goes to the next player, and after the last player to the next round | It rises from the bottom edge; a pressed key fills with the accent and empties |
+| Dialog | A block at the left third on the laptop, from the bottom on the phone, in `ink`. It says in one sentence what will happen and what is lost, and its buttons name the action. A destructive one starts with the focus on the safe button | It slides in along the grid and pushes a full-screen block of `field` before it; no dimming, no fade |
+| Share | Before: one sentence and "Start sharing". Starting, with "Cancel". Refused: the reason, and "Start sharing" again. Live: the QR code, black on white in both modes, the link, "Copy link", Live or Reconnecting, and "Stop sharing" with "Stopping ends this link for good." Stopping, while the server has not heard of it | The QR code builds up row by row; on stopping it leaves the same way |
+| Message | A block at the bottom left for 5 seconds; errors stay until dismissed | Slides in from the left edge and out again |
+| Shared page without standings | Connecting, sharing ended, not live, full: a heading in the largest type that fits, and one sentence, flush left | The heading rolls from one state to the next |
+
+**First visit.** The Scoreboard with two columns, "Player 1" and "Player 2", both 0, and one main button in the navbar's place, "Enter scores", which leads to the Table. The button stays until the match holds a score, and then gives way to the navbar; the shared page never has it. On the Table one line under the grid names the next step and leaves after the first settle.
 
 **Keyboard on the Table.** Arrows move between cells. Enter goes to the next player, and after the last one to the first row of the next round. Tab leaves the scores. Escape restores the value before the edit.
+
+### The cursor
+
+With a mouse or a trackpad the application has a cursor of its own: three standing bars side by side, tall, middle, and short from the left, 20 px high in all. They are the standings in miniature, and their outline is that of an arrow; the point is the top left corner.
+
+| Where | Form |
+| --- | --- |
+| At rest | The three bars |
+| Over anything that can be clicked | The bars close up and grow into one solid block in the accent |
+| Pressed | The block flattens to half its height, and stands up again on release |
+| Over a column of the Scoreboard | The bars move apart, as wide as the column's response |
+| Over a text field or a score | Two bars leave; one thin bar stays as a caret |
+| Over something disabled | The bars lie down as three short lines |
+
+Its colour is `ink`; on `ink` it is `field`, and on the accent it is black, so it is never lost. It stays exactly on the pointer, without easing or delay: only its form moves, in `quick`. The system's own cursor stays on touch screens, in forced colours, and whenever the drawn one is not running.
 
 ## Motion
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `quick` | 120 ms, `cubic-bezier(0.2, 0, 0, 1)` | Hover, focus, press, brackets |
-| `cut` | 320 ms, `cubic-bezier(0.7, 0, 0.1, 1)` | Wipes, dialogs, the panel switch |
-| `surge` | 620 ms, `cubic-bezier(0.6, 0, 0, 1)` | Lanes moving and changing length |
+| `quick` | 140 ms, `cubic-bezier(0.3, 0, 0, 1)` | Cursor, frames, presses, letters of a control |
+| `step` | 300 ms, `cubic-bezier(0.8, 0, 0.1, 1)` | Blocks, panels, dialogs, the navbar |
+| `travel` | 600 ms, `cubic-bezier(0.8, 0, 0.1, 1)` | Columns changing places and width, the change of window |
 
-- Things accelerate hard and stop hard. Nothing bounces, floats, or fades in slowly.
-- A settle lasts at most 1.8 seconds. A new settle during it sends the running one to its end at once and plays from there.
-- Motion changes transforms, clip paths, and opacity. The width of letters is the one exception, and it changes only for a player who gains or loses the lead.
-- **Reduced motion:** nothing travels. Orders and numbers change at once with a 150 ms fade, the finale becomes its last picture, and the ambient stripes stand still.
+- Movement is horizontal or vertical, never both at once and never diagonal. No bounce, no spring, no slow fade.
+- **Figures roll:** a digit leaves upwards when the number grows and downwards when it falls, each digit on its own, the last one first.
+- **Letters widen:** what becomes active gains width and weight on the variable axes; what stops being active gives them back.
+- A settle lasts at most 1.8 seconds. A new settle during it sends the running one to its end at once.
+- Input is taken from the first frame of any animation.
+- **Reduced motion:** nothing travels, rolls, or widens step by step; states change at once with a 150 ms fade, the finale becomes its last picture, and the cursor changes form without movement.
 
 ## Effects
 
 | Effect | What the visitor sees | Where it is used | Settings | Tablet and phone |
 | --- | --- | --- | --- | --- |
-| Overtake (count-up + surge + lane crossing) | A round settles. Each change flashes at the front edge of its lane (`+25`), the totals run to their new value, the lanes surge or fall back to their new length, and whoever gained rank cuts over the lanes being passed, with an orange leading edge | Scoreboard, at every settle | Changes 200 ms, totals 500 ms, lanes `surge`, starting 40 ms apart from the last rank up. Climbers lie above the ones they pass | The same |
-| Leader takeover | A new leader's lane is cut open by a yellow wipe, breaks out to both edges of the screen, and its letters widen; the old leader's lane drains back to petrol and its letters narrow | Scoreboard, after the crossing | Wipe `cut`, opening and letters 400 ms, overlapping by half | The same; on the phone the letters switch width in one step under the wipe |
-| Row settle | Rows slide to their new order, and the leader's rank slab turns yellow | Table, at every settle | `cut`, no numbers running, no crossing edge | The same |
-| Target brackets | Four corner brackets snap on to the active cell and travel to the next one | Table | `quick`, `action-text`, 2 px | The same, following the score pad |
-| Shutter | Three cut slabs, orange, petrol, then the new panel, cross the screen from left to right | Switching panels, reopening a match, and entering fullscreen | `cut`, 60 ms apart | The same, two slabs on the phone |
-| Grid start | The lanes shoot in from the left edge, one after another, and stop in place | First view of the Scoreboard, and a viewer opening a link | `surge`, 50 ms apart. The header and the text are painted before it, so it delays nothing | The same |
-| Lane in, lane out | A new player's lane drives in from the left; a removed one leaves to the right and the others close up | Both panels | `cut` | The same |
-| Speed stripes | Faint stripes at the angle of the cut drift forward inside the leader's lane | Scoreboard, while the match is live | Black at 6%, one stripe width in 4 seconds, stopped while the page is hidden | The same on the tablet, still on the phone |
-| Finale | The header turns to `FINAL`. From the last rank up, each lane is struck by an orange cut and falls off the screen, faster and faster. The last two hold for a moment. Then the champion's yellow lane grows until it fills the screen, the name set as wide and large as fits, the total running up from zero. The final standings slide in along the bottom | Scoreboard, when a match ends | 4 seconds with 6 players, never over 7. The hold is 700 ms. Joint champions share the yellow screen in equal bands. Any key or tap skips to the last picture. Players level on a rank drop together, and the champions never drop. The last picture stays until the match is reopened or replaced; where everyone is a champion the bands are the standings, and where a screen is too low for it, such as a phone held sideways, it scrolls | The same; on the phone the standings take the lower half |
-| Slab fill | The cut end of a button slides across it and fills it | Buttons | `quick` | Not on touch: a press darkens the button at once |
+| Column rise + letter roll | The columns rise from the bottom edge one after another; the names roll in letter by letter and the totals roll up | First view of the Scoreboard, and a viewer opening a link | `travel`, 60 ms apart. The columns are painted before it, so it delays nothing | The same |
+| Overtake (figure roll + column pass) | All totals roll to their new value. Then every climbing column lifts out of the row, slides left in front of the columns it passes, and sets down in its place, while the passed ones step right | Scoreboard, at every settle | Roll 500 ms, pass `travel`, the longest climb starts first | The same |
+| Leader takeover | The accent leaves the old leader's column as one solid block, crosses to the new leader's, and fills it; that column widens and its letters widen with it, while the old one narrows back | Scoreboard, after the pass | `travel`, starting with the last third of the pass | The same; on the phone the letters change width in one step under the block |
+| Column response | The column under the pointer or the finger widens by a quarter and its letters widen; the others give way evenly; it returns by itself | Scoreboard | `step`; with a finger it returns after 1.5 seconds | By touch |
+| Change of window | The Scoreboard's columns narrow and turn into the Table's rows by leaving through the left edge, while the Table's panels enter from the right, each on its own grid step; the other way round on the way back | Navbar | `travel`, 40 ms apart | The same, with the one panel in view |
+| Half turn | The logo turns by 180 degrees and stands as before | Navbar, at every change of window; the bar of the shared page, at every press | `step`, clockwise to the Table and back again | The same |
+| Row settle | Rows step to their new places, and the leader's rank cell fills with the accent | Table, at every settle | `step` | The same |
+| Column in, column out | A new player's column opens at its place and pushes the others aside; a removed one closes | Both windows | `step` | The same |
+| Champion's poster | From the last rank up, the columns drop through the bottom edge, faster and faster. The last two stand for a moment. The champion's column sweeps the screen in the accent. The name appears in rows from the top to the bottom edge, each row at another width of the typeface, on another step of the accent, and sliding against its neighbours; then the rows run together into one name, as large as the screen allows, with the total rolling up beside it. The final standings step in along the bottom edge | Scoreboard, when a match ends | 5 seconds with 6 players, never over 7; the hold is 600 ms. Joint champions take turns in the rows and end in equal bands. Any key or tap skips to the last picture, which stays until the match is reopened or replaced | The same; on the phone the rows run up the screen, like the names on the columns, and the standings take the lower half |
 
 ## Accessibility
 
 - WCAG 2.2 level AA, in both theme modes.
-- Everything works with a keyboard alone. The focus ring is 2 px in `action-text` with a 2 px gap, on the orange and the yellow in `text`.
-- The Table is a real table with row and column headers, and each score field is named by its player and round: "Raka, round 7".
-- A settle is announced once, in one sentence, politely: "Round 7. Dina leads with 45. Raka 30. Bimo 0." On the shared Scoreboard too.
-- The leader is marked by lane size, letter width, the triangle, and the words "Leader" or "Champion" for a screen reader, not only by yellow.
-- Targets are at least 44 px on a touch screen.
-- Nothing flashes more than twice in a second.
-- The page can be zoomed to 200% without losing a function; the Scoreboard then scrolls.
+- Everything works with a keyboard alone. The focus ring is 3 px in the colour of the surrounding text with a 2 px gap. The navbar rises when the focus enters it.
+- The Scoreboard is an ordered list to a screen reader, with names read as words, not as turned letters. The Table is a real table with row and column headers, and each score field is named by its player and round: "Raka, round 7".
+- A settle is announced once, politely: "Dina leads with 45. Raka 30. Bimo 0." The end likewise: "Final. Dina wins with 145. Raka 130."
+- The leader is marked by width, weight, place, and the word "Leader" or "Champion" for a screen reader, not only by colour.
+- Targets are at least 44 px on a touch screen. Nothing flashes more than twice in a second.
+- The page can be zoomed to 200% without losing a function; the Scoreboard then scrolls sideways.
 
 ## Voice and Tone
 
-A good commentator: short, certain, and on everybody's side. Labels are nouns or verbs in capitals; sentences are plain. No exclamation marks, no jokes at a player's cost, no blame for a mistake.
+A timetable that is on everybody's side: short, exact, sentence case. No exclamation marks, no jokes at a player's cost, no blame for a mistake.
 
 | Moment | Right | Wrong |
 | --- | --- | --- |
-| Next step on a first visit | "Name your players, then enter round 1." | "Welcome to Salip! Let's get started!" |
+| First visit, on the Table | "Name your players, then enter round 1." | "Welcome to Salip! Let's get started!" |
 | Removing a player | "Remove Raka and 6 scores?" | "Are you sure?" |
 | Ending the match | "End the match? Scores are locked, and you can reopen it." | "This action will finalize the session." |
-| Starting a new match | "Start a new match? The scores of this one are lost." With no score yet: "The name and players of this one are lost." | "Reset all data?" |
+| Starting a new match | "Start a new match? The scores of this one are lost." With no score yet: "The players of this one are lost." | "Reset all data?" |
 | Sharing | "Anyone with this link can watch. Only you can edit." | "Broadcast room created successfully" |
 | Limit reached | "Sharing is full right now. Your match keeps going here; try again in a few minutes." | "Error 503" |
 | Link that ended | "Sharing ended. Ask the scorekeeper for a new link." | "Room not found" |
