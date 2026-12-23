@@ -97,6 +97,20 @@ test('keeps the columns equal when everybody leads', async ({ page }) => {
   await expect(page.locator('.column[data-lead]')).toHaveCount(2)
 })
 
+// The size of the names is taken from the height they have, so one may fill it to the pixel.
+test('writes a name that has room for it in whole', async ({ page }) => {
+  await seed(page, [['Bimo', 40], ['Dina'], ['Raka'], ['Sari']])
+  await visit(page)
+  await page.evaluate(() => document.fonts.ready)
+
+  const name = page.locator('[data-columns] > [data-lead] [data-name]')
+  const still = { animations: 'disabled' } as const
+  const drawn = await name.screenshot(still)
+  // An ellipsis changes nothing a script can read: only what is painted shows it.
+  await name.evaluate((element) => (element.style.textOverflow = 'clip'))
+  expect((await name.screenshot(still)).equals(drawn)).toBe(true)
+})
+
 test('shows 8 players without scrolling, the navbar clear of them', async ({ page }) => {
   const errors = errorsOf(page)
   await seed(page, EIGHT)

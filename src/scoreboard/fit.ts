@@ -3,6 +3,7 @@
 // sized by the same rule in the wider column.
 
 const NARROWEST = 62
+const SPARE = 2
 /** The most that a total takes of the height, in a column and in a wider one. */
 const TALLEST = 0.16
 const TALLEST_WIDE = 0.2
@@ -136,7 +137,8 @@ export function fitColumns(list: HTMLElement) {
   list.style.setProperty('--cap', `${tallest}px`)
 
   for (const group of groups) {
-    const room = Math.min(...group.map((c) => c.name.clientHeight))
+    // A name filled to the last pixel may be rounded over it, and end in an ellipsis.
+    const room = Math.min(...group.map((c) => c.name.clientHeight)) - SPARE
     const longest = Math.max(...group.map((c) => lengthAt(c.name, 100, NARROWEST, true)))
     const size = nameSize({
       column: Math.min(...group.map((c) => c.column.clientWidth)),
