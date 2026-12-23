@@ -46,11 +46,6 @@ export function SharedBoard({ id }: { id: string }) {
     }
   }, [id])
 
-  const name = snapshot?.name
-  useEffect(() => {
-    if (name) document.title = `${name} | Salip`
-  }, [name])
-
   const notice = status === 'live' || status === 'reconnecting' ? null : NOTICES[status]
   // What became of the connection, said once. The standings announce themselves.
   let said = ''

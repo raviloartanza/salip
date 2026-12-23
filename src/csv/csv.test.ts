@@ -20,7 +20,6 @@ function matchOf(
   const match = createMatch(['a', 'b'])
   return {
     ...match,
-    name: 'Friday final',
     roundCount: rounds,
     players: rows.map(([name, scores], index) => ({
       id: `id${index}`,
@@ -67,11 +66,10 @@ const FRIDAY = matchOf([
 /** A whole file with these player rows under two rounds. */
 const file = (
   players: string[],
-  head: Partial<Record<'format' | 'name' | 'rule' | 'status' | 'columns', string>> = {},
+  head: Partial<Record<'format' | 'rule' | 'status' | 'columns', string>> = {},
 ) =>
   [
     head.format ?? 'Salip match,1',
-    head.name ?? 'Match name,Friday final',
     head.rule ?? 'Win rule,Highest wins',
     head.status ?? 'Status,Live',
     '',
@@ -82,13 +80,13 @@ const file = (
 describe('the file that is written', () => {
   it('is the format of docs/ARCHITECTURE.md, in UTF-8 with a byte order mark', () => {
     expect(toCsv(FRIDAY, ',')).toBe(
-      '\uFEFFSalip match,1\r\nMatch name,Friday final\r\nWin rule,Highest wins\r\nStatus,Live\r\n' +
+      '\uFEFFSalip match,1\r\nWin rule,Highest wins\r\nStatus,Live\r\n' +
         '\r\nRank,Player,Round 1,Round 2,Total\r\n1,Dina,25,20,45\r\n2,Raka,10,20,30\r\n',
     )
   })
 
   it('takes a semicolon between its fields', () => {
-    expect(lines(FRIDAY, ';').slice(5, 7)).toEqual([
+    expect(lines(FRIDAY, ';').slice(4, 6)).toEqual([
       'Rank;Player;Round 1;Round 2;Total',
       '1;Dina;25;20;45',
     ])
@@ -104,7 +102,7 @@ describe('the file that is written', () => {
       { winRule: 'lowest', status: 'ended' },
     )
 
-    expect(lines(match).slice(2)).toEqual([
+    expect(lines(match).slice(1)).toEqual([
       'Win rule,Lowest wins',
       'Status,Ended',
       '',
@@ -122,50 +120,42 @@ describe('the file that is written', () => {
       ['Dina', [null, 0]],
     ])
 
-    expect(lines(match).slice(6, 8)).toEqual(['1,Dina,,0,0', '2,Raka,-5,,-5'])
+    expect(lines(match).slice(5, 7)).toEqual(['1,Dina,,0,0', '2,Raka,-5,,-5'])
   })
 
   it('has no rank before a score, and shows an unnamed player as it is shown', () => {
-    const match = matchOf(
-      [
-        ['', []],
-        ['Dina', []],
-      ],
-      { name: '' },
-    )
+    const match = matchOf([
+      ['', []],
+      ['Dina', []],
+    ])
 
-    expect(lines(match)[1]).toBe('Match name,')
-    expect(lines(match).slice(6, 8)).toEqual([',Player 1,,,0', ',Dina,,,0'])
+    expect(lines(match).slice(5, 7)).toEqual([',Player 1,,,0', ',Dina,,,0'])
   })
 
   it.each(['=', '+', '-', '@', '\t', '\n', '\r', '＝', '＋', '－', '＠'])(
     'keeps a spreadsheet from running a name that begins with %j',
     (sign) => {
       const name = `${sign}HYPERLINK(1)`
-      const written = toCsv(matchOf([[name, [1]]], { name }), ',')
+      const written = toCsv(matchOf([[name, [1]]]), ',')
 
-      for (const field of written.match(/(?<=Match name,|1,)"?'[^,]*/g)!) {
+      for (const field of written.match(/(?<=1,)"?'[^,]*/g)!) {
         expect(field.replace(/^"/, '').startsWith(`'${sign}`)).toBe(true)
       }
-      expect(written.match(/'/g)).toHaveLength(2)
+      expect(written.match(/'/g)).toHaveLength(1)
     },
   )
 
   it('quotes a field with a separator, a quote, or a line break, and doubles the quotes', () => {
-    const match = matchOf(
-      [
-        ['Raka, the "fast" one', [2]],
-        ['Di;na', [1]],
-      ],
-      { name: 'Friday; "final"' },
-    )
+    const match = matchOf([
+      ['Raka, the "fast" one', [2]],
+      ['Di;na', [1]],
+    ])
 
-    expect(lines(match, ',')[1]).toBe('Match name,"Friday; ""final"""')
-    expect(lines(match, ',').slice(6, 8)).toEqual([
+    expect(lines(match, ',').slice(5, 7)).toEqual([
       '1,"Raka, the ""fast"" one",2,,2',
       '2,Di;na,1,,1',
     ])
-    expect(lines(match, ';').slice(6, 8)).toEqual([
+    expect(lines(match, ';').slice(5, 7)).toEqual([
       '1;"Raka, the ""fast"" one";2;;2',
       '2;"Di;na";1;;1',
     ])
@@ -193,20 +183,25 @@ const AWKWARD = [
 ]
 
 describe('a file that Salip wrote', () => {
-  const match = matchOf(
-    // 0 - index, so that the first player's score is 0 and not -0.
-    AWKWARD.map((name, index) => [name, [0 - index, null]]),
-    { name: '=Friday, "final"; 決勝', winRule: 'lowest' },
+  // A match holds 8 players, so the awkward names take two matches.
+  const matches = [AWKWARD.slice(0, 8), AWKWARD.slice(8)].map((names) =>
+    matchOf(
+      // 0 - index, so that the first player's score is 0 and not -0.
+      names.map((name, index) => [name, [0 - index, null]]),
+      { winRule: 'lowest' },
+    ),
   )
 
   it.each([',', ';'] as const)('comes back as the same match, written with %j', (separator) => {
-    const back = imported(toCsv(match, separator))
+    for (const match of matches) {
+      const back = imported(toCsv(match, separator))
 
-    // Under this rule the last player leads, so the file lists them from the end.
-    expect(withoutIds(back)).toEqual(
-      withoutIds({ ...match, players: [...match.players].reverse() }),
-    )
-    expect(back.players.map((player) => player.id)).toEqual(match.players.map((_, i) => `new${i}`))
+      // Under this rule the last player leads, so the file lists them from the end.
+      expect(withoutIds(back)).toEqual(
+        withoutIds({ ...match, players: [...match.players].reverse() }),
+      )
+      expect(back.players.map((player) => player.id)).toEqual(match.players.map((_, i) => `new${i}`))
+    }
   })
 
   it('comes back with its empty scores, its rounds, and its status', () => {
@@ -222,14 +217,11 @@ describe('a file that Salip wrote', () => {
     expect(withoutIds(imported(toCsv(ended, ',')))).toEqual(withoutIds(ended))
   })
 
-  it('leaves unnamed players and an unnamed match unnamed', () => {
-    const match = matchOf(
-      [
-        ['', []],
-        ['', []],
-      ],
-      { name: '' },
-    )
+  it('leaves unnamed players unnamed', () => {
+    const match = matchOf([
+      ['', []],
+      ['', []],
+    ])
 
     expect(withoutIds(imported(toCsv(match, ',')))).toEqual(withoutIds(match))
   })
@@ -246,9 +238,9 @@ describe('a file that Salip wrote', () => {
     ])
   })
 
-  it('holds 16 players over 100 rounds well inside the size that is read', () => {
+  it('holds 8 players over 100 rounds well inside the size that is read', () => {
     const match = matchOf(
-      Array.from({ length: 16 }, (_, index) => [
+      Array.from({ length: 8 }, (_, index) => [
         `${index}`.repeat(12).slice(0, 24),
         Array.from({ length: 100 }, () => -99_999),
       ]),
@@ -258,7 +250,7 @@ describe('a file that Salip wrote', () => {
     const written = toCsv(match, ',')
 
     expect(bytes(written).length).toBeLessThan(MAX_CSV_BYTES / 4)
-    expect(imported(written).players).toHaveLength(16)
+    expect(imported(written).players).toHaveLength(8)
   })
 })
 
@@ -268,7 +260,6 @@ describe('a file that a spreadsheet saved again', () => {
   it('may have every line filled with separators, the empty one too', () => {
     const saved = [
       'Salip match,1,,,',
-      'Match name,Friday final,,,',
       'Win rule,Highest wins,,,',
       'Status,Live,,,',
       ',,,,',
@@ -326,39 +317,46 @@ describe('a file that cannot be read', () => {
     ['is another CSV file', 'name,score\nRaka,2', 1, 'This is not a CSV file that Salip exported.'],
     ['is not text', new Uint8Array([80, 75, 3, 4, 0, 0, 255, 254]), 1, 'This is not a CSV file that Salip exported.'],
     ['is of another version', file(ROWS, { format: 'Salip match,2' }), 1, 'This file is of version "2", which Salip cannot read.'],
-    ['has no match name', file(ROWS, { name: 'Friday final' }), 2, 'Expected "Match name" and the name.'],
-    ['has a name too long for a match', file(ROWS, { name: `Match name,${'x'.repeat(61)}` }), 2, 'The name of the match holds up to 60 characters.'],
-    ['says more on the line of the name', file(ROWS, { name: 'Match name,Friday,final' }), 2, 'There is more in this row than Salip wrote.'],
-    ['has a win rule of its own', file(ROWS, { rule: 'Win rule,Most wins' }), 3, 'Expected "Win rule" and "Highest wins" or "Lowest wins".'],
-    ['has a status of its own', file(ROWS, { status: 'Status,Paused' }), 4, 'Expected "Status" and "Live" or "Ended".'],
-    ['has other headings', file(ROWS, { columns: 'Player,Round 1,Round 2,Total' }), 6, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
-    ['has a heading too few', file(ROWS, { columns: 'Rank,Player,Round 1,Round 3,Total' }), 6, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
-    ['has no rounds', file(ROWS, { columns: 'Rank,Player,Total' }), 6, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
-    ['ends before the headings', 'Salip match,1\nMatch name,\nWin rule,Highest wins\nStatus,Live\n', 5, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
-    ['has no players', file([]), 7, 'The file holds no player.'],
-    ['has a name too long for a player', file([`1,${'x'.repeat(25)},1,2,3`]), 7, 'A name holds up to 24 characters.'],
-    ['has a score that is no number', file(['1,Dina,abc,20,45']), 7, '"abc" is not a score.'],
-    ['has a score that is only a sign', file(['1,Dina,-,20,45']), 7, '"-" is not a score.'],
-    ['has a score that is not whole', file(['1,Dina,2.5,20,45']), 7, '"2.5" is not a score.'],
-    ['has a score out of range', file(['1,Dina,100000,20,45']), 7, '"100000" is not a score.'],
-    ['has a value past the columns', file(['1,Dina,25,20,45,7']), 7, 'There is more in this row than there are columns.'],
-    ['has a quote that never closes', file(['1,"Dina,25,20,45', '2,Raka,1,2,3']), 7, 'A quote is opened and never closed.'],
-    ['is ended without a score', file([',Dina,,,0'], { status: 'Status,Ended' }), 4, 'A match without a score cannot be ended.'],
+    ['says more on the line of the win rule', file(ROWS, { rule: 'Win rule,Highest wins,always' }), 2, 'There is more in this row than Salip wrote.'],
+    ['has a win rule of its own', file(ROWS, { rule: 'Win rule,Most wins' }), 2, 'Expected "Win rule" and "Highest wins" or "Lowest wins".'],
+    ['has a status of its own', file(ROWS, { status: 'Status,Paused' }), 3, 'Expected "Status" and "Live" or "Ended".'],
+    ['has other headings', file(ROWS, { columns: 'Player,Round 1,Round 2,Total' }), 5, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
+    ['has a heading too few', file(ROWS, { columns: 'Rank,Player,Round 1,Round 3,Total' }), 5, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
+    ['has no rounds', file(ROWS, { columns: 'Rank,Player,Total' }), 5, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
+    ['ends before the headings', 'Salip match,1\nWin rule,Highest wins\nStatus,Live\n', 4, 'Expected the headings Rank, Player, Round 1 and so on, and Total.'],
+    ['has no players', file([]), 6, 'The file holds no player.'],
+    ['has a name too long for a player', file([`1,${'x'.repeat(25)},1,2,3`]), 6, 'A name holds up to 24 characters.'],
+    ['has a score that is no number', file(['1,Dina,abc,20,45']), 6, '"abc" is not a score.'],
+    ['has a score that is only a sign', file(['1,Dina,-,20,45']), 6, '"-" is not a score.'],
+    ['has a score that is not whole', file(['1,Dina,2.5,20,45']), 6, '"2.5" is not a score.'],
+    ['has a score out of range', file(['1,Dina,100000,20,45']), 6, '"100000" is not a score.'],
+    ['has a value past the columns', file(['1,Dina,25,20,45,7']), 6, 'There is more in this row than there are columns.'],
+    ['has a quote that never closes', file(['1,"Dina,25,20,45', '2,Raka,1,2,3']), 6, 'A quote is opened and never closed.'],
+    ['is ended without a score', file([',Dina,,,0'], { status: 'Status,Ended' }), 3, 'A match without a score cannot be ended.'],
   ] as const)('%s', (_, content, row, message) => {
     expect(errors(content)).toEqual([{ row, message }])
   })
 
-  it('holds more than 16 players', () => {
-    const players = Array.from({ length: 18 }, (_, index) => `1,P${index},1,2,3`)
+  it('has the line of a match name, which no file of Salip holds', () => {
+    const content = file(ROWS, { rule: 'Match name,Friday final\nWin rule,Highest wins' })
 
-    expect(errors(file(players))).toEqual([{ row: 23, message: 'A match holds up to 16 players.' }])
+    expect(errors(content)[0]).toEqual({
+      row: 2,
+      message: 'Expected "Win rule" and "Highest wins" or "Lowest wins".',
+    })
+  })
+
+  it('holds more than 8 players', () => {
+    const players = Array.from({ length: 10 }, (_, index) => `1,P${index},1,2,3`)
+
+    expect(errors(file(players))).toEqual([{ row: 14, message: 'A match holds up to 8 players.' }])
   })
 
   it('holds more than 100 rounds', () => {
     const rounds = Array.from({ length: 101 }, (_, index) => `Round ${index + 1}`)
 
     expect(errors(file(ROWS, { columns: `Rank,Player,${rounds},Total` }))).toEqual([
-      { row: 6, message: 'A match holds up to 100 rounds.' },
+      { row: 5, message: 'A match holds up to 100 rounds.' },
     ])
   })
 
@@ -373,7 +371,7 @@ describe('a file that cannot be read', () => {
       rule: 'Win rule,Most wins',
     })
 
-    expect(errors(content).map(({ row }) => row)).toEqual([3, 7, 8])
+    expect(errors(content).map(({ row }) => row)).toEqual([2, 6, 7])
   })
 
   it('cuts a long value short where it names it', () => {
@@ -407,19 +405,9 @@ describe('what is said of a file that cannot be read', () => {
 })
 
 describe('how the file is named and separated', () => {
-  const day = new Date(2026, 11, 2, 23, 59)
-
-  it('is named after the match and the day of the device', () => {
-    expect(csvFileName(FRIDAY, day)).toBe('Friday final 2026-12-02.csv')
-    expect(csvFileName({ ...FRIDAY, name: '  ' }, day)).toBe('Untitled match 2026-12-02.csv')
-    expect(csvFileName({ ...FRIDAY, name: '決勝' }, day)).toBe('決勝 2026-12-02.csv')
-  })
-
-  it('leaves out what a file name cannot hold', () => {
-    expect(csvFileName({ ...FRIDAY, name: '../a/b\\c:d*e?"f<g>h|' }, day)).toBe(
-      'a b c d e f g h 2026-12-02.csv',
-    )
-    expect(csvFileName({ ...FRIDAY, name: '///' }, day)).toBe('Untitled match 2026-12-02.csv')
+  it('is named after the application and the day of the device', () => {
+    expect(csvFileName(new Date(2026, 11, 2, 23, 59))).toBe('salip-2026-12-02.csv')
+    expect(csvFileName(new Date(2027, 0, 9, 0, 1))).toBe('salip-2027-01-09.csv')
   })
 
   it('takes a semicolon where decimals are written with a comma', () => {

@@ -1,7 +1,8 @@
 // How a match ends and the next one takes its place, from the application's controls (PRD, FR-15
 // to FR-17 and FR-19).
 import { useCallback, useEffect, useState } from 'react'
-import { endMatch, hasScore, matchTitle, newMatch } from '@/match/match'
+import { flushSync } from 'react-dom'
+import { endMatch, hasScore, newMatch } from '@/match/match'
 import type { Match } from '@/match/model'
 import type { Memory } from '@/scoreboard/memory'
 import { type MatchStore, newId } from '@/store/store'
@@ -18,7 +19,7 @@ function leaveField() {
 }
 
 /** What a match that is replaced takes with it. */
-const lost = (match: Match) => (hasScore(match) ? 'The scores' : 'The name and players')
+const lost = (match: Match) => (hasScore(match) ? 'The scores' : 'The players')
 
 export function useMatchEnd(
   store: MatchStore,
@@ -60,7 +61,8 @@ export function useMatchEnd(
     store.settle()
     const start = (order: string[] | null, byKeyboard: boolean) =>
       afterPaint(() => {
-        store.change((now) => newMatch(now, newId, order))
+        // Drawn at once: the field that takes the focus belongs to a player of the new match.
+        flushSync(() => store.change((now) => newMatch(now, newId, order)))
         // What was pressed may have gone with the old match. A finger gets no keyboard opened.
         if (byKeyboard) focusName()
       })
@@ -80,9 +82,8 @@ export function useMatchEnd(
     (imported: Match) => {
       leaveField()
       store.settle()
-      const name = matchTitle(imported.name)
       setQuestion({
-        sentence: `Replace this match with "${name}"? ${lost(store.getState().match)} of this one are lost.`,
+        sentence: `Replace this match with the one in the file? ${lost(store.getState().match)} of this one are lost.`,
         action: 'Replace match',
         act: () => afterPaint(() => store.change(() => imported)),
         exportFirst: true,

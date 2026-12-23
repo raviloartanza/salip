@@ -68,10 +68,6 @@ const only = (name: 'unknown' | 'full') =>
 const cutStream = (controller: ReadableStreamDefaultController) =>
   controller.error(new DOMException('The server stops', 'AbortError'))
 
-/** `change` is left out: it says how a total got where it is, not what is shown. */
-const contentOf = ({ standings, ...snapshot }: Snapshot) =>
-  JSON.stringify([snapshot, standings.map(({ id, name, total, rank }) => [id, name, total, rank])])
-
 /** The hash of the operator key in `Authorization: Bearer <64 hex digits>`. */
 function keyHashOf(authorization: string | null): Buffer | null {
   const key = /^Bearer ([0-9a-f]{64})$/.exec(authorization ?? '')?.[1]
@@ -118,7 +114,8 @@ export function createRelay(): Relay {
   }
 
   function update(id: string, share: Share, snapshot: Snapshot) {
-    const content = contentOf(snapshot)
+    // The validation that read it gives the fields in one order, so the text says what is shown.
+    const content = JSON.stringify(snapshot)
     // A repeated snapshot neither reaches the viewers nor extends the life of the share.
     if (content === share.content) return
     share.snapshot = snapshot
@@ -218,7 +215,7 @@ export function createRelay(): Relay {
       shares.set(id, {
         keyHash,
         snapshot: sent.snapshot,
-        content: contentOf(sent.snapshot),
+        content: JSON.stringify(sent.snapshot),
         viewers: new Set(),
         expiry: expireLater(id),
       })

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { createMatch, renameMatch } from '@/match/match'
+import { createMatch, renamePlayer } from '@/match/match'
 import { takeSnapshot } from '@/match/standings'
 import { idOf } from '@/relay/id'
 import { DELETE, GET, PUT } from './route'
@@ -15,8 +15,8 @@ function operator() {
 }
 type Operator = ReturnType<typeof operator>
 
-const snapshot = (name: string) =>
-  takeSnapshot(renameMatch(createMatch(['a', 'b']), name), null)
+/** A snapshot known again by its first player's name. */
+const snapshot = (name: string) => takeSnapshot(renamePlayer(createMatch(['a', 'b']), 'a', name))
 
 const context = (id: string) => ({ params: Promise.resolve({ id }) })
 

@@ -22,5 +22,4 @@ export function matchOf(
 export const snapshotOf = (
   rows: Record<string, (number | null)[]>,
   change: Partial<Match> = {},
-  before: Snapshot | null = null,
-): Snapshot => takeSnapshot(matchOf(rows, change), before)
+): Snapshot => takeSnapshot(matchOf(rows, change))

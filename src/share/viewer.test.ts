@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createMatch, renameMatch } from '@/match/match'
+import { createMatch, renamePlayer } from '@/match/match'
 import { takeSnapshot } from '@/match/standings'
 import { fakePage, fakeStreams } from './testing'
 import { watchShare } from './viewer'
@@ -12,7 +12,8 @@ afterEach(() => {
 
 const ID = 'csm7nbfrca'
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
-const snap = (name: string) => takeSnapshot(renameMatch(createMatch(['a', 'b']), name), null)
+/** A snapshot known again by its first player's name. */
+const snap = (name: string) => takeSnapshot(renamePlayer(createMatch(['a', 'b']), 'a', name))
 
 function setup(id = ID) {
   const streams = fakeStreams()
@@ -84,9 +85,11 @@ describe('watching a share', () => {
   it('takes the control characters and direction marks out of the names', () => {
     const { viewer, streams } = setup()
 
-    streams.send('snapshot', JSON.stringify({ ...snap('x'), name: 'Fri\u202Eday\u0007' }))
+    const sent = snap('x')
+    sent.standings[0].name = 'Fri\u202Eday\u0007'
+    streams.send('snapshot', JSON.stringify(sent))
 
-    expect(viewer.getState().snapshot?.name).toBe('Friday')
+    expect(viewer.getState().snapshot?.standings[0].name).toBe('Friday')
   })
 })
 

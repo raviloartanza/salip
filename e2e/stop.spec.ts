@@ -14,7 +14,7 @@ import { newKey, shareIdOf } from '../src/share/id'
 // No screen is involved.
 test.skip(() => test.info().project.name !== 'laptop')
 
-const body = JSON.stringify(takeSnapshot(createMatch(['a', 'b']), null))
+const body = JSON.stringify(takeSnapshot(createMatch(['a', 'b'])))
 
 async function freePort() {
   const probe = createServer().listen(0, '127.0.0.1')

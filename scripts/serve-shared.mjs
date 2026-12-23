@@ -5,16 +5,12 @@ import './serve-build.mjs'
 
 const snapshot = {
   version: 1,
-  name: 'Friday final',
-  winRule: 'highest',
   status: 'live',
-  round: { last: 7, count: 20 },
   standings: ['Dina', 'Raka', 'Bimo', 'Sari', 'Tono', 'Wulan', 'Agus', 'Maya'].map((name, place) => ({
     id: name,
     name,
     total: 180 - place * 25,
     rank: place + 1,
-    change: 0,
   })),
 }
 

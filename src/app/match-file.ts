@@ -8,7 +8,7 @@ export function saveMatchFile(match: Match) {
   const text = toCsv(match, separatorFor((1.5).toLocaleString(navigator.language)))
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
-  link.download = csvFileName(match, new Date())
+  link.download = csvFileName(new Date())
   link.click()
   // The browser has to have read it first.
   setTimeout(URL.revokeObjectURL, 60_000, link.getAttribute('href'))

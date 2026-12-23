@@ -18,7 +18,6 @@ import { EndControl } from './end-control'
 import { ExitControl } from './exit-control'
 import { readMatchFile, saveMatchFile } from './match-file'
 import { MatchMenu } from './match-menu'
-import { MatchName } from './match-name'
 import type { Panel } from './panel'
 import { ShareControl } from './share-control'
 import { useFullscreen } from './use-fullscreen'
@@ -80,8 +79,11 @@ export function Application() {
   const motion = useMotion()
   const [memory] = useState(createMemory)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
-  const nameField = useRef<HTMLInputElement>(null)
-  const focusName = useCallback(() => nameField.current?.focus(), [])
+  const table = useRef<HTMLDivElement>(null)
+  const focusName = useCallback(
+    () => table.current?.querySelector<HTMLInputElement>('[data-name]')?.focus(),
+    [],
+  )
   const { question, close, askToEnd, askForNew, askToImport } = useMatchEnd(
     store,
     memory,
@@ -99,7 +101,6 @@ export function Application() {
     setShown(panel)
     setLeaving(motion && !preview ? shown : null)
   }
-  const table = useRef<HTMLDivElement>(null)
   const board = useRef<HTMLDivElement>(null)
 
   // Leaving the Table is leaving the scores, however it was left: they settle.
@@ -163,11 +164,7 @@ export function Application() {
             Salip
           </span>
         </h1>
-        <div className="min-w-0 flex-1">
-          <div className="max-w-2xl" data-preview={preview || undefined} inert={preview}>
-            <MatchName store={store} ref={nameField} />
-          </div>
-        </div>
+        <div className="min-w-0 flex-1" />
         <PanelSwitch panel={panel} onChoose={choose} className="max-md:hidden" />
         <ShareControl store={store} preview={preview} />
         <MatchMenu

@@ -35,7 +35,7 @@ describe('a reopened match', () => {
     const ended = snapshotOf(rows, { status: 'ended' })
     const view = render(<Scoreboard snapshot={ended} />)
 
-    view.rerender(<Scoreboard snapshot={snapshotOf(rows, {}, ended)} />)
+    view.rerender(<Scoreboard snapshot={snapshotOf(rows)} />)
 
     const board = screen.getByRole('main', { name: 'Scoreboard' })
     expect(board.querySelector('[data-final]')).not.toBeNull()

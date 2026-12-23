@@ -1,9 +1,10 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import { createMatch, renameMatch } from '../src/match/match'
+import { createMatch, renamePlayer } from '../src/match/match'
 import { takeSnapshot } from '../src/match/standings'
 import { newKey, shareIdOf } from '../src/share/id'
 
-const snapshot = (name: string) => takeSnapshot(renameMatch(createMatch(['a', 'b']), name), null)
+/** A snapshot known again by its first player's name. */
+const snapshot = (name: string) => takeSnapshot(renamePlayer(createMatch(['a', 'b']), 'a', name))
 
 /** The limits count by address, and every test of every size runs against the one server. */
 const address = () => `10.${crypto.getRandomValues(new Uint8Array(3)).join('.')}`
@@ -30,7 +31,7 @@ async function watch(page: Page, path: string) {
     const stream = new EventSource(url)
     for (const event of ['snapshot', 'ended', 'unknown', 'full']) {
       stream.addEventListener(event, ({ data }: MessageEvent<string>) => {
-        told.push([event, data && JSON.parse(data).name])
+        told.push([event, data && JSON.parse(data).standings[0].name])
         if (event !== 'snapshot') stream.close()
       })
     }

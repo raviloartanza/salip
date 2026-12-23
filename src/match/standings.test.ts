@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addPlayer,
   createMatch,
+  endMatch,
   removePlayer,
   renamePlayer,
   setRoundCount,
@@ -24,7 +25,7 @@ function match(rows: Record<string, (number | null)[]>): Match {
 }
 
 const standingsOf = (subject: Match) =>
-  takeSnapshot(subject, null).standings.map(({ name, total, rank }) => [name, total, rank])
+  takeSnapshot(subject).standings.map(({ name, total, rank }) => [name, total, rank])
 
 describe('standings', () => {
   it('ranks nobody and keeps the order of adding until the match holds a score', () => {
@@ -69,7 +70,7 @@ describe('standings', () => {
   it('shows "Player N" by the order of adding, wherever the player stands', () => {
     const subject = setScore(createMatch(['a', 'b']), 'b', 1, 9)
 
-    expect(takeSnapshot(subject, null).standings.map((row) => row.name)).toEqual([
+    expect(takeSnapshot(subject).standings.map((row) => row.name)).toEqual([
       'Player 2',
       'Player 1',
     ])
@@ -77,64 +78,47 @@ describe('standings', () => {
 })
 
 describe('the snapshot', () => {
-  it('holds the name, the win rule, the status, and the rounds', () => {
+  it('holds the status and the standings, and nothing else', () => {
     const subject = match({ Raka: [1, null, 3], Dina: [null, 2] })
 
-    expect(takeSnapshot(subject, null)).toMatchObject({
+    expect(takeSnapshot(subject)).toEqual({
       version: 1,
-      name: 'Untitled match',
-      winRule: 'highest',
       status: 'live',
-      round: { last: 3, count: 20 },
+      standings: [
+        { id: 'Raka', name: 'Raka', total: 4, rank: 1 },
+        { id: 'Dina', name: 'Dina', total: 2, rank: 2 },
+      ],
     })
   })
 
-  it('knows the last round that still holds a score when rounds are removed', () => {
-    const subject = match({ Raka: [1, null, 3], Dina: [null, 2] })
-
-    expect(takeSnapshot(setRoundCount(subject, 2), null).round).toEqual({ last: 2, count: 2 })
-    expect(takeSnapshot(createMatch(['a', 'b']), null).round).toEqual({ last: 0, count: 20 })
-  })
-
-  it('says how far each total moved since the snapshot before', () => {
-    const first = takeSnapshot(match({ Raka: [10], Dina: [20] }), null)
-    const next = takeSnapshot(match({ Raka: [10, 25], Dina: [20, -5], Bimo: [4] }), first)
-
-    expect(first.standings.map((row) => row.change)).toEqual([0, 0])
-    expect(next.standings.map((row) => [row.name, row.change])).toEqual([
-      ['Raka', 25],
-      ['Dina', -5],
-      // A player with no total before has not moved.
-      ['Bimo', 0],
-    ])
-  })
-
-  it('counts two snapshots as the same when only the changes differ', () => {
+  it('counts two snapshots as the same when they show the same', () => {
     const subject = match({ Raka: [10], Dina: [20] })
-    const first = takeSnapshot(subject, takeSnapshot(match({ Raka: [], Dina: [] }), null))
+    const first = takeSnapshot(subject)
 
-    expect(sameSnapshot(first, takeSnapshot(subject, first))).toBe(true)
-    expect(sameSnapshot(first, takeSnapshot(setWinRule(subject, 'lowest'), first))).toBe(false)
-    expect(sameSnapshot(first, takeSnapshot(removePlayer(subject, 'Raka'), first))).toBe(false)
-    expect(sameSnapshot(first, takeSnapshot(setRoundCount(subject, 3), first))).toBe(false)
+    expect(sameSnapshot(first, takeSnapshot(subject))).toBe(true)
+    // Neither the number of rounds nor an empty score is anything that is shown.
+    expect(sameSnapshot(first, takeSnapshot(setRoundCount(subject, 3)))).toBe(true)
+    expect(sameSnapshot(first, takeSnapshot(setWinRule(subject, 'lowest')))).toBe(false)
+    expect(sameSnapshot(first, takeSnapshot(removePlayer(subject, 'Raka')))).toBe(false)
+    expect(sameSnapshot(first, takeSnapshot(endMatch(subject)))).toBe(false)
   })
 })
 
 describe('the sentence that announces a settle', () => {
-  const sentence = (subject: Match) => describeStandings(takeSnapshot(subject, null))
+  const sentence = (subject: Match) => describeStandings(takeSnapshot(subject))
 
-  it('names the round, the leader, and everyone after', () => {
+  it('names the leader and everyone after', () => {
     const rows = { Raka: [10, 20], Dina: [20, 25], Bimo: [0, 0] }
 
-    expect(sentence(match(rows))).toBe('Round 2. Dina leads with 45. Raka 30. Bimo 0.')
+    expect(sentence(match(rows))).toBe('Dina leads with 45. Raka 30. Bimo 0.')
   })
 
   it('names joint leaders together and writes a negative total with a minus', () => {
     expect(sentence(match({ Raka: [5], Dina: [5], Bimo: [-3] }))).toBe(
-      'Round 1. Raka and Dina lead with 5. Bimo −3.',
+      'Raka and Dina lead with 5. Bimo −3.',
     )
     expect(sentence(match({ Raka: [5], Dina: [5], Bimo: [5] }))).toBe(
-      'Round 1. Raka, Dina, and Bimo lead with 5.',
+      'Raka, Dina, and Bimo lead with 5.',
     )
   })
 
@@ -144,7 +128,7 @@ describe('the sentence that announces a settle', () => {
 })
 
 describe('the sentence that announces the end', () => {
-  const sentence = (subject: Match) => describeFinal(takeSnapshot(subject, null))
+  const sentence = (subject: Match) => describeFinal(takeSnapshot(subject))
 
   it('names the champion and everyone after', () => {
     expect(sentence(match({ Raka: [130], Dina: [145], Bimo: [98] }))).toBe(

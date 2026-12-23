@@ -70,11 +70,9 @@ export function changes(from: Snapshot, to: Snapshot): Map<string, number> {
 }
 
 /** Whether scores settled between two snapshots, and not only a name or a win rule changed. */
-export const settled = (from: Snapshot, to: Snapshot): boolean =>
-  from.round.last !== to.round.last || changes(from, to).size > 0
-
-export function roundLabel({ last, count }: Snapshot['round']): string {
-  const digits = Math.max(2, String(count).length)
-  const pad = (round: number) => String(round).padStart(digits, '0')
-  return `Round ${pad(last)}/${pad(count)}`
+export function settled(from: Snapshot, to: Snapshot): boolean {
+  if (changes(from, to).size > 0) return true
+  // A first score of 0 moves no total, and ranks everyone.
+  const ranked = (snapshot: Snapshot) => snapshot.standings.some((row) => row.rank !== null)
+  return ranked(from) !== ranked(to)
 }

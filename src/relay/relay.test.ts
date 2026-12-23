@@ -21,19 +21,16 @@ function operator(n: number) {
   return { id, key: `Bearer ${key}` }
 }
 
+/** `name` is the first player's, by which a test knows the snapshot again. */
 function snapshot(name = 'Friday final', players = 2, total = 0): Snapshot {
   return {
     version: 1,
-    name,
-    winRule: 'highest',
     status: 'live',
-    round: { last: 1, count: 20 },
     standings: Array.from({ length: players }, (_, index) => ({
       id: `player-${index}`.padEnd(64, 'x'),
-      name: `Player ${index}`.padEnd(24, '.'),
+      name: index === 0 ? name : `Player ${index}`.padEnd(24, '.'),
       total,
       rank: index + 1,
-      change: 0,
     })),
   }
 }
@@ -78,11 +75,11 @@ function watch(relay: Relay, n: number, visitor = 'viewer') {
   return { reader, chunk, next, quiet, abort: () => connection.abort() }
 }
 
-/** The name of the share's next snapshot, or the event that came instead. */
+/** The first name of the share's next snapshot, or the event that came instead. */
 const heard = async (viewer: ReturnType<typeof watch>) => {
   const told = await viewer.next()
   if (told?.event !== 'snapshot') return told?.event ?? null
-  return (JSON.parse(told.data) as Snapshot).name
+  return (JSON.parse(told.data) as Snapshot).standings[0].name
 }
 
 const refusedWith = (error: string) => ({ ok: false, error })
@@ -158,11 +155,9 @@ describe('watching', () => {
     await put(relay, 1)
     const viewer = watch(relay, 1)
     await viewer.next()
-    const moved = snapshot()
-    moved.standings[0].change = 25
 
     await put(relay, 1)
-    await put(relay, 1, moved)
+    await put(relay, 1, snapshot())
 
     await expect(viewer.quiet()).resolves.toBe(true)
   })
@@ -418,7 +413,12 @@ describe('the limits of viewers', () => {
 })
 
 describe('a viewer that does not read', () => {
-  const large = (n: number) => snapshot(String(n).padStart(2, '0'), 16)
+  /** With names that JSON writes longest, so that 64 KB fill within the updates of one minute. */
+  const large = (n: number) => {
+    const made = snapshot(String(n).padStart(3, '0'), 8)
+    for (const row of made.standings.slice(1)) row.name = '\ud800'.repeat(24)
+    return made
+  }
   const bytes = (n: number) =>
     new TextEncoder().encode(`event: snapshot\ndata: ${JSON.stringify(large(n))}\n\n`).byteLength
 
@@ -440,8 +440,8 @@ describe('a viewer that does not read', () => {
     await sendNext()
 
     await expect(idle.reader.read()).rejects.toMatchObject({ name: 'AbortError' })
-    await expect(heard(watch(relay, 1))).resolves.toBe(large(sent).name)
-    await expect(heard(others[0])).resolves.toBe(large(sent).name)
+    await expect(heard(watch(relay, 1))).resolves.toBe(large(sent).standings[0].name)
+    await expect(heard(others[0])).resolves.toBe(large(sent).standings[0].name)
   })
 
   it('leaves no timer behind', async () => {

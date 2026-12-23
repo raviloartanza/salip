@@ -7,10 +7,9 @@ import type { BoardHandle, BoardPlay } from '@/motion/board'
 import { drift } from '@/motion/ambient'
 import { gridStart } from '@/motion/grid-start'
 import { useMotion } from '@/motion/use-motion'
-import { WIN_RULE_NAMES } from '@/ui/win-rules'
 import { FinalPicture } from './final-picture'
 import { fitChampion, fitNames } from './fit'
-import { behind, finaleOrder, roundLabel, settled, viewOf } from './lanes'
+import { behind, finaleOrder, settled, viewOf } from './lanes'
 import { createMemory, type Memory } from './memory'
 import { useWakeLock } from './wake-lock'
 
@@ -211,9 +210,9 @@ export function Scoreboard({
   )
 }
 
-/** The match name, the round, the win rule, and the status. */
+/** The status. */
 export function BoardHead({
-  snapshot: { name, round, winRule, status },
+  snapshot: { status },
   reconnecting = false,
 }: {
   snapshot: Snapshot
@@ -221,10 +220,7 @@ export function BoardHead({
 }) {
   return (
     <header className="board-head">
-      <h2 className="board-name">{name}</h2>
       <p className="board-facts label">
-        <span>{roundLabel(round)}</span>
-        <span>{WIN_RULE_NAMES[winRule]}</span>
         <span className="board-status" data-reconnecting={reconnecting || undefined}>
           {reconnecting ? 'Reconnecting' : status === 'live' ? 'Live' : 'Final'}
         </span>

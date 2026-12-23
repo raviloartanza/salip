@@ -1,6 +1,11 @@
 // Stand-ins for the server, the window, and the event stream, for the tests.
 
-export type Sent = { method: string; path: string; key: string; body: { name: string } | null }
+export type Sent = {
+  method: string
+  path: string
+  key: string
+  body: { standings: { name: string }[] } | null
+}
 
 type Reply = { status: number; error?: string } | 'down'
 
@@ -33,8 +38,9 @@ export function fakeServer() {
   return {
     requests,
     fetch,
-    /** The requests as "PUT <match name>" and "DELETE". */
-    log: () => requests.map(({ method, body }) => `${method} ${body?.name ?? ''}`.trim()),
+    /** The requests as "PUT <first name of the standings>" and "DELETE". */
+    log: () =>
+      requests.map(({ method, body }) => `${method} ${body?.standings[0].name ?? ''}`.trim()),
     answer(status: number, error?: string) {
       reply = { status, error }
     },

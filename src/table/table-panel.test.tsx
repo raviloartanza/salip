@@ -51,10 +51,13 @@ describe('the empty match', () => {
   })
 
   it('names the next step until the first settle', () => {
-    const store = open()
-    expect(screen.getByText('Name the match and players, then enter round 1.')).toBeTruthy()
-    act(() => store.change((match) => ({ ...match, name: 'Friday' })))
+    open()
     expect(screen.getByText('Name your players, then enter round 1.')).toBeTruthy()
+    enter(screen.getByRole('textbox', { name: 'Name of player 1' }), 'Raka')
+    enter(screen.getByRole('textbox', { name: 'Name of player 2' }), 'Dina')
+    expect(screen.getByText('Enter round 1.')).toBeTruthy()
+    enter(screen.getByRole('textbox', { name: 'Name of player 1' }), '')
+    enter(screen.getByRole('textbox', { name: 'Name of player 2' }), '')
 
     enter(score('Player 1', 1), '5')
     blur()
@@ -99,17 +102,16 @@ describe('the settle moment', () => {
   })
 
   it('is announced in one sentence, and not again after a rename', () => {
-    const store = open()
+    open()
     enter(score('Player 2', 1), '9')
     blur()
     const said = () => screen.getByTestId('announcement').textContent
 
-    expect(said()).toBe('Round 1. Player 2 leads with 9. Player 1 0.')
+    expect(said()).toBe('Player 2 leads with 9. Player 1 0.')
 
-    act(() => store.change((match) => ({ ...match, name: 'Friday' })))
     enter(screen.getByRole('textbox', { name: 'Name of player 2' }), 'Dina')
 
-    expect(said()).toBe('Round 1. Player 2 leads with 9. Player 1 0.')
+    expect(said()).toBe('Player 2 leads with 9. Player 1 0.')
   })
 
   it('keeps one row element for each player while the order changes', () => {
@@ -366,12 +368,12 @@ describe('rounds', () => {
 describe('players', () => {
   const add = () => screen.queryByRole('button', { name: 'Add player' })
 
-  it('are added up to 16', () => {
+  it('are added up to 8', () => {
     open()
 
-    for (let i = 2; i < 16; i++) fireEvent.click(add()!)
+    for (let i = 2; i < 8; i++) fireEvent.click(add()!)
 
-    expect(rows()).toHaveLength(16)
+    expect(rows()).toHaveLength(8)
     expect(add()).toBeNull()
   })
 

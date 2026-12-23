@@ -1,5 +1,5 @@
 // Every change to a match: a function from a match to a new one. A change that is refused, or that
-// changes nothing, gives back the match it was given. An ended match takes only a new name.
+// changes nothing, gives back the match it was given. An ended match takes no change.
 import { LIMITS, type Match, type Player, type WinRule } from './model'
 
 /** Control characters, and the characters that reverse the direction of text (docs/SECURITY.md). */
@@ -19,8 +19,6 @@ function fit(name: string, max: number): string {
   return fitted
 }
 
-export const matchTitle = (name: string): string => name.trim() || 'Untitled match'
-
 /** `index` is the player's place in the order of adding. */
 export const shownName = (player: { name: string }, index: number): string =>
   player.name.trim() || `Player ${index + 1}`
@@ -36,17 +34,11 @@ const newPlayer = (id: string, rounds: number): Player => ({
 export function createMatch(ids: [string, string]): Match {
   return {
     version: 1,
-    name: '',
     winRule: 'highest',
     status: 'live',
     roundCount: LIMITS.startRounds,
     players: ids.map((id) => newPlayer(id, LIMITS.startRounds)),
   }
-}
-
-export function renameMatch(match: Match, name: string): Match {
-  const fitted = fit(name, LIMITS.matchName)
-  return fitted === match.name ? match : { ...match, name: fitted }
 }
 
 const ended = (match: Match): boolean => match.status === 'ended'
@@ -156,7 +148,6 @@ export function newMatch(match: Match, newId: () => string, order: string[] | nu
   )
   return {
     version: 1,
-    name: '',
     winRule: match.winRule,
     status: 'live',
     roundCount: LIMITS.startRounds,

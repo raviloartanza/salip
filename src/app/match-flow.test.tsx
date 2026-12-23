@@ -124,9 +124,6 @@ describe('a new match', () => {
   async function ended() {
     await open()
     await act(async () => {
-      fireEvent.change(screen.getByRole('textbox', { name: 'Match name' }), {
-        target: { value: 'Friday' },
-      })
       fireEvent.change(screen.getByRole('textbox', { name: 'Name of player 2' }), {
         target: { value: 'Dina' },
       })
@@ -145,7 +142,7 @@ describe('a new match', () => {
     expect(document.activeElement?.textContent).toBe('Keep')
     await answer('Same players')
 
-    expect(stored()).toMatchObject({ name: '', status: 'live', roundCount: 20 })
+    expect(stored()).toMatchObject({ status: 'live', roundCount: 20 })
     expect(stored().players.map((player: { name: string }) => player.name)).toEqual(['Dina', ''])
     expect(lanes()).toEqual(['Dina 0', 'Player 2 0'])
   })
@@ -157,7 +154,6 @@ describe('a new match', () => {
     await answer('Empty match')
 
     expect(lanes()).toEqual(['Player 1 0', 'Player 2 0'])
-    expect(stored().name).toBe('')
   })
 
   it('does not ask to lose scores where there are none', async () => {
@@ -165,7 +161,7 @@ describe('a new match', () => {
 
     await press(menu('button', 'New match'))
 
-    expect(dialog().textContent).toContain('Start a new match? The name and players of this one are lost.')
+    expect(dialog().textContent).toContain('Start a new match? The players of this one are lost.')
   })
 
   it('leaves the win rule locked while the match is ended, and keeps it', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renameMatch } from '@/match/match'
+import { renamePlayer } from '@/match/match'
 import { fakeServer } from '@/share/testing'
 import { createStore } from '@/store/store'
 import { memoryStorage } from '@/store/testing'
@@ -24,13 +24,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The application as it loads: the one share of the page is made anew, as after a reload. */
+/**
+ * The application as it loads: the one share of the page is made anew, as after a reload. `name` is
+ * the first player's, by which the server's log knows what it was sent.
+ */
 async function open({ preview = false, name = 'Friday' } = {}) {
   vi.resetModules()
   const { ShareControl } = await import('./share-control')
   let made = 0
   const store = createStore({ storage: memoryStorage(), channel: null, newId: () => `id${made++}` })
-  store.change((match) => renameMatch(match, name))
+  store.change((match) => renamePlayer(match, 'id0', name))
   const view = render(<ShareControl store={store} preview={preview} />)
   return { store, view }
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELETE, PUT } from '@/app/api/shares/[id]/route'
-import { createMatch, renameMatch, setScore } from '@/match/match'
+import { createMatch, renamePlayer, setScore } from '@/match/match'
 import { takeSnapshot } from '@/match/standings'
 import { memoryStorage } from '@/store/testing'
 import { shareIdOf } from './id'
@@ -17,8 +17,9 @@ const HOUR = 3_600_000
 const flush = () => vi.advanceTimersByTimeAsync(0)
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 
-const match = (name: string) => renameMatch(createMatch(['a', 'b']), name)
-const snap = (name: string) => takeSnapshot(match(name), null)
+/** A match known again by its first player's name. */
+const match = (name: string) => renamePlayer(createMatch(['a', 'b']), 'a', name)
+const snap = (name: string) => takeSnapshot(match(name))
 
 function setup({
   storage = memoryStorage(),
@@ -162,11 +163,9 @@ describe('updating a share', () => {
 
   it('sends nothing when the Scoreboard shows the same', async () => {
     const { share, server } = await live()
-    const moved = snap('one')
-    moved.standings[0].change = 5
 
     share.update(snap('one'))
-    share.update(moved)
+    share.update(snap('one'))
     await flush()
 
     expect(server.log()).toEqual(['PUT one'])
@@ -476,7 +475,7 @@ describe('6 hours without a change', () => {
     const { share } = await live()
 
     await wait(5 * HOUR)
-    share.update(takeSnapshot(setScore(match('one'), 'a', 1, 5), null))
+    share.update(takeSnapshot(setScore(match('one'), 'a', 1, 5)))
     await wait(5 * HOUR)
 
     expect(share.getState().status).toBe('live')

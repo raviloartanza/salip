@@ -1,6 +1,6 @@
 // A match as a CSV file, and such a file as a match (docs/ARCHITECTURE.md, Data Flow: CSV;
 // docs/SECURITY.md, Input Validation). A file is taken whole or not at all.
-import { cleanName, matchTitle, parseScore, shownName } from '@/match/match'
+import { cleanName, parseScore, shownName } from '@/match/match'
 import { LIMITS, type Match, type MatchStatus, type Player, type WinRule } from '@/match/model'
 import { takeSnapshot } from '@/match/standings'
 
@@ -30,7 +30,7 @@ const unprotect = (name: string): string =>
 
 export function toCsv(match: Match, separator: CsvSeparator): string {
   const players = new Map(match.players.map((player, index) => [player.id, { player, index }]))
-  const rows = takeSnapshot(match, null).standings.map(({ id, rank, total }) => {
+  const rows = takeSnapshot(match).standings.map(({ id, rank, total }) => {
     const { player, index } = players.get(id)!
     const name = player.name.trim() ? player.name : shownName(player, index)
     return [rank ?? '', protect(name), ...player.scores.map((score) => score ?? ''), total]
@@ -38,7 +38,6 @@ export function toCsv(match: Match, separator: CsvSeparator): string {
   const rounds = Array.from({ length: match.roundCount }, (_, index) => `Round ${index + 1}`)
   const lines = [
     [FORMAT, VERSION],
-    ['Match name', protect(match.name)],
     ['Win rule', WIN_RULES[match.winRule]],
     ['Status', STATUSES[match.status]],
     [],
@@ -159,11 +158,6 @@ export function readCsv(bytes: Uint8Array, newId: () => string): CsvResult {
     if (!isEmpty(row.slice(2))) wrong(index, 'There is more in this row than Salip wrote.')
     return row[1] ?? ''
   }
-  const title = value(1, 'Match name', 'Expected "Match name" and the name.')
-  const name = cleanName(unprotect(title ?? ''))
-  if (name.length > LIMITS.matchName) {
-    wrong(1, `The name of the match holds up to ${LIMITS.matchName} characters.`)
-  }
   const oneOf = <Key extends string>(
     index: number,
     label: string,
@@ -177,10 +171,10 @@ export function readCsv(bytes: Uint8Array, newId: () => string): CsvResult {
     if (found !== undefined && !key) wrong(index, expected)
     return key
   }
-  const winRule = oneOf(2, 'Win rule', WIN_RULES)
-  const status = oneOf(3, 'Status', STATUSES)
+  const winRule = oneOf(1, 'Win rule', WIN_RULES)
+  const status = oneOf(2, 'Status', STATUSES)
 
-  let head = 4
+  let head = 3
   while (head < rows.length && isEmpty(rows[head])) head++
   const roundCount = roundsOf(used(rows[head] ?? []))
   if (typeof roundCount === 'string') {
@@ -220,13 +214,13 @@ export function readCsv(bytes: Uint8Array, newId: () => string): CsvResult {
   if (players.length === 0) wrong(rows.length, 'The file holds no player.')
   const scored = players.some((player) => player.scores.some((score) => score !== null))
   if (errors.length === 0 && status === 'ended' && !scored) {
-    wrong(3, 'A match without a score cannot be ended.')
+    wrong(2, 'A match without a score cannot be ended.')
   }
 
   if (errors.length > 0) return { ok: false, errors }
   return {
     ok: true,
-    match: { version: 1, name, winRule: winRule!, status: status!, roundCount, players },
+    match: { version: 1, winRule: winRule!, status: status!, roundCount, players },
   }
 }
 
@@ -238,15 +232,10 @@ export function describeErrors([first, ...others]: CsvError[]): string {
   return `${where}${first.message}${more} Nothing was changed.`
 }
 
-/** The match and the day of the device, without what a file name cannot hold. */
-export function csvFileName(match: Match, day: Date): string {
-  const safe = matchTitle(match.name)
-    .replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[. ]+|[. ]+$/g, '')
+/** Named after the day of the device. */
+export function csvFileName(day: Date): string {
   const two = (value: number) => String(value).padStart(2, '0')
-  const date = `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
-  return `${safe || matchTitle('')} ${date}.csv`
+  return `salip-${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}.csv`
 }
 
 /** A spreadsheet in a locale that writes decimals with a comma expects a semicolon. */

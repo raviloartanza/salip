@@ -65,7 +65,7 @@ export function createStore({
     const match = stored ?? createMatch([newId(), newId()])
     return {
       match,
-      snapshot: takeSnapshot(match, null),
+      snapshot: takeSnapshot(match),
       previous: null,
       settles: 0,
       fresh: !stored,
@@ -111,7 +111,7 @@ export function createStore({
 
   /** `next` with a new snapshot, or `next` itself when nothing the panels show has moved. */
   function renewed(next: StoreState, settled: boolean): StoreState {
-    const snapshot = takeSnapshot(next.match, next.snapshot)
+    const snapshot = takeSnapshot(next.match)
     if (sameSnapshot(snapshot, next.snapshot)) return next
     return {
       ...next,

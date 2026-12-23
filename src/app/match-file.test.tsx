@@ -61,9 +61,7 @@ const press = async (element: HTMLElement, detail = 1) => {
 const inMenu = (name: string) => menu().getByRole('button', { name, hidden: true })
 const dialog = () => screen.getByRole('dialog', { name: /\?/ })
 const inDialog = (name: string) => within(dialog()).getByRole('button', { name })
-const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Match name' })
-const rename = (value: string) =>
-  act(async () => void fireEvent.change(nameField(), { target: { value } }))
+const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of player 1' })
 const score = (player: string, round: number) =>
   screen.getByRole<HTMLInputElement>('textbox', { name: `${player}, round ${round}` })
 const type = (input: HTMLInputElement, value: string) =>
@@ -86,7 +84,6 @@ async function choose(content: string, name = 'match.csv') {
 const file = (status = 'Live', score = '7') =>
   [
     'Salip match,1',
-    'Match name,Brought back',
     'Win rule,Lowest wins',
     `Status,${status}`,
     '',
@@ -96,18 +93,17 @@ const file = (status = 'Live', score = '7') =>
   ].join('\n')
 
 describe('Export CSV', () => {
-  it('saves the match under its name and the date', async () => {
+  it('saves the match under the name of the application and the date', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 20) })
     await open()
-    await rename('Friday final')
     await type(score('Player 2', 1), '9')
 
     await press(inMenu('Export CSV'))
     vi.useRealTimers()
 
-    expect(saved.map((file) => file.name)).toEqual(['Friday final 2026-12-22.csv'])
+    expect(saved.map((file) => file.name)).toEqual(['salip-2026-12-22.csv'])
     const text = await saved[0].blob.text()
-    expect(text).toContain('Match name,Friday final\r\n')
+    expect(text).toContain('Salip match,1\r\nWin rule,Highest wins\r\n')
     expect(text).toContain('1,Player 2,9,')
   })
 })
@@ -120,18 +116,18 @@ describe('Import CSV', () => {
     await choose(file())
 
     expect(dialog().textContent).toContain(
-      'Replace this match with "Brought back"? The scores of this one are lost.',
+      'Replace this match with the one in the file? The scores of this one are lost.',
     )
     expect(document.activeElement?.textContent).toBe('Keep')
     // The export leaves the question standing.
     await click(inDialog('Export first'))
     expect(saved).toHaveLength(1)
     expect(dialog()).toBeTruthy()
-    expect(stored().name).toBe('')
+    expect(stored().winRule).toBe('highest')
 
     await press(inDialog('Replace match'))
 
-    expect(stored()).toMatchObject({ name: 'Brought back', winRule: 'lowest', roundCount: 1 })
+    expect(stored()).toMatchObject({ winRule: 'lowest', roundCount: 1 })
     expect(score('Sari', 1).value).toBe('7')
     expect(score('Tono', 1).value).toBe('9')
   })
@@ -140,7 +136,7 @@ describe('Import CSV', () => {
     await open()
 
     await choose(file())
-    expect(dialog().textContent).toContain('The name and players of this one are lost.')
+    expect(dialog().textContent).toContain('The players of this one are lost.')
     await press(inDialog('Keep'))
 
     expect(localStorage.getItem('salip.match')).toBeNull()
@@ -165,7 +161,7 @@ describe('Import CSV', () => {
     await choose(file('Live', 'abc'))
 
     expect(screen.queryByRole('dialog', { name: /\?/ })).toBeNull()
-    expect(message()!.textContent).toBe('Row 7: "abc" is not a score. Nothing was changed.')
+    expect(message()!.textContent).toBe('Row 6: "abc" is not a score. Nothing was changed.')
     expect(stored().players[0].scores[0]).toBe(3)
   })
 
@@ -191,7 +187,7 @@ describe('a new match', () => {
     expect(dialog()).toBeTruthy()
   })
 
-  it('leaves the focus on the match name when it was started by keyboard', async () => {
+  it('leaves the focus on the first name when it was started by keyboard', async () => {
     await open()
     await type(score('Player 1', 1), '3')
 

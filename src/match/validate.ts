@@ -39,7 +39,7 @@ const isWinRule = (value: unknown): value is Match['winRule'] =>
 const isStatus = (value: unknown): value is Match['status'] =>
   value === 'live' || value === 'ended'
 
-/** A list of 1 to 16 items with unique identifiers, each of which passes `parse`. */
+/** A list of 1 to 8 items with unique identifiers, each of which passes `parse`. */
 function listOf<Item extends { id: string }>(
   value: unknown,
   parse: (item: unknown) => Item | null,
@@ -55,18 +55,10 @@ function listOf<Item extends { id: string }>(
 }
 
 export function parseMatch(value: unknown): Match | null {
-  const match = fieldsOf(value, [
-    'version',
-    'name',
-    'winRule',
-    'status',
-    'roundCount',
-    'players',
-  ])
+  const match = fieldsOf(value, ['version', 'winRule', 'status', 'roundCount', 'players'])
   if (!match || match.version !== 1) return null
   const { winRule, status, roundCount } = match
-  const name = nameOf(match.name, LIMITS.matchName)
-  if (name === null || !isWinRule(winRule) || !isStatus(status)) return null
+  if (!isWinRule(winRule) || !isStatus(status)) return null
   if (!isWhole(roundCount, 1, LIMITS.rounds)) return null
 
   const players = listOf<Player>(match.players, (entry) => {
@@ -78,34 +70,23 @@ export function parseMatch(value: unknown): Match | null {
     if (!scores.every((score) => score === null || isScore(score))) return null
     return { id: player.id, name: playerName, scores }
   })
-  return players && { version: 1, name, winRule, status, roundCount, players }
+  return players && { version: 1, winRule, status, roundCount, players }
 }
 
 export function parseSnapshot(value: unknown): Snapshot | null {
-  const snapshot = fieldsOf(value, ['version', 'name', 'winRule', 'status', 'round', 'standings'])
+  const snapshot = fieldsOf(value, ['version', 'status', 'standings'])
   if (!snapshot || snapshot.version !== 1) return null
-  const { winRule, status } = snapshot
-  const name = nameOf(snapshot.name, LIMITS.matchName)
-  if (name === null || !isWinRule(winRule) || !isStatus(status)) return null
-
-  const round = fieldsOf(snapshot.round, ['last', 'count'])
-  if (!round) return null
-  const { last, count } = round
-  if (!isWhole(last, 0, LIMITS.rounds) || !isWhole(count, 0, LIMITS.rounds)) return null
+  const { status } = snapshot
+  if (!isStatus(status)) return null
 
   const standings = listOf<Standing>(snapshot.standings, (entry) => {
-    const row = fieldsOf(entry, ['id', 'name', 'total', 'rank', 'change'])
+    const row = fieldsOf(entry, ['id', 'name', 'total', 'rank'])
     if (!row || !isId(row.id)) return null
     const playerName = nameOf(row.name, LIMITS.playerName)
-    const { total, rank, change } = row
-    if (playerName === null) return null
-    if (!isWhole(total, -MAX_TOTAL, MAX_TOTAL) || !isWhole(change, -MAX_TOTAL, MAX_TOTAL)) {
-      return null
-    }
+    const { total, rank } = row
+    if (playerName === null || !isWhole(total, -MAX_TOTAL, MAX_TOTAL)) return null
     if (rank !== null && !isWhole(rank, 1, LIMITS.players)) return null
-    return { id: row.id, name: playerName, total, rank, change }
+    return { id: row.id, name: playerName, total, rank }
   })
-  return (
-    standings && { version: 1, name, winRule, status, round: { last, count }, standings }
-  )
+  return standings && { version: 1, status, standings }
 }

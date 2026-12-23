@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addPlayer, renameMatch, renamePlayer, setRoundCount, setWinRule } from '@/match/match'
+import { addPlayer, renamePlayer, setRoundCount, setWinRule } from '@/match/match'
 import { createStore } from './store'
 import { fakeChannels, memoryStorage } from './testing'
 
@@ -34,7 +34,7 @@ describe('the stored match', () => {
     const storage = memoryStorage()
     const store = open(storage)
 
-    store.change((match) => renameMatch(match, 'Friday final'))
+    store.change((match) => renamePlayer(match, 'id0', 'Raka'))
     store.setScore('id0', 1, 12)
 
     expect(stored(storage).players[0].scores[0]).toBe(12)
@@ -53,7 +53,11 @@ describe('the stored match', () => {
     ])
   })
 
-  it.each([['{"version":'], ['{"version":2}'], ['null']])(
+  /** As a match was stored before its name went: nothing was released, so there is no migration. */
+  const NAMED =
+    '{"version":1,"name":"Friday","winRule":"highest","status":"live","roundCount":1,"players":[{"id":"a","name":"","scores":[null]}]}'
+
+  it.each([['{"version":'], ['{"version":2}'], ['null'], [NAMED]])(
     'is set aside when it reads %s, and a new one starts',
     (broken) => {
       const storage = memoryStorage({ 'salip.match': broken })
@@ -80,7 +84,7 @@ describe('the stored match', () => {
     const storage = memoryStorage()
 
     expect(open(storage).getState().setAside).toBe(false)
-    open(storage).change((match) => renameMatch(match, 'Friday'))
+    open(storage).change((match) => renamePlayer(match, 'id0', 'Raka'))
     expect(open(storage).getState().setAside).toBe(false)
   })
 
@@ -126,12 +130,11 @@ describe('settling', () => {
 
     store.settle()
 
-    const { snapshot, previous, settles } = store.getState()
+    const { previous, settles } = store.getState()
     expect(totals(store)).toEqual([
       ['Player 2', 30],
       ['Player 1', 0],
     ])
-    expect(snapshot.standings[0].change).toBe(30)
     expect(previous).toBe(before)
     expect(settles).toBe(1)
   })
@@ -153,17 +156,29 @@ describe('settling', () => {
   it.each([
     ['a rename', (s: ReturnType<typeof open>) => s.change((m) => renamePlayer(m, 'id0', 'Raka'))],
     ['a new player', (s: ReturnType<typeof open>) => s.change((m) => addPlayer(m, 'new'))],
-    ['fewer rounds', (s: ReturnType<typeof open>) => s.change((m) => setRoundCount(m, 3))],
+    ['the removal of a scored round', (s: ReturnType<typeof open>) => s.change((m) => setRoundCount(m, 3))],
     ['the win rule', (s: ReturnType<typeof open>) => s.change((m) => setWinRule(m, 'lowest'))],
   ])('is not waited for after %s, which counts as no settle', (_, act) => {
     const store = open()
+    store.setScore('id1', 5, 30)
+    store.settle()
     const before = store.getState().snapshot
 
     act(store)
 
     expect(store.getState().previous).toBe(before)
     expect(store.getState().snapshot).not.toBe(before)
-    expect(store.getState().settles).toBe(0)
+    expect(store.getState().settles).toBe(1)
+  })
+
+  it('takes no new snapshot for a change that nothing shows', () => {
+    const store = open()
+    const before = store.getState().snapshot
+
+    store.change((match) => setRoundCount(match, 3))
+
+    expect(store.getState().match.roundCount).toBe(3)
+    expect(store.getState().snapshot).toBe(before)
   })
 
   it('tells its subscribers until they leave', () => {
@@ -205,11 +220,11 @@ describe('a change made in another tab', () => {
 
   it('is built on, not overwritten', () => {
     const [here, there] = twoTabs()
-    there.change((match) => renameMatch(match, 'Friday final'))
+    there.change((match) => renamePlayer(match, 'id1', 'Dina'))
 
     here.setScore('id0', 1, 3)
 
-    expect(there.getState().match.name).toBe('Friday final')
+    expect(there.getState().match.players[1].name).toBe('Dina')
     expect(there.getState().match.players[0].scores[0]).toBe(3)
   })
 

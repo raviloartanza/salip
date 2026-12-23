@@ -5,12 +5,10 @@ import {
   createMatch,
   endMatch,
   hasScore,
-  matchTitle,
   newMatch,
   parseScore,
   reopenMatch,
   removePlayer,
-  renameMatch,
   renamePlayer,
   setRoundCount,
   setScore,
@@ -25,7 +23,6 @@ describe('a new match', () => {
   it('has two unnamed players, 20 empty rounds, and highest wins', () => {
     expect(match()).toEqual({
       version: 1,
-      name: '',
       winRule: 'highest',
       status: 'live',
       roundCount: 20,
@@ -37,27 +34,22 @@ describe('a new match', () => {
   })
 
   it('shows names for what has none', () => {
-    expect(matchTitle('')).toBe('Untitled match')
-    expect(matchTitle('   ')).toBe('Untitled match')
-    expect(matchTitle(' Friday final ')).toBe('Friday final')
     expect(shownName({ name: '' }, 1)).toBe('Player 2')
     expect(shownName({ name: ' Raka ' }, 0)).toBe('Raka')
   })
 })
 
 describe('names', () => {
-  it('renames the match and a player without touching the match it was given', () => {
+  it('renames a player without touching the match it was given', () => {
     const before = match()
 
-    const after = renamePlayer(renameMatch(before, 'Friday final'), 'b', 'Raka')
+    const after = renamePlayer(before, 'b', 'Raka')
 
-    expect(after.name).toBe('Friday final')
     expect(after.players[1].name).toBe('Raka')
     expect(before).toEqual(match())
   })
 
-  it('cuts the match name at 60 characters and a player name at 24', () => {
-    expect(renameMatch(match(), 'x'.repeat(80)).name).toHaveLength(60)
+  it('cuts a player name at 24 characters', () => {
     expect(renamePlayer(match(), 'a', 'x'.repeat(40)).players[0].name).toHaveLength(24)
   })
 
@@ -68,7 +60,6 @@ describe('names', () => {
   it('removes control characters and characters that reverse the direction of text', () => {
     const name = 'Ra\u0000k\u202Ea\n\u2066!\u200F\u061C\u007F\u009F'
 
-    expect(renameMatch(match(), name).name).toBe('Raka!')
     expect(renamePlayer(match(), 'a', name).players[0].name).toBe('Raka!')
   })
 })
@@ -81,12 +72,12 @@ describe('players', () => {
     expect(after.players[2]).toEqual({ id: 'c', name: '', scores: [null, null, null] })
   })
 
-  it('holds at most 16 players', () => {
+  it('holds at most 8 players', () => {
     let full = match()
-    for (let i = 2; i < 16; i++) full = addPlayer(full, `p${i}`)
+    for (let i = 2; i < 8; i++) full = addPlayer(full, `p${i}`)
 
-    expect(full.players).toHaveLength(16)
-    expect(addPlayer(full, 'seventeenth')).toBe(full)
+    expect(full.players).toHaveLength(8)
+    expect(addPlayer(full, 'ninth')).toBe(full)
   })
 
   it('removes a player, but never the last one', () => {
@@ -158,7 +149,6 @@ describe('scores', () => {
 
     expect(setScore(before, 'a', 1, 5)).toBe(before)
     expect(setWinRule(before, 'highest')).toBe(before)
-    expect(renameMatch(before, '')).toBe(before)
     expect(renamePlayer(before, 'a', '')).toBe(before)
   })
 })
@@ -191,11 +181,11 @@ describe('what was typed for a score', () => {
   )
 })
 
-/** A match with a name, three players, five rounds, a score, and the lowest total winning. */
+/** A match of three players, five rounds, a score, and the lowest total winning. */
 const played = () => {
   let now = addPlayer(match(), 'c')
   now = renamePlayer(renamePlayer(now, 'a', 'Raka'), 'b', 'Dina')
-  now = setRoundCount(setWinRule(renameMatch(now, 'Friday final'), 'lowest'), 5)
+  now = setRoundCount(setWinRule(now, 'lowest'), 5)
   return setScore(now, 'b', 1, 0)
 }
 
@@ -221,10 +211,6 @@ describe('ending a match', () => {
     expect(change(ended)).toBe(ended)
   })
 
-  it('leaves the name of the match editable', () => {
-    expect(renameMatch(endMatch(played()), 'Saturday').name).toBe('Saturday')
-  })
-
   it('is taken back by reopening, which unlocks', () => {
     const reopened = reopenMatch(endMatch(played()))
 
@@ -245,7 +231,7 @@ describe('the match that follows', () => {
     return () => `n${++next}`
   }
 
-  it('can be empty: two new players, 20 rounds, no name, the same win rule', () => {
+  it('can be empty: two new players, 20 rounds, the same win rule', () => {
     expect(newMatch(endMatch(played()), ids(), null)).toEqual({
       ...createMatch(['n1', 'n2']),
       winRule: 'lowest',
@@ -257,7 +243,6 @@ describe('the match that follows', () => {
 
     expect(next).toEqual({
       version: 1,
-      name: '',
       winRule: 'lowest',
       status: 'live',
       roundCount: 20,

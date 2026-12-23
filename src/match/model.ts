@@ -12,11 +12,10 @@ export type Player = {
 
 export type Match = {
   version: 1
-  name: string
   winRule: WinRule
   status: MatchStatus
   roundCount: number
-  /** In the order they were added. */
+  /** In the order they were added, 1 to 8. */
   players: Player[]
 }
 
@@ -26,30 +25,24 @@ export type Standing = {
   total: number
   /** Null for everyone until the match holds a score. */
   rank: number | null
-  /** The difference of the total from the snapshot before. */
-  change: number
 }
 
 /** What the Scoreboard draws, and all that a share sends. */
 export type Snapshot = {
   version: 1
-  name: string
-  winRule: WinRule
   status: MatchStatus
-  /** `last` is the last round holding a score, 0 = none. */
-  round: { last: number; count: number }
+  /** In rank order. */
   standings: Standing[]
 }
 
 export const LIMITS = {
-  matchName: 60,
   playerName: 24,
-  players: 16,
+  players: 8,
   rounds: 100,
   startRounds: 20,
   score: 99_999,
   id: 64,
 } as const
 
-/** The furthest a total, or a change of one, can be from 0. */
+/** The furthest a total can be from 0. */
 export const MAX_TOTAL = LIMITS.rounds * LIMITS.score

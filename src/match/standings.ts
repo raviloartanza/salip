@@ -1,19 +1,12 @@
 // Totals, ranks, and standings come from here only.
-import { matchTitle, shownName } from './match'
-import { MAX_TOTAL, type Match, type Snapshot, type Standing } from './model'
+import { hasScore, shownName } from './match'
+import type { Match, Snapshot, Standing } from './model'
 
 const sum = (scores: (number | null)[]): number =>
   scores.reduce<number>((total, score) => total + (score ?? 0), 0)
 
-const lastScoredRound = (match: Match): number =>
-  Math.max(
-    0,
-    ...match.players.map((player) => player.scores.findLastIndex((score) => score !== null) + 1),
-  )
-
-export function takeSnapshot(match: Match, before: Snapshot | null): Snapshot {
-  const last = lastScoredRound(match)
-  const totals = new Map(before?.standings.map((row) => [row.id, row.total]))
+export function takeSnapshot(match: Match): Snapshot {
+  const scored = hasScore(match)
   const rows = match.players.map((player, index) => ({
     id: player.id,
     name: shownName(player, index),
@@ -21,31 +14,22 @@ export function takeSnapshot(match: Match, before: Snapshot | null): Snapshot {
   }))
   // The sort is stable, so equal totals keep the order in which the players were added.
   const direction = match.winRule === 'highest' ? -1 : 1
-  if (last > 0) rows.sort((a, b) => direction * (a.total - b.total))
+  if (scored) rows.sort((a, b) => direction * (a.total - b.total))
 
   const standings: Standing[] = []
   rows.forEach((row, place) => {
     const above = standings[place - 1]
-    const rank = last === 0 ? null : above?.total === row.total ? above.rank : place + 1
-    const moved = row.total - (totals.get(row.id) ?? row.total)
-    const change = Math.min(MAX_TOTAL, Math.max(-MAX_TOTAL, moved))
-    standings.push({ ...row, rank, change })
+    const rank = !scored ? null : above?.total === row.total ? above.rank : place + 1
+    standings.push({ ...row, rank })
   })
 
-  return {
-    version: 1,
-    name: matchTitle(match.name),
-    winRule: match.winRule,
-    status: match.status,
-    round: { last, count: match.roundCount },
-    standings,
-  }
+  return { version: 1, status: match.status, standings }
 }
 
-/** Whether two snapshots show the same, however the totals got there. */
+/** Whether two snapshots show the same. */
 export function sameSnapshot(a: Snapshot, b: Snapshot): boolean {
-  const shown = ({ standings, ...snapshot }: Snapshot) =>
-    JSON.stringify([snapshot, standings.map(({ id, name, total, rank }) => [id, name, total, rank])])
+  const shown = ({ status, standings }: Snapshot) =>
+    JSON.stringify([status, standings.map(({ id, name, total, rank }) => [id, name, total, rank])])
   return shown(a) === shown(b)
 }
 
@@ -70,10 +54,8 @@ function describe(standings: Standing[], one: string, several: string): string {
 }
 
 /** The one sentence that announces a settle (DESIGN.md, Accessibility). */
-export function describeStandings({ round, standings }: Snapshot): string {
-  const said = describe(standings, 'leads', 'lead')
-  return said && `Round ${round.last}. ${said}`
-}
+export const describeStandings = ({ standings }: Snapshot): string =>
+  describe(standings, 'leads', 'lead')
 
 /** The one that announces the end of the match. */
 export function describeFinal({ standings }: Snapshot): string {

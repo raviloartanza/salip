@@ -19,7 +19,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const standings = snapshotOf({ Raka: [1], Dina: [3] }, { name: 'Friday final' })
+const standings = snapshotOf({ Raka: [1], Dina: [3] })
 
 const open = (id = 'abcdefghjk') => render(<SharedBoard id={id} />)
 const tell = (event: string, data = '') => act(() => streams.send(event, data))
@@ -50,19 +50,15 @@ describe('the shared Scoreboard', () => {
     expect(screen.queryByRole('list')).toBeNull()
   })
 
-  it('shows the Scoreboard, and the match name in the title of the page', () => {
+  it('shows the Scoreboard, and keeps the title of the page', () => {
     open()
 
     arrive()
 
     expect(lanes()).toHaveLength(2)
-    expect(heading('Friday final')).toBeTruthy()
     expect(screen.getByText('Live')).toBeTruthy()
-    expect(document.title).toBe('Friday final | Salip')
+    expect(document.title).toBe('Scoreboard | Salip')
     expect(announced()).toBe('')
-
-    arrive({ ...standings, name: 'Saturday' })
-    expect(document.title).toBe('Saturday | Salip')
   })
 
   it('keeps the last standings while it is reconnecting, and says so in the header', () => {

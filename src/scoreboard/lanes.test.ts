@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { behind, changes, finaleOrder, roundLabel, viewOf } from './lanes'
+import { behind, changes, finaleOrder, settled, viewOf } from './lanes'
 import { snapshotOf } from './testing'
 
 /** How far behind the leader each lane is, from 0 (level) to 1 (last), by name. */
@@ -53,8 +53,7 @@ describe('how far behind the leader a lane is', () => {
 
 describe('what a view of the Scoreboard plays', () => {
   const first = snapshotOf({ Raka: [10], Dina: [5] })
-  const second = snapshotOf({ Raka: [10, 1], Dina: [5, 20] }, {}, first)
-  const third = snapshotOf({ Raka: [10, 1, 30], Dina: [5, 20, 0] }, {}, second)
+  const third = snapshotOf({ Raka: [10, 1, 30], Dina: [5, 20, 0] })
 
   it('plays Grid start when nothing was shown yet', () => {
     expect(viewOf(null, first)).toEqual({ play: 'grid-start' })
@@ -89,7 +88,7 @@ describe('what a view of the Scoreboard plays', () => {
 describe('when a finale plays', () => {
   const rows = { Raka: [10], Dina: [5] }
   const live = snapshotOf(rows)
-  const ended = snapshotOf(rows, { status: 'ended' }, live)
+  const ended = snapshotOf(rows, { status: 'ended' })
 
   it('plays when the view saw the match go from live to ended', () => {
     expect(viewOf(live, ended)).toEqual({ play: 'finale' })
@@ -105,9 +104,8 @@ describe('when a finale plays', () => {
     expect(viewOf(null, ended)).toEqual({ play: 'nothing' })
   })
 
-  it('does not play again for a view that has seen the end, or on a rename after it', () => {
-    expect(viewOf(ended, ended)).toEqual({ play: 'nothing' })
-    expect(viewOf(ended, { ...ended, name: 'Saturday' })).toEqual({ play: 'nothing' })
+  it('does not play again for a view that has seen the end', () => {
+    expect(viewOf(ended, snapshotOf(rows, { status: 'ended' }))).toEqual({ play: 'nothing' })
   })
 
   it('plays no finale in reverse when the match is reopened', () => {
@@ -166,12 +164,20 @@ describe('the order in which players leave in the finale', () => {
   })
 })
 
-describe('the round in the header', () => {
-  it.each([
-    [{ last: 7, count: 20 }, 'Round 07/20'],
-    [{ last: 0, count: 5 }, 'Round 00/05'],
-    [{ last: 7, count: 100 }, 'Round 007/100'],
-  ])('writes %o as %s', (round, label) => {
-    expect(roundLabel(round)).toBe(label)
+describe('whether scores settled between two snapshots', () => {
+  const before = snapshotOf({ Raka: [], Dina: [] })
+
+  it('did when a total moved, or when a first score of 0 gave ranks', () => {
+    expect(settled(before, snapshotOf({ Raka: [3], Dina: [] }))).toBe(true)
+    expect(settled(before, snapshotOf({ Raka: [0], Dina: [] }))).toBe(true)
+  })
+
+  it('did not when only a name, the players, or the win rule changed', () => {
+    const scored = snapshotOf({ Raka: [3], Dina: [1] })
+    const renamed = { ...scored, standings: scored.standings.map((row) => ({ ...row, name: 'x' })) }
+
+    expect(settled(scored, renamed)).toBe(false)
+    expect(settled(scored, snapshotOf({ Raka: [3], Dina: [1] }, { winRule: 'lowest' }))).toBe(false)
+    expect(settled(scored, snapshotOf({ Raka: [3], Dina: [1], Bimo: [] }))).toBe(false)
   })
 })

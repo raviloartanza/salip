@@ -4,7 +4,7 @@ import { takeSnapshot } from '@/match/standings'
 import { readSnapshot } from './body'
 import { LIMITS } from './limits'
 
-const snapshot = takeSnapshot(createMatch(['a', 'b']), null)
+const snapshot = takeSnapshot(createMatch(['a', 'b']))
 
 const put = (body: BodyInit, headers: Record<string, string> = {}) =>
   new Request('http://salip.test/api/shares/x', {
@@ -36,7 +36,8 @@ describe('reading a snapshot from a request', () => {
   })
 
   it('reads a body sent in pieces, a character cut in two included', async () => {
-    const bytes = new TextEncoder().encode(JSON.stringify({ ...snapshot, name: 'Déjà' }))
+    const named = { ...snapshot, standings: [{ ...snapshot.standings[0], name: 'Déjà' }] }
+    const bytes = new TextEncoder().encode(JSON.stringify(named))
     const cut = bytes.indexOf(0xc3) + 1
     const stream = new ReadableStream({
       start(controller) {
@@ -46,7 +47,7 @@ describe('reading a snapshot from a request', () => {
       },
     })
 
-    await expect(readSnapshot(put(stream))).resolves.toMatchObject({ snapshot: { name: 'Déjà' } })
+    await expect(readSnapshot(put(stream))).resolves.toEqual({ ok: true, snapshot: named })
   })
 
   it.each([
@@ -78,13 +79,11 @@ describe('reading a snapshot from a request', () => {
     const name = (length: number) => '\ud800'.repeat(length)
     const largest = {
       ...snapshot,
-      name: name(60),
-      standings: Array.from({ length: 16 }, (_, index) => ({
-        id: String(index).padStart(16, '0'),
+      standings: Array.from({ length: 8 }, (_, index) => ({
+        id: String(index).padStart(64, '0'),
         name: name(24),
         total: -9_999_900,
-        rank: 16,
-        change: -9_999_900,
+        rank: 8,
       })),
     }
 

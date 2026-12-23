@@ -257,13 +257,11 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
   }
 
   const hint =
-    locked || snapshot.round.last > 0
+    locked || snapshot.standings[0].rank !== null
       ? null
-      : !match.name.trim()
-        ? 'Name the match and players, then enter round 1.'
-        : match.players.some((player) => !player.name.trim())
-          ? 'Name your players, then enter round 1.'
-          : 'Enter round 1.'
+      : match.players.some((player) => !player.name.trim())
+        ? 'Name your players, then enter round 1.'
+        : 'Enter round 1.'
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">

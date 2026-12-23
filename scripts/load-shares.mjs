@@ -39,20 +39,19 @@ async function memory() {
   return { now: mb(/VmRSS:\s+(\d+)/), peak: mb(/VmHWM:\s+(\d+)/) }
 }
 
-/** 16 players with the longest names, as large a snapshot as a match of ordinary letters makes. */
+/**
+ * 8 players with the longest names, as large a snapshot as a match of ordinary letters makes. The
+ * first name says which update this is.
+ */
 const snapshot = (share, seq) =>
   JSON.stringify({
     version: 1,
-    name: `${share} #${seq}`,
-    winRule: 'highest',
     status: 'live',
-    round: { last: 1 + (seq % 100), count: 100 },
-    standings: Array.from({ length: 16 }, (_, i) => ({
+    standings: Array.from({ length: 8 }, (_, i) => ({
       id: randomBytes(8).toString('hex'),
-      name: `Player number ${i + 1}`.padEnd(24, '.'),
-      total: 1000 * (16 - i) + seq,
+      name: (i === 0 ? `${share} #${seq}` : `Player number ${i + 1}`).padEnd(24, '.'),
+      total: 1000 * (8 - i) + seq,
       rank: i + 1,
-      change: 25,
     })),
   })
 
@@ -114,7 +113,7 @@ const watch = (share) =>
         text = events.pop()
         for (const event of events) {
           if (event.startsWith(':')) continue
-          const seq = /^event: snapshot\ndata: \{"version":1,"name":"\d+ #(\d+)"/.exec(event)?.[1]
+          const seq = /^event: snapshot\ndata: .*?"name":"\d+ #(\d+)\.*"/.exec(event)?.[1]
           if (seq === undefined) fail(event.split('\n')[0])
           else if (Number(seq) === 0) {
             share.viewers++
