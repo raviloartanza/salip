@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addPlayer, renamePlayer, setRoundCount, setWinRule } from '@/match/match'
+import {
+  addPlayer,
+  endMatch,
+  newMatch,
+  renamePlayer,
+  reopenMatch,
+  setRoundCount,
+  setWinRule,
+} from '@/match/match'
 import { createStore } from './store'
 import { fakeChannels, memoryStorage } from './testing'
 
@@ -252,4 +260,180 @@ describe('a change made in another tab', () => {
       expect(store.getState()).toBe(before)
     },
   )
+})
+
+describe('undo', () => {
+  const names = (store: ReturnType<typeof open>) =>
+    store.getState().match.players.map((player) => player.name)
+  const rounds = (store: ReturnType<typeof open>, player = 0) =>
+    store.getState().match.players[player].scores.slice(0, 2)
+  const rename = (store: ReturnType<typeof open>, name: string) =>
+    store.change((match) => renamePlayer(match, 'id0', name))
+
+  it('has nothing to take back when the page opens', () => {
+    const store = open()
+    const before = store.getState()
+    expect(before.canUndo).toBe(false)
+
+    store.undo()
+
+    expect(store.getState()).toBe(before)
+  })
+
+  it('takes back the changes one by one, the newest first, and saves each', () => {
+    const storage = memoryStorage()
+    const store = open(storage)
+    store.change((match) => addPlayer(match, 'x'))
+    store.change((match) => setWinRule(match, 'lowest'))
+    expect(store.getState().canUndo).toBe(true)
+
+    store.undo()
+    expect(store.getState().match.winRule).toBe('highest')
+    expect(store.getState().match.players).toHaveLength(3)
+    expect(stored(storage).winRule).toBe('highest')
+
+    store.undo()
+    expect(store.getState().match.players).toHaveLength(2)
+    expect(store.getState().canUndo).toBe(false)
+  })
+
+  it('settles what it takes back, and counts it as a settle', () => {
+    const store = open()
+    store.setScore('id1', 1, 9)
+    store.endEdit()
+    store.settle()
+
+    store.undo()
+
+    expect(totals(store)).toEqual([
+      ['Player 1', 0],
+      ['Player 2', 0],
+    ])
+    expect(store.getState().snapshot.standings[0].rank).toBeNull()
+    expect(store.getState().settles).toBe(2)
+  })
+
+  it('takes a typed score back in one step, not key by key', () => {
+    const store = open()
+    store.setScore('id0', 1, 1)
+    store.setScore('id0', 1, 12)
+    store.setScore('id0', 1, 125)
+
+    store.undo()
+
+    expect(rounds(store)).toEqual([null, null])
+    expect(store.getState().canUndo).toBe(false)
+  })
+
+  it('starts a new step once a score is confirmed, and at every other score', () => {
+    const store = open()
+    store.setScore('id0', 1, 4)
+    store.endEdit()
+    store.setScore('id0', 1, 40)
+    store.setScore('id0', 2, 7)
+
+    store.undo()
+    expect(rounds(store)).toEqual([40, null])
+    store.undo()
+    expect(rounds(store)).toEqual([4, null])
+    store.undo()
+    expect(rounds(store)).toEqual([null, null])
+  })
+
+  // As Escape does, or a digit typed and deleted again.
+  it('keeps no step for an edit that ends where it began', () => {
+    const store = open()
+    rename(store, 'Raka')
+    store.setScore('id0', 1, 4)
+    store.setScore('id0', 1, null)
+    store.endEdit()
+
+    store.undo()
+
+    expect(names(store)).toEqual(['', ''])
+    expect(store.getState().canUndo).toBe(false)
+  })
+
+  it('takes what was typed into one field as one step, where it is told the field', () => {
+    const store = open()
+    for (const name of ['D', 'Di', 'Din', 'Dina']) {
+      store.change((match) => renamePlayer(match, 'id0', name), 'name id0')
+    }
+    store.endEdit()
+    store.change((match) => renamePlayer(match, 'id1', 'Raka'), 'name id1')
+
+    store.undo()
+    expect(names(store)).toEqual(['Dina', ''])
+    store.undo()
+    expect(names(store)).toEqual(['', ''])
+  })
+
+  it('keeps the newest 50', () => {
+    const store = open()
+    for (let i = 1; i <= 51; i++) store.change((match) => renamePlayer(match, 'id0', `n${i}`))
+
+    let steps = 0
+    while (store.getState().canUndo) {
+      store.undo()
+      steps++
+    }
+
+    expect(steps).toBe(50)
+    expect(names(store)[0]).toBe('n1')
+  })
+
+  it('keeps no step for what changes nothing', () => {
+    const store = open()
+
+    store.change((match) => setWinRule(match, 'highest'))
+    store.setScore('id0', 1, null)
+
+    expect(store.getState().canUndo).toBe(false)
+  })
+
+  it('takes back a new match, an end, and a reopening', () => {
+    const store = open()
+    store.setScore('id0', 1, 5)
+    store.change(endMatch)
+    store.change(reopenMatch)
+    store.change((match) => newMatch(match, () => 'fresh', null))
+
+    store.undo()
+    expect(store.getState().match.status).toBe('live')
+    expect(rounds(store)).toEqual([5, null])
+    store.undo()
+    expect(store.getState().match.status).toBe('ended')
+    store.undo()
+    expect(store.getState().match.status).toBe('live')
+  })
+
+  it('reaches the other tabs, which settle it and keep no list of their own any more', () => {
+    const storage = memoryStorage()
+    const connect = fakeChannels()
+    const [here, there] = [open(storage, connect()), open(storage, connect())]
+    there.change((match) => setWinRule(match, 'lowest'))
+    here.setScore('id1', 1, 9)
+    here.settle()
+    expect(there.getState().canUndo).toBe(false)
+
+    here.undo()
+
+    expect(there.getState().match).toEqual(here.getState().match)
+    expect(totals(there)).toEqual(totals(here))
+  })
+
+  it('empties its list at a change from another tab, not at a settle from there', () => {
+    const storage = memoryStorage()
+    const connect = fakeChannels()
+    const [here, there] = [open(storage, connect()), open(storage, connect())]
+    here.setScore('id0', 1, 3)
+
+    there.settle()
+    expect(here.getState().canUndo).toBe(true)
+
+    there.setScore('id1', 1, 4)
+    expect(here.getState().canUndo).toBe(false)
+    here.undo()
+    expect(rounds(here)).toEqual([3, null])
+  })
 })
