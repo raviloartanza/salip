@@ -76,9 +76,9 @@ One family: **Archivo**, variable, width 62 to 125, weight 100 to 900. The appli
 
 Sizes: 14, 16, 18, 28, 40 px for the workshop; on the poster the size follows the column. Line height is 1.4 for text and 0.9 for large type. Input text is never below 16 px, because Safari on the iPhone zooms into smaller fields. Letters outside Latin fall back to the system's sans serif.
 
-**The name on a column** is turned a quarter to the left, so it reads from the bottom up, and starts just above the total. All names but the leader's share one size: the largest that fills the column's width while the longest name, narrowed to width 62, still fits the height, and never less than 45% of the column's width. A name takes its own width of the typeface, 100 where it fits and down to 62 where it does not; one that is still too long ends in an ellipsis.
+**The name on a column** is turned a quarter to the left, so it reads from the bottom up, and starts just above the total. All names but the leader's share one size: the largest that fills the column's width while the longest name, narrowed to width 62, still fits the height, and never less than 45% of the column's width or a sixth of the height that the name has, whichever is smaller. A name takes its own width of the typeface, 100 where it fits and down to 62 where it does not; one that is still too long ends in an ellipsis.
 
-**The totals** share one size in the same way, set by the longest one: they narrow to width 62 before they shrink. The leader's name and total are sized by the same rule in the wider column.
+**The totals** share one size in the same way, set by the longest one: they narrow to width 62 before they shrink. The leader's name and total are sized by the same rule in the wider column. A rank is half the size of the totals of its column and never smaller than 14 px.
 
 ## Layout and Spacing
 
@@ -121,7 +121,7 @@ Rank, name, and total stay in place while the rounds scroll sideways. The score 
 
 ### The shared page
 
-The same Scoreboard, for watching. Where the application has its navbar, it has a bar of the same form: `Fullscreen`, logo, `Theme`. It leaves and returns in the same way. The only word that may appear beside the standings is "Reconnecting", in that bar's place, while the connection is down. Opened from the home screen, the bar also holds "Back".
+The same Scoreboard, for watching. Where the application has its navbar, it has a bar of the same form: `Fullscreen`, logo, `Theme`. It leaves and returns in the same way. The only word that may appear beside the standings is "Reconnecting", while the connection is down: the bar then stays on the screen and holds it in place of `Fullscreen`, the logo, and `Theme`. Opened from the home screen, the bar also holds "Back". "Back", and "Exit" in fullscreen, stay beside "Reconnecting".
 
 In fullscreen and in the clean view nothing changes on the Scoreboard but the browser's bars; the navbar keeps leaving and returning, and holds "Exit" after `Table`.
 
