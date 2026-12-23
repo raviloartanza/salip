@@ -1,0 +1,327 @@
+/* The windows lie on one another: the Table keeps what was done in it while the Scoreboard is in
+   view. */
+@layer components {
+  .windows {
+    position: relative;
+    overflow: clip;
+    min-height: 0;
+    flex: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* Filled backwards only: an opacity that stays would hold the score pad under the toggle. */
+    .windows[data-switched] .window:not([data-away]) {
+      animation: fade-in 150ms backwards;
+    }
+  }
+
+  .window {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-field);
+
+    &[data-away] {
+      visibility: hidden;
+      content-visibility: hidden;
+    }
+  }
+
+  /*
+   * The toggle, and the block of the shared page in its form (DESIGN.md, The toggle): one ink block
+   * 48 px high with a 2 px edge in the field's colour, bottom centre, and the fullscreen button
+   * 8 px to its right.
+   */
+  .dock {
+    --offset: max(0.5rem, env(safe-area-inset-bottom));
+    --word: min(7rem, calc((100vw - 7rem) / 2));
+    --cell: 2.75rem;
+    --logo: 2.5rem;
+    /* What a block that draws together loses on either side of the logo. */
+    --cut-left: var(--cell);
+    --cut-right: var(--cell);
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--offset);
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    /* Clear of the screen's edges where the toggle and its button take nearly all of its width. */
+    padding-inline: 0.25rem;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: translate var(--transition-duration-step) var(--ease-step);
+
+    /* As wide as the button on the other side, so the block is in the middle while there is room. */
+    &:has(.dock-beside)::before {
+      content: "";
+      flex: 0 1 3.5rem;
+    }
+
+    &:has(.dock-windows) {
+      --cut-left: var(--word);
+      --cut-right: var(--word);
+    }
+
+    &:has(.dock-back) {
+      --cut-right: calc(var(--cell) + 4rem);
+    }
+
+    &[data-rest] {
+      translate: calc((var(--cut-right) - var(--cut-left)) / 2) 0;
+    }
+  }
+
+  /* The edge is the block itself, in the field's colour, with the ink 2 px inside it: cut away
+     together, so that a block that draws together keeps its corners, and nothing is laid out anew. */
+  .dock-block {
+    position: relative;
+    display: flex;
+    height: 3rem;
+    flex-shrink: 0;
+    isolation: isolate;
+    padding-inline: 4px;
+    background-color: var(--color-field);
+    border-radius: var(--radius-box);
+    clip-path: inset(0 0 0 0 round var(--radius-box));
+    pointer-events: auto;
+    transition: clip-path var(--transition-duration-step) var(--ease-step);
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 2px;
+      background-color: var(--color-ink);
+      clip-path: inset(0 0 0 0 round calc(var(--radius-box) - 2px));
+      transition: clip-path var(--transition-duration-step) var(--ease-step);
+    }
+
+    & :focus-visible {
+      outline-offset: -3px;
+    }
+
+    [data-rest] > & {
+      clip-path: inset(0 var(--cut-right) 0 var(--cut-left) round var(--radius-box));
+
+      &::before {
+        clip-path: inset(
+          0 var(--cut-right) 0 var(--cut-left) round calc(var(--radius-box) - 2px)
+        );
+      }
+    }
+  }
+
+  .dock-beside {
+    display: flex;
+    margin-left: 0.5rem;
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    border: 2px solid var(--color-field);
+    border-radius: var(--radius-box);
+    pointer-events: auto;
+    transition:
+      translate var(--transition-duration-step) var(--ease-step),
+      visibility var(--transition-duration-step);
+
+    & .dock-button {
+      width: 100%;
+    }
+
+    & :focus-visible {
+      outline-offset: -5px;
+    }
+
+    /* It leaves with the block that draws together. */
+    [data-rest] > & {
+      visibility: hidden;
+      translate: 0 calc(100% + var(--offset));
+    }
+  }
+
+  .dock-word,
+  .dock-said,
+  .dock-back,
+  .dock-button {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-base);
+    font-weight: 700;
+    transition:
+      font-stretch var(--transition-duration-step) var(--ease-step),
+      opacity var(--transition-duration-quick) var(--ease-quick);
+  }
+
+  /* A word or a link that shows the focus has soft corners and keeps its ring inside the block. */
+  .dock-word,
+  .dock-back {
+    height: 2.75rem;
+    align-self: center;
+    border-radius: var(--radius-box);
+  }
+
+  .dock-said {
+    padding-inline: 0.75rem;
+  }
+
+  .dock-back {
+    width: 4rem;
+  }
+
+  .dock-button {
+    width: var(--cell);
+    border-radius: var(--radius-inner);
+
+    & svg {
+      transition: scale var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    /* The arrows turn outwards on the way in, and inwards on the way out. */
+    &[aria-label="Fullscreen"]:is(:hover, :focus-visible, :active) svg {
+      scale: 1.2;
+    }
+
+    &[data-full]:is(:hover, :focus-visible, :active) svg {
+      scale: 0.8;
+    }
+  }
+
+  [data-rest] .dock-block :is(.dock-word, .dock-mark, .dock-button, .dock-back) {
+    opacity: 0;
+  }
+
+  .dock-logo {
+    position: relative;
+    /* Over the accent block as that passes, so that its turn is seen. */
+    z-index: 3;
+    display: flex;
+    width: var(--logo);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* The two words of the toggle are as wide as each other, and the accent block slides from one to
+     the other. */
+  .dock-windows {
+    position: relative;
+    display: flex;
+
+    & .dock-word {
+      width: var(--word);
+      font-stretch: 90%;
+    }
+
+    /* Wider under the accent block, and no wider than leaves "Scoreboard" room inside it. */
+    & [aria-current],
+    & .dock-copy[data-current] {
+      font-stretch: 100%;
+    }
+
+    /* The first visit: the word's letters widen and narrow three times within 5 seconds. */
+    & .dock-word[data-call] {
+      animation: dock-call 1.4s var(--ease-step) 0.8s 3;
+    }
+
+    &:has([aria-current]:focus-visible) .dock-mark {
+      outline: 3px solid var(--color-black);
+      outline-offset: -5px;
+    }
+  }
+
+  .dock-mark {
+    position: absolute;
+    z-index: 2;
+    inset: 4px auto 4px 0;
+    overflow: hidden;
+    width: var(--word);
+    border-radius: var(--radius-inner);
+    background-color: var(--color-accent);
+    color: var(--color-black);
+    pointer-events: none;
+    transition:
+      translate var(--transition-duration-step) var(--ease-step),
+      opacity var(--transition-duration-quick) var(--ease-quick);
+
+    [data-window="table"] > & {
+      translate: calc(var(--word) + var(--logo)) 0;
+    }
+  }
+
+  /* The copy moves as far the other way, and so stands still on the screen. */
+  .dock-knockout {
+    display: flex;
+    height: 100%;
+    gap: var(--logo);
+    transition: translate var(--transition-duration-step) var(--ease-step);
+
+    [data-window="table"] & {
+      translate: calc(-1 * (var(--word) + var(--logo))) 0;
+    }
+  }
+
+  .dock-copy[data-ch] {
+    display: flex;
+    width: var(--word);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-base);
+    font-weight: 700;
+    font-stretch: 90%;
+    transition: font-stretch var(--transition-duration-step) var(--ease-step);
+  }
+
+  /*
+   * Half turn: at every change of window, and on the shared page at every press of the block, the
+   * logo turns by 180 degrees and stands as before.
+   */
+  .dock-logo {
+    rotate: calc(var(--turns, 0) * 180deg);
+    transition: rotate var(--transition-duration-step) var(--ease-step);
+  }
+
+  .dock-windows[data-window="table"] .dock-logo {
+    rotate: 180deg;
+  }
+
+  @keyframes dock-call {
+    15% {
+      font-stretch: 125%;
+    }
+
+    30% {
+      font-stretch: 75%;
+    }
+
+    45% {
+      font-stretch: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock,
+    .dock-block,
+    .dock-block::before,
+    .dock-beside,
+    .dock-mark,
+    .dock-knockout,
+    .dock-word,
+    .dock-button,
+    .dock-button svg,
+    .dock-copy[data-ch],
+    .dock-logo {
+      transition: none;
+    }
+
+    .dock-windows .dock-word[data-call] {
+      animation: none;
+    }
+  }
+}

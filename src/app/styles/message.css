@@ -1,0 +1,76 @@
+/* A block at the bottom left, above the toggle. It slides in from the left edge and out again. */
+@layer components {
+  .message {
+    position: fixed;
+    inset: auto auto calc(4rem + env(safe-area-inset-bottom)) 1rem;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: var(--radius-box);
+    /* It keeps its edge over a panel in the same ink. */
+    outline: 2px solid var(--color-field);
+    align-items: center;
+    gap: 0.75rem;
+    transition: translate var(--transition-duration-step) var(--ease-step);
+
+    @starting-style {
+      translate: calc(-100% - 1rem) 0;
+    }
+
+    &[data-leaving] {
+      translate: calc(-100% - 1rem) 0;
+    }
+
+    &:popover-open {
+      display: flex;
+      min-height: 3.5rem;
+    }
+
+    &[data-failed] p {
+      color: var(--color-accent-text);
+    }
+
+    /* The score pad is at the foot: the message stands under the bar then. */
+    body:has(.score-pad) & {
+      inset: calc(5rem + env(safe-area-inset-top)) auto auto 1rem;
+    }
+
+    /* A phone's Table has Undo and the main button under the board, which it keeps clear of. */
+    @media (width < 48rem) {
+      body:has(.window:not([inert]) .station):not(:has(.score-pad)) & {
+        inset: auto auto calc(7.5rem + env(safe-area-inset-bottom)) 1rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: opacity 150ms;
+
+      @starting-style {
+        translate: 0 0;
+        opacity: 0;
+      }
+
+      &[data-leaving] {
+        translate: 0 0;
+        opacity: 0;
+      }
+    }
+  }
+
+  .message-action {
+    flex-shrink: 0;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-inner);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+    font-weight: 700;
+    transition: translate var(--transition-duration-quick) var(--ease-quick);
+
+    &:active {
+      translate: 0 2px;
+    }
+  }
+}

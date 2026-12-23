@@ -159,7 +159,7 @@ export function Bar({
           <SettingsCard afterRound={afterRound} onAfterRound={onAfterRound} />
         </Part>
       </div>
-      <div className="bar-actions on-ink" data-panel>
+      <div className="bar-actions" data-panel>
         <IconButton
           label="Undo"
           nudge="back"

@@ -109,7 +109,7 @@ export function SharedBoard({ id }: { id: string }) {
             <Heading text={notice[0]} />
             <p>{notice[1]}</p>
             {standalone && (
-              <Link href="/" className="plain-button flex items-center gap-2">
+              <Link href="/" className="card-button">
                 <ArrowLeft aria-hidden size={20} />
                 Back to Salip
               </Link>

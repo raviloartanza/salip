@@ -1,0 +1,90 @@
+/* From a start in which the ranks already stand in a row, above the toggle: no frame is empty. */
+/* Out of sight below the screen. */
+/* Along the line, past its start: under the foot of the block. */
+@keyframes held {
+  from,
+  to {
+    translate: -100vmax 0;
+  }
+}
+
+@keyframes block-rise {
+  from {
+    translate: 0 75%;
+  }
+}
+
+@keyframes letter-run {
+  from {
+    translate: -100cqh 0;
+  }
+}
+
+@keyframes figure-run {
+  from {
+    translate: -100% 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Further than a line, so that no part of the letters shows in the room around it. */
+@keyframes notice-in {
+  from {
+    translate: 0 130%;
+  }
+}
+
+@keyframes notice-out {
+  to {
+    translate: 0 -130%;
+  }
+}
+
+@keyframes from-below {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes leave-left {
+  to {
+    translate: -100% 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes vanish {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* A flap: the old top half falls to the hinge, and the new lower half falls from it. */
+@keyframes flap-out {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes flap-in {
+  from {
+    transform: rotateX(90deg);
+  }
+}

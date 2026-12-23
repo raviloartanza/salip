@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, CSSProperties } from 'react'
 import { useFlap } from '@/motion/flap'
 
 /**
@@ -25,6 +25,8 @@ export function ScoreCell({
     <td
       ref={box}
       data-col={field['data-round']}
+      // Where the column stands, which the stylesheet needs for the sweep of the leader's plane.
+      style={{ '--col': field['data-round'] } as CSSProperties}
       data-part="score"
       data-filled={filled || undefined}
       data-best={best || undefined}

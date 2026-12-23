@@ -1,0 +1,106 @@
+/*
+ * The cursor (DESIGN.md, The cursor): a "+" whose point is where the arms cross, black with a white
+ * edge on every ground and in both theme modes. It lies on the pointer with every movement; only its
+ * form moves. The arms are cut from their longest by a clip, the edge behind them by the same one,
+ * which leaves 2 px of it all around.
+ */
+@media not (forced-colors: active) {
+  html[data-cursor],
+  html[data-cursor] * {
+    cursor: none !important;
+  }
+}
+
+@layer components {
+  .cursor {
+    --reach: 12px;
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 100;
+    overflow: visible;
+    width: 0;
+    height: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: none;
+    pointer-events: none;
+
+    &[hidden],
+    &[data-away] {
+      display: none;
+    }
+
+    &[data-pressed] {
+      --reach: 7.2px;
+    }
+
+    &[data-form="cross"] > .cursor-turn {
+      rotate: 45deg;
+    }
+  }
+
+  /* Half a pixel in, so that arms 3 px thick lie on whole pixels. */
+  .cursor-turn {
+    position: absolute;
+    top: 0.5px;
+    left: 0.5px;
+    transition: rotate var(--transition-duration-quick) var(--ease-quick);
+
+    & > span {
+      position: absolute;
+      transition: clip-path var(--transition-duration-quick) var(--ease-quick);
+    }
+  }
+
+  .cursor-arm {
+    background-color: var(--color-black);
+  }
+
+  .cursor-edge {
+    background-color: var(--color-white);
+  }
+
+  .cursor-level {
+    clip-path: inset(0 calc(12px - var(--reach)));
+
+    &.cursor-arm {
+      top: -1.5px;
+      left: -12px;
+      width: 24px;
+      height: 3px;
+    }
+
+    &.cursor-edge {
+      top: -3.5px;
+      left: -14px;
+      width: 28px;
+      height: 7px;
+    }
+  }
+
+  .cursor-upright {
+    clip-path: inset(calc(12px - var(--reach)) 0);
+
+    &.cursor-arm {
+      top: -12px;
+      left: -1.5px;
+      width: 3px;
+      height: 24px;
+    }
+
+    &.cursor-edge {
+      top: -14px;
+      left: -3.5px;
+      width: 7px;
+      height: 28px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor-turn,
+    .cursor-turn > span {
+      transition: none;
+    }
+  }
+}

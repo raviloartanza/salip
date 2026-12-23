@@ -1,0 +1,599 @@
+/*
+ * The Table window (DESIGN.md, The Table): the bar, the board under it, and the toggle's zone at
+ * the foot. On a phone Undo and the main button stand in a row of their own under the board.
+ */
+@layer components {
+  .station {
+    --margin: 0.5rem;
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "bar actions"
+      "board board"
+      "status status"
+      "under under"
+      "pad pad";
+    padding: max(var(--margin), env(safe-area-inset-top))
+      max(var(--margin), env(safe-area-inset-right))
+      calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.5rem)
+      max(var(--margin), env(safe-area-inset-left));
+
+    @variant md {
+      --margin: 1rem;
+    }
+
+    @variant lg {
+      --margin: 1.5rem;
+    }
+
+    /* The score pad lies over the toggle. */
+    &:has(> .score-pad) {
+      padding-bottom: 0;
+    }
+  }
+
+  /* One ink block with the two actions at its end. */
+  .bar,
+  .bar-actions {
+    position: relative;
+    z-index: 35;
+    height: 3.5rem;
+
+    &:has(.card) {
+      z-index: 50;
+    }
+  }
+
+  .bar {
+    display: flex;
+    min-width: 0;
+    grid-area: bar;
+    border-radius: var(--radius-box) 0 0 var(--radius-box);
+  }
+
+  .bar-actions {
+    --ring: var(--color-field);
+    --under: var(--color-ink);
+    display: flex;
+    grid-area: actions;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: 0 var(--radius-box) var(--radius-box) 0;
+    background-color: var(--color-ink);
+    color: var(--color-field);
+
+    /* The pad's "Next" is the accent while it is there. */
+    .station:has(> .score-pad) & > .main-button {
+      border: 2px solid currentColor;
+      background-color: transparent;
+      color: inherit;
+    }
+  }
+
+  .part {
+    position: relative;
+    display: flex;
+    min-width: 0;
+
+    & > button {
+      position: relative;
+      display: flex;
+      min-width: 0;
+      height: 100%;
+      align-items: center;
+      gap: 0.5rem;
+      isolation: isolate;
+      padding-inline: 1rem;
+      border-radius: var(--radius-box);
+      white-space: nowrap;
+      transition: color 0s linear calc(var(--transition-duration-step) / 2);
+
+      /* Open, it is an accent block, which rises from its lower edge. */
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0.25rem;
+        border-radius: var(--radius-inner);
+        background-color: var(--color-accent);
+        clip-path: inset(100% 0 0 0);
+        transition: clip-path var(--transition-duration-step) var(--ease-step);
+      }
+
+      &[aria-expanded="true"] {
+        --ring: var(--color-black);
+        --flap-ground: var(--color-accent);
+        color: var(--color-black);
+
+        &::before {
+          clip-path: inset(0);
+        }
+      }
+
+      &:focus-visible {
+        outline-offset: -5px;
+      }
+    }
+  }
+
+  .part-name {
+    font-weight: 700;
+    transition: font-stretch var(--transition-duration-quick) var(--ease-quick);
+  }
+
+  @media (hover: hover) {
+    .part > button:hover .part-name {
+      font-stretch: 110%;
+    }
+  }
+
+  .part-short {
+    display: none;
+  }
+
+  .card {
+    --ring: var(--color-ink);
+    --under: var(--color-field);
+    --color-accent-text: light-dark(oklch(0.52 0.198 32), oklch(0.643 0.244 32));
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    display: flex;
+    overflow: hidden auto;
+    width: max-content;
+    min-width: 21rem;
+    max-width: min(25rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 9rem);
+    flex-direction: column;
+    gap: 1rem;
+    overscroll-behavior: contain;
+    padding: 1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-box);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+    text-align: left;
+    white-space: normal;
+    animation: unfold var(--transition-duration-step) var(--ease-step) both;
+
+    /* Its contents step in, one after another. */
+    & > * {
+      flex-shrink: 0;
+      animation: card-step var(--transition-duration-step) var(--ease-step) both;
+    }
+
+    & > :nth-child(2) {
+      animation-delay: 30ms;
+    }
+
+    & > :nth-child(3) {
+      animation-delay: 60ms;
+    }
+
+    & > :nth-child(4) {
+      animation-delay: 90ms;
+    }
+
+    & > :nth-child(5) {
+      animation-delay: 120ms;
+    }
+
+    &[data-leaving] {
+      animation: fold var(--transition-duration-step) var(--ease-step) forwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: fade-in 150ms;
+
+      & > * {
+        animation: none;
+      }
+
+      &[data-leaving] {
+        animation: fade-out 150ms forwards;
+      }
+    }
+  }
+
+  .end-card {
+    right: 0;
+    left: auto;
+    width: 21rem;
+  }
+
+  .card-title {
+    font-weight: 700;
+  }
+
+  .card-note {
+    font-size: var(--text-sm);
+  }
+
+  .card-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .card-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+
+    & > .card-button {
+      flex: 1 1 auto;
+    }
+  }
+
+  /* The stepper for rounds: minus, the number at the size of a title, plus, in one ink block. */
+  .stepper {
+    --ring: var(--color-field);
+    display: flex;
+    border-radius: var(--radius-box);
+    background-color: var(--color-ink);
+    color: var(--color-field);
+
+    & > .icon-button {
+      width: 3rem;
+      height: 3rem;
+    }
+  }
+
+  .stepper-figure {
+    display: flex;
+    width: 5.5rem;
+    border-inline: 2px solid var(--color-field);
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+
+    & > input {
+      width: 100%;
+      min-width: 0;
+      background-color: transparent;
+      text-align: center;
+      font: inherit;
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+    }
+
+    &[data-falling] > input {
+      color: transparent;
+    }
+
+    & > .flap-over {
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  fieldset:disabled .stepper {
+    & input {
+      font-weight: 300;
+    }
+  }
+
+  /* The way to report a problem: a link, ruled. */
+  .report {
+    display: inline-flex;
+    position: relative;
+    min-height: 2.75rem;
+    align-items: center;
+    font-weight: 500;
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0.625rem;
+      left: 0;
+      border-bottom: 2px solid;
+      transition: border-bottom-width var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    @media (hover: hover) {
+      &:hover::after {
+        border-bottom-width: 4px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        transition: none;
+      }
+    }
+  }
+
+  /* Sharing. */
+  .share {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    container-type: inline-size;
+  }
+
+  .share-refused {
+    color: var(--color-accent-text);
+  }
+
+  .share-state {
+    padding: 0 0.5rem;
+    border: 2px dashed currentColor;
+    border-radius: var(--radius-inner);
+    font-size: var(--text-sm);
+    font-weight: 700;
+
+    &[data-state="live"] {
+      border-style: solid;
+    }
+  }
+
+  .share-live {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .share-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  /* Black on white in both modes, with its quiet zone. */
+  .qr-code {
+    width: min(100%, 14rem);
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    margin-inline: auto;
+  }
+
+  /* The code builds up row by row, and leaves the same way. */
+  .qr-row {
+    animation: appear 1ms step-end both;
+    animation-delay: calc(var(--r) * 10ms);
+  }
+
+  .qr-block[data-leaving] .qr-row {
+    animation: vanish 1ms step-end both;
+    animation-delay: calc(var(--r) * 10ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .qr-row,
+    .qr-block[data-leaving] .qr-row {
+      animation: none;
+    }
+
+    .qr-block {
+      animation: fade-in 150ms;
+
+      &[data-leaving] {
+        animation: fade-out 150ms forwards;
+      }
+    }
+  }
+
+  /* One tap selects the whole link, for who cannot use the button. */
+  .share-link {
+    text-align: center;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  @keyframes unfold {
+    from {
+      clip-path: inset(0 0 100% 0 round var(--radius-box));
+    }
+
+    to {
+      clip-path: inset(0 round var(--radius-box));
+    }
+  }
+
+  @keyframes fold {
+    from {
+      clip-path: inset(0 round var(--radius-box));
+    }
+
+    to {
+      clip-path: inset(0 0 100% 0 round var(--radius-box));
+    }
+  }
+
+  @keyframes card-step {
+    from {
+      translate: 0 -0.75rem;
+    }
+  }
+
+  /* On a phone: the two actions in a row under the board, and cards from the bottom edge. */
+  @media (width < 48rem) {
+    .station {
+      grid-template-areas:
+        "bar bar"
+        "board board"
+        "status status"
+        "under under"
+        "pad pad";
+    }
+
+    .bar {
+      border-radius: var(--radius-box);
+    }
+
+    .part {
+      flex: 1 1 0;
+
+      & > button {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0;
+        padding-inline: 0.25rem;
+        line-height: 1.2;
+      }
+    }
+
+    .part-value {
+      max-width: 100%;
+      overflow: hidden;
+      font-size: var(--text-sm);
+    }
+
+    /* Said in full, and shown short. */
+    .part-long {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+
+    .part-short {
+      display: inline;
+    }
+
+    .bar-actions {
+      grid-area: under;
+      height: auto;
+      margin-top: 0.5rem;
+      justify-content: flex-start;
+      padding: 0;
+      background-color: transparent;
+      color: var(--color-ink);
+      --ring: var(--color-ink);
+      --under: var(--color-field);
+
+      & > .icon-button {
+        --ring: var(--color-field);
+        width: 3.5rem;
+        height: 3rem;
+        border-radius: var(--radius-box);
+        background-color: var(--color-ink);
+        color: var(--color-field);
+
+        &:disabled {
+          background-color: transparent;
+          color: var(--color-ink);
+        }
+      }
+
+      & > .main-button {
+        min-height: 3rem;
+        flex: 1;
+      }
+
+      .station:has(> .score-pad) & {
+        display: none;
+      }
+    }
+
+    .card {
+      position: fixed;
+      inset: auto 0 0 0;
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      max-height: calc(100dvh - 5rem);
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      border-radius: var(--radius-box) var(--radius-box) 0 0;
+      animation-name: from-below;
+
+      &[data-leaving] {
+        animation-name: to-below;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        animation-name: fade-in;
+
+        &[data-leaving] {
+          animation-name: fade-out;
+        }
+      }
+    }
+  }
+
+  @keyframes to-below {
+    to {
+      translate: 0 100%;
+    }
+  }
+
+  /* A phone on its side: the bar is 44 px high, and holds Undo and the main button too. */
+  @media (orientation: landscape) and (height <= 30rem) {
+    .station {
+      grid-template-areas:
+        "bar actions"
+        "board board"
+        "status status"
+        "under under"
+        "pad pad";
+    }
+
+    .bar,
+    .bar-actions {
+      height: 2.75rem;
+    }
+
+    .bar {
+      border-radius: var(--radius-box) 0 0 var(--radius-box);
+    }
+
+    .part {
+      flex: 0 1 auto;
+
+      & > button {
+        flex-direction: row;
+        gap: 0.5rem;
+        padding-inline: 0.75rem;
+      }
+    }
+
+    .bar-actions {
+      grid-area: actions;
+      margin-top: 0;
+      justify-content: flex-end;
+      padding-inline: 0.5rem;
+      border-radius: 0 var(--radius-box) var(--radius-box) 0;
+      background-color: var(--color-ink);
+      color: var(--color-field);
+      --ring: var(--color-field);
+      --under: var(--color-ink);
+
+      & > .icon-button {
+        width: 2.75rem;
+        height: 2.75rem;
+        background-color: transparent;
+      }
+
+      & > .main-button {
+        min-height: 2.5rem;
+        flex: 0 0 auto;
+      }
+
+      .station:has(> .score-pad) & {
+        display: flex;
+      }
+    }
+
+    .card {
+      max-height: calc(100dvh - 4rem);
+    }
+  }
+}

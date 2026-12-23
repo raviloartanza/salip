@@ -1,0 +1,563 @@
+/* Controls (DESIGN.md, Interface Components). */
+@layer components {
+  .title {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+
+    @variant lg {
+      font-size: var(--text-2xl);
+    }
+  }
+
+  /* Room is kept for the letters at the width they take under the pointer. */
+  .wide-label {
+    display: inline-grid;
+
+    & > span,
+    &[data-wide-as]::after {
+      grid-area: 1 / 1;
+    }
+
+    & > span {
+      transition: font-stretch var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    &[data-wide-as]::after {
+      content: attr(data-wide-as);
+      visibility: hidden;
+      height: 0;
+      font-stretch: 110%;
+    }
+  }
+
+  /* A button in a card: an ink block. Under the pointer it widens by 4 px to each side. */
+  .card-button {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+    color: var(--under);
+    font-weight: 700;
+    transition:
+      translate var(--transition-duration-quick) var(--ease-quick),
+      color var(--transition-duration-quick) var(--ease-quick);
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background-color: var(--ring);
+      border-radius: var(--radius-box);
+      transition:
+        inset var(--transition-duration-quick) var(--ease-quick),
+        background-color var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    & svg {
+      flex-shrink: 0;
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        &::before {
+          inset: 0 -0.25rem;
+        }
+
+        & .wide-label > span {
+          font-stretch: 110%;
+        }
+      }
+    }
+
+    &:active:not(:disabled) {
+      translate: 0 2px;
+    }
+
+    /* The lesser one beside it: no block, and a rule under its word that draws anew under the
+       pointer. */
+    &[data-lesser] {
+      color: inherit;
+      font-weight: 500;
+
+      &::before {
+        inset: auto 1rem 0.5rem;
+        height: 2px;
+        border-radius: 0;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        right: 1rem;
+        bottom: 0.5rem;
+        left: 1rem;
+        height: 4px;
+        background-color: currentColor;
+        clip-path: inset(0 100% 0 0);
+        transition: clip-path var(--transition-duration-step) var(--ease-step);
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          &::before {
+            inset: auto 1rem 0.5rem;
+          }
+
+          &::after {
+            clip-path: inset(0);
+          }
+        }
+      }
+
+      &:active:not(:disabled)::after {
+        clip-path: inset(0);
+      }
+    }
+
+    /* Disabled: no block, and the word drawn light. */
+    &:disabled {
+      color: inherit;
+      font-weight: 300;
+
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      &::before,
+      &::after,
+      & .wide-label > span {
+        transition: none;
+      }
+    }
+  }
+
+  /* An accent block, black type, flush left, an arrow at its right end. */
+  /* When the word changes, the old one leaves upwards and the new one comes from below. */
+  .main-label {
+    position: relative;
+    overflow: clip;
+
+    & > .main-arriving {
+      animation: from-below var(--transition-duration-step) var(--ease-step);
+    }
+
+    & > .main-leaving {
+      grid-area: 1 / 1;
+      animation: notice-out var(--transition-duration-step) var(--ease-step) forwards;
+
+      &::before {
+        content: attr(data-ch);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & > .main-arriving {
+        animation: fade-in 150ms;
+      }
+
+      & > .main-leaving {
+        visibility: hidden;
+        animation: fade-out 150ms forwards;
+      }
+    }
+  }
+
+  .main-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-inline: 1rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-accent);
+    color: var(--color-black);
+    text-align: left;
+    font-weight: 500;
+
+    transition: translate var(--transition-duration-quick) var(--ease-quick);
+
+    /* Under the pointer the arrow travels to the edge and the letters widen. */
+    & > svg {
+      transition: translate var(--transition-duration-quick) var(--ease-quick);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        & > svg {
+          translate: 0.75rem 0;
+        }
+
+        & .main-label > span {
+          font-stretch: 110%;
+        }
+      }
+    }
+
+    /* Pressed, the block gives 2 px. */
+    &:active:not(:disabled) {
+      translate: 0 2px;
+      background-color: var(--color-accent-press);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      & > svg,
+      & .main-label > span {
+        transition: none;
+      }
+    }
+
+    /* One accent button in the window, never two: it steps back while the pad has its own. */
+    &[data-lesser] {
+      border: 2px solid currentColor;
+      background-color: transparent;
+      color: inherit;
+    }
+
+    &:disabled {
+      border: 2px solid currentColor;
+      background-color: transparent;
+      color: inherit;
+      font-weight: 300;
+    }
+  }
+
+  .icon-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-inner);
+
+    &:active:not(:disabled) {
+      background-color: var(--ring);
+      color: var(--under);
+    }
+
+    /* A disabled one has no block, and its icon is drawn light. */
+    &:disabled {
+      & svg {
+        stroke-width: 1;
+      }
+    }
+  }
+
+  /* The icon shifts one step the way of what the button does, and takes half a turn back for
+     Undo. */
+  [data-nudge] svg {
+    transition:
+      translate var(--transition-duration-quick) var(--ease-quick),
+      rotate var(--transition-duration-step) var(--ease-step);
+  }
+
+  @media (hover: hover) {
+    [data-nudge="back"]:hover:not(:disabled) svg {
+      rotate: -180deg;
+    }
+  }
+
+  [data-nudge="back"]:active:not(:disabled) svg {
+    rotate: -180deg;
+  }
+
+  @media (hover: hover) {
+    [data-nudge="up"]:hover:not(:disabled) svg {
+      translate: 0 -0.25rem;
+    }
+
+    [data-nudge="down"]:hover:not(:disabled) svg {
+      translate: 0 0.25rem;
+    }
+
+    [data-nudge="left"]:hover:not(:disabled) svg {
+      translate: -0.25rem 0;
+    }
+
+    [data-nudge="right"]:hover:not(:disabled) svg {
+      translate: 0.25rem 0;
+    }
+  }
+
+  [data-nudge="up"]:active:not(:disabled) svg {
+    translate: 0 -0.25rem;
+  }
+
+  [data-nudge="down"]:active:not(:disabled) svg {
+    translate: 0 0.25rem;
+  }
+
+  [data-nudge="left"]:active:not(:disabled) svg {
+    translate: -0.25rem 0;
+  }
+
+  [data-nudge="right"]:active:not(:disabled) svg {
+    translate: 0.25rem 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-nudge] svg {
+      transition: none;
+    }
+  }
+
+  /* Words side by side in one ink block, over a block of the accent that slides to the one in use.
+     The accent carries the same words in black, which move as far the other way, so they stand
+     still and the type changes colour where the block is. */
+  .slider {
+    --ring: var(--color-field);
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    padding: 0.25rem;
+    border-radius: var(--radius-box);
+    background-color: var(--color-ink);
+    color: var(--color-field);
+  }
+
+  .slider > .slider-word,
+  .slider-knockout > .slider-word {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 0.5rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      font-weight var(--transition-duration-step) var(--ease-step),
+      font-stretch var(--transition-duration-step) var(--ease-step);
+
+    &[data-current] {
+      font-weight: 700;
+      font-stretch: 110%;
+    }
+  }
+
+  .slider > label {
+    position: relative;
+  }
+
+  .slider-mark {
+    position: absolute;
+    z-index: 1;
+    top: 0.25rem;
+    left: 0.25rem;
+    overflow: hidden;
+    width: calc((100% - 0.5rem) / var(--n));
+    height: 2.75rem;
+    border-radius: var(--radius-inner);
+    background-color: var(--color-accent);
+    color: var(--color-black);
+    pointer-events: none;
+    translate: calc(var(--i) * 100%) 0;
+    transition: translate var(--transition-duration-step) var(--ease-step);
+  }
+
+  .slider-knockout {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    width: calc(var(--n) * 100%);
+    height: 100%;
+    translate: calc(var(--i) * -100% / var(--n)) 0;
+    transition: translate var(--transition-duration-step) var(--ease-step);
+  }
+
+  /* The control itself, unseen, over its word and above the block. */
+  .slider input {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    margin: 0;
+    border-radius: var(--radius-inner);
+    appearance: none;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline-offset: -5px;
+    }
+
+    &:checked:focus-visible {
+      outline-color: var(--color-black);
+    }
+  }
+
+  /* Disabled: no accent, and the words drawn light. */
+  fieldset:disabled .slider {
+    & > .slider-word {
+      font-weight: 300;
+    }
+
+    & > .slider-word[data-current] {
+      font-weight: 700;
+    }
+
+    & > .slider-mark {
+      display: none;
+    }
+
+    & input {
+      cursor: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slider > .slider-word,
+    .slider-knockout > .slider-word,
+    .slider-mark,
+    .slider-knockout {
+      transition: none;
+    }
+  }
+
+  /* A short track with a square knob; on, the knob is the accent. */
+  .switch {
+    position: relative;
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-weight: 700;
+
+    & > input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      appearance: none;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: none;
+      }
+
+      &:focus-visible ~ .switch-track {
+        outline: 3px solid var(--ring);
+        outline-offset: 2px;
+      }
+
+      &:checked ~ .switch-track > .switch-knob {
+        background-color: var(--color-accent);
+        translate: 1.5rem 0;
+      }
+    }
+  }
+
+  .switch-track {
+    flex-shrink: 0;
+    width: 3.25rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-inner);
+    background-color: var(--color-ink);
+    pointer-events: none;
+  }
+
+  .switch-knob {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-flap);
+    background-color: var(--color-field);
+    transition:
+      translate var(--transition-duration-step) var(--ease-step),
+      background-color var(--transition-duration-step) var(--ease-step);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: background-color 150ms;
+    }
+  }
+
+  /*
+   * Flap (DESIGN.md, Effects): the top half of the old figure falls over a level hinge in the
+   * middle, and the lower half of the new one follows it down. Each half is a layer of its own in
+   * the colour of the ground, `--flap-ground`, so that it hides what lies under it.
+   */
+  .flap {
+    position: relative;
+    display: inline-block;
+  }
+
+  .flap[data-falling] > .flap-said {
+    color: transparent;
+  }
+
+  .flap-over {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    white-space: pre;
+    pointer-events: none;
+
+    & > span[data-ch]::before,
+    & .flap-cell > span::before {
+      content: attr(data-ch);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: fade-in 150ms;
+    }
+  }
+
+  .flap-cell {
+    position: relative;
+    display: inline-block;
+
+    & > span {
+      display: block;
+      background-color: var(--flap-ground, var(--color-ink));
+    }
+
+    & > .flap-new-top {
+      clip-path: inset(0 0 50% 0);
+    }
+
+    & > .flap-old-bottom,
+    & > .flap-old-top,
+    & > .flap-new-bottom {
+      position: absolute;
+      inset: 0;
+    }
+
+    & > .flap-old-bottom,
+    & > .flap-new-bottom {
+      clip-path: inset(50% 0 0 0);
+    }
+
+    & > .flap-old-top {
+      clip-path: inset(0 0 50% 0);
+      animation: flap-out calc(var(--transition-duration-quick) / 2) ease-in both;
+      animation-delay: calc(var(--l) * 40ms);
+    }
+
+    & > .flap-new-bottom {
+      animation: flap-in calc(var(--transition-duration-quick) / 2) var(--ease-quick) both;
+      animation-delay: calc(var(--l) * 40ms + var(--transition-duration-quick) / 2);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & > .flap-new-top,
+      & > .flap-new-bottom {
+        animation: none;
+      }
+
+      & > .flap-old-bottom,
+      & > .flap-old-top {
+        display: none;
+      }
+    }
+  }
+}

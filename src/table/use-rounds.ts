@@ -23,27 +23,32 @@ function columns(scroller: HTMLElement) {
   }
 }
 
-/** Brings a score clear of the columns and the head that stay. */
-export function reveal(scroller: HTMLElement, field: HTMLElement) {
-  const cell = field.closest('td')
-  if (!cell) return
-  const { rank, name, total, height } = columns(scroller)
-  // Rows that are on their way are read where they will be.
-  const row = cell.parentElement!
+/** Scrolls sideways as little as brings `cell` clear of the columns that stay. */
+function across(scroller: HTMLElement, cell: HTMLElement) {
+  const { rank, name, total } = columns(scroller)
   const left = cell.offsetLeft - rank - name
   const right = cell.offsetLeft + cell.offsetWidth + total - scroller.clientWidth
   if (scroller.scrollLeft > left) scroller.scrollLeft = left
   else if (scroller.scrollLeft < right) scroller.scrollLeft = right
-  const top = row.offsetTop - height
+}
+
+/** Brings a score clear of the columns and the head that stay. */
+export function reveal(scroller: HTMLElement, field: HTMLElement) {
+  const cell = field.closest('td')
+  if (!cell) return
+  across(scroller, cell)
+  // Rows that are on their way are read where they will be.
+  const row = cell.parentElement!
+  const top = row.offsetTop - columns(scroller).height
   const bottom = row.offsetTop + row.offsetHeight - scroller.clientHeight
   if (scroller.scrollTop > top) scroller.scrollTop = top
   else if (scroller.scrollTop < bottom) scroller.scrollTop = bottom
 }
 
-/** Scrolls so that `round` stands first beside the columns that stay. */
+/** Brings `round` into view, with as many of those before it as fit. */
 export function showRound(scroller: HTMLElement, round: number) {
-  const width = columns(scroller).round
-  if (width) scroller.scrollLeft = (round - 1) * width
+  const head = scroller.querySelector<HTMLElement>(`thead [data-col="${round}"]`)
+  if (head) across(scroller, head)
 }
 
 /** The round at the left of those in view, and what reads it anew. */
@@ -59,6 +64,8 @@ export function useRounds(scroller: RefObject<HTMLElement | null>, count: number
       const room = element.clientWidth - rank - name - total
       if (rank) element.style.setProperty('--visible', `${Math.max(1, Math.floor(room / NARROWEST))}`)
     }
+    // Before the first scroll that reads the widths.
+    fit()
     const observer = new ResizeObserver(fit)
     observer.observe(element)
     return () => observer.disconnect()

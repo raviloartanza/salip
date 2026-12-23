@@ -455,6 +455,7 @@ export function Board({
                 {
                   '--rounds': match.roundCount,
                   '--rows': match.players.length + (addable ? 1 : 0),
+                  '--first': first,
                 } as CSSProperties
               }
             >

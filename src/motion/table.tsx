@@ -1,43 +1,51 @@
 'use client'
 
-// Row settle, and "Column in, column out" on the Table (DESIGN.md, Effects): rows step to their new
-// order, a new player's row and a new round's column open where they belong and push the others
-// aside, and one that is removed closes to the left. Nothing here takes a press: what opens is
-// uncovered, and what closes is a copy.
+// Row settle, "Player in, player out", and the rounds that open and close on the board (DESIGN.md,
+// Effects): the accent sweeps through the rows that got a score, the climbing rows come forward and
+// pass over the others, a new player's row opens at its place, and one that is removed flips shut.
+// Nothing here takes a press: what closes is a copy.
 import { type RefObject, useRef } from 'react'
-import type { Snapshot } from '@/match/model'
+import type { Match, Snapshot } from '@/match/model'
 import type { MatchStore, StoreState } from '@/store/store'
-import { type Box, boxOf } from './box'
 import { Flip, gsap, motionTokens, useGSAP } from './setup'
 import { FADE } from './timing'
 import { reducedMotion } from './tokens'
 
-const rowsOf = (grid: HTMLElement) => [
-  ...grid.querySelectorAll<HTMLTableRowElement>('tbody tr[data-player]'),
+/** The times of a row settle beside the tokens, in seconds: it takes 0.7 in all. */
+const SWEPT = 0.25
+const PASS_AT = 0.4
+
+const rowsOf = (board: HTMLElement) => [
+  ...board.querySelectorAll<HTMLTableRowElement>('tbody tr[data-player]'),
 ]
 
-const totalsOf = (grid: HTMLElement) => [...grid.querySelectorAll<HTMLElement>('[data-col="total"]')]
-
 /** The cells of the rounds after `from`, heads and all. */
-const cellsAfter = (grid: HTMLElement, from: number) =>
-  [...grid.querySelectorAll<HTMLElement>('[data-col]')].filter(
+const cellsAfter = (board: HTMLElement, from: number) =>
+  [...board.querySelectorAll<HTMLElement>('[data-part="score"][data-col]')].filter(
     (cell) => Number(cell.dataset.col) > from,
   )
 
-/** A copy that nothing takes for what it is a copy of. */
+const scoresOf = (match: Match) =>
+  new Map(match.players.map((player) => [player.id, player.scores.join()]))
+
+/** A copy that nothing takes for what it is a copy of: it keeps only what it is styled by. */
 function copyOf<T extends HTMLElement>(element: T): T {
   const copy = element.cloneNode(true) as T
   for (const each of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
-    for (const name of Object.keys(each.dataset)) delete each.dataset[name]
+    for (const name of ['player', 'round', 'col', 'name', 'rank', 'total', 'distance']) {
+      delete each.dataset[name]
+    }
+    each.removeAttribute('id')
+    each.removeAttribute('aria-label')
   }
   return copy
 }
 
-/** A block beside the grid, over `area` of the screen. */
-function ghost(grid: HTMLElement, area: { left: number; top: number; width: number }) {
+/** A block beside the board, over `area` of the screen. */
+function ghost(board: HTMLElement, area: { left: number; top: number; width: number }) {
   const element = document.createElement('div')
-  const from = grid.parentElement!.getBoundingClientRect()
-  element.className = 'row-ghost'
+  const from = board.parentElement!.getBoundingClientRect()
+  element.className = 'board-ghost'
   element.inert = true
   element.setAttribute('aria-hidden', 'true')
   element.style.left = `${area.left - from.left}px`
@@ -46,177 +54,146 @@ function ghost(grid: HTMLElement, area: { left: number; top: number; width: numb
   return element
 }
 
+/** A copy of `cells` as one row of the board's own kind, each cell as wide as it was. */
+function rowOf(board: HTMLElement, row: HTMLTableRowElement, cells: HTMLTableCellElement[]) {
+  const table = board.querySelector('table')!.cloneNode(false) as HTMLTableElement
+  const body = table.appendChild(document.createElement('tbody'))
+  const copied = body.appendChild(copyOf(row.cloneNode(false) as HTMLTableRowElement))
+  let width = 0
+  for (const cell of cells) {
+    const copy = copied.appendChild(copyOf(cell))
+    copy.style.width = `${cell.offsetWidth}px`
+    copy.style.height = `${cell.offsetHeight}px`
+    width += cell.offsetWidth
+  }
+  table.style.width = `${width}px`
+  return table
+}
+
 /** A copy of a row, where the row was. */
-function rowGhost(grid: HTMLElement, row: HTMLTableRowElement): HTMLElement {
-  const table = grid.querySelector('table')!.cloneNode(false) as HTMLTableElement
-  table.append(document.createElement('tbody'))
-  table.tBodies[0].append(copyOf(row))
-  const { left } = grid.getBoundingClientRect()
+function rowGhost(board: HTMLElement, row: HTMLTableRowElement): HTMLElement {
+  const { left } = board.getBoundingClientRect()
   const { top } = row.getBoundingClientRect()
-  const element = ghost(grid, { left, top, width: grid.clientWidth })
-  element.append(table)
+  const element = ghost(board, { left, top, width: board.clientWidth })
+  element.append(rowOf(board, row, [...row.cells]))
   return element
 }
 
 /** A copy of what is in view of the rounds after `from`, or nothing where none of it is. */
-function columnGhost(grid: HTMLElement, from: number): HTMLElement | null {
-  const view = grid.getBoundingClientRect()
-  const cells = cellsAfter(grid, from)
-    .map((cell) => ({ cell, box: cell.getBoundingClientRect() }))
-    .filter(
-      ({ box }) =>
-        box.right > view.left && box.left < view.right && box.top < view.bottom && box.width > 0,
-    )
-  if (!cells.length) return null
-  const left = Math.min(...cells.map(({ box }) => box.left))
-  const top = Math.min(...cells.map(({ box }) => box.top))
-  const right = Math.min(view.right, Math.max(...cells.map(({ box }) => box.right)))
-  const bottom = Math.min(view.bottom, Math.max(...cells.map(({ box }) => box.bottom)))
-  const element = ghost(grid, { left, top, width: right - left })
-  element.style.height = `${bottom - top}px`
-  for (const { cell, box } of cells) {
-    const copy = copyOf(cell.firstElementChild as HTMLElement)
-    copy.classList.add('cell-copy')
-    copy.style.left = `${box.left - left}px`
-    copy.style.top = `${box.top - top}px`
-    copy.style.width = `${box.width}px`
-    element.append(copy)
+function columnGhost(board: HTMLElement, from: number): HTMLElement | null {
+  const view = board.getBoundingClientRect()
+  const rows = rowsOf(board)
+  const inView = (cell: HTMLElement) => {
+    const box = cell.getBoundingClientRect()
+    return box.right > view.left && box.left < view.right && box.width > 0
   }
+  const columns = rows.map((row) =>
+    [...row.cells].filter((cell) => Number(cell.dataset.col) > from && inView(cell)),
+  )
+  const first = columns[0]?.[0]
+  if (!first) return null
+  const { left } = first.getBoundingClientRect()
+  const { top } = rows[0].getBoundingClientRect()
+  const element = ghost(board, { left, top, width: view.right - left })
+  rows.forEach((row, i) => element.append(rowOf(board, row, columns[i])))
   return element
 }
 
-/** A block of the field over what is new, which draws off to the right. It takes no press. */
-function cover(grid: HTMLElement, box: Box, over: 'head' | 'rows'): HTMLElement {
-  const element = grid.appendChild(document.createElement('div'))
-  element.className = 'open-cover'
-  element.dataset.over = over
-  element.setAttribute('aria-hidden', 'true')
-  Object.assign(element.style, {
-    left: `${box.x}px`,
-    top: `${box.y}px`,
-    width: `${box.w}px`,
-    height: `${box.h}px`,
-  })
-  return element
-}
-
-/** The table as it was drawn last. `order` holds the players as their rows stood, top down. */
+/** The board as it was drawn last. `order` holds the players as their rows stood, top down. */
 type Shot = {
   state: Flip.FlipState
   order: string[]
   rounds: number
-  /** Where each cell of the total column stood. */
-  totals: number[]
-  height: number
+  /** The players who got a score since the last settle. */
+  scored: Set<string>
   gone: HTMLElement[]
 }
 
-function shoot(grid: HTMLElement, next: StoreState, rounds: number): Shot {
-  const rows = rowsOf(grid)
-  const stays = new Set(next.snapshot.standings.map((row) => row.id))
-  const gone = rows.filter((row) => !stays.has(row.dataset.player!)).map((r) => rowGhost(grid, r))
-  const columns = next.match.roundCount < rounds && columnGhost(grid, next.match.roundCount)
-  return {
-    state: Flip.getState(grid.querySelectorAll('tbody tr'), { simple: true }),
-    order: rows.map((row) => row.dataset.player!),
-    rounds,
-    totals: totalsOf(grid).map((cell) => cell.getBoundingClientRect().left),
-    height: grid.offsetHeight,
-    gone: columns ? [...gone, columns] : gone,
-  }
-}
-
-/** Plays from the captured table to the one on the screen. Returns what takes it to its end. */
-function play(grid: HTMLElement, shot: Shot, rounds: number, done: () => void): () => void {
+/** Plays from the captured board to the one on the screen. Returns what takes it to its end. */
+function play(board: HTMLElement, shot: Shot, rounds: number, done: () => void): () => void {
   const { step } = motionTokens()
-  const rows = rowsOf(grid)
-  const add = grid.querySelector<HTMLElement>('tbody tr[data-add]')
-  // The row of the cell being written does not move: it is in its new place at once.
-  const written = document.activeElement?.closest('tr')
+  const rows = rowsOf(board)
+  const add = board.querySelector<HTMLElement>('tbody tr[data-add]')
   const was = (row: HTMLElement) => shot.order.indexOf(row.dataset.player!)
   const reordered = rows.map((row) => row.dataset.player).join() !== shot.order.join()
   const joined = rows.filter((row) => was(row) < 0)
-  const newCells = cellsAfter(grid, shot.rounds)
-  const totals = totalsOf(grid)
-  const shifted = totals.map((cell, i) => shot.totals[i] - cell.getBoundingClientRect().left)
+  const newCells = cellsAfter(board, shot.rounds)
 
   const timeline = gsap.timeline()
-  const covers: HTMLElement[] = []
   const timing = { duration: step, ease: 'salip-step' }
-  const open = (box: Box, over: 'head' | 'rows') => {
-    const element = cover(grid, box, over)
-    covers.push(element)
-    timeline.fromTo(
-      element,
-      { clipPath: 'inset(0% 0% 0% 0%)' },
-      { clipPath: 'inset(0% 0% 0% 100%)', ...timing },
-      0,
-    )
-  }
+  const swept: HTMLElement[] = []
 
   if (reducedMotion()) {
-    const changed = reordered ? rows.filter((row) => row !== written) : []
+    const changed = reordered || shot.scored.size ? rows : joined
     if (changed.length || newCells.length) {
       timeline.fromTo([...changed, ...newCells], { opacity: 0 }, { opacity: 1, duration: FADE })
     }
   } else {
-    if (reordered) {
-      // A row that climbs lies above those it passes, and the row being written above all of them,
-      // under the header. A new one lies under its cover.
-      rows.forEach((row) => {
-        const climbs = was(row) > rows.indexOf(row)
-        const zIndex = row === written ? 15 : was(row) < 0 ? 1 : climbs ? 7 : 6
-        gsap.set(row, { position: 'relative', zIndex })
-      })
-      // Over the cover of a new row, which "Add player" leaves as it steps down.
-      if (add) gsap.set(add, { position: 'relative', zIndex: 6 })
-      const moving = [...rows.filter((row) => row !== written && was(row) >= 0), ...(add ? [add] : [])]
-      timeline.add(Flip.from(shot.state, { targets: moving, simple: true, ...timing }), 0)
+    // The accent crosses each row that got a score, from left to right. What is accent already has
+    // nothing to show of it.
+    for (const row of rows) {
+      if (!shot.scored.has(row.dataset.player!) || was(row) < 0) continue
+      if (row.dataset.lead !== undefined) continue
+      // The type turns black while the accent is under it, so each cell is told when that is.
+      for (const cell of row.cells) {
+        const middle = cell.offsetLeft + cell.offsetWidth / 2 - board.scrollLeft
+        const at = Math.min(1, Math.max(0, middle / (board.clientWidth || 1)))
+        cell.style.setProperty('--sweep-at', `${at * SWEPT}s`)
+      }
+      row.dataset.sweep = ''
+      swept.push(row)
     }
-    for (const row of joined) open(boxOf(row, grid), 'rows')
+    // As long as the sweep, which the stylesheet plays.
+    if (swept.length) timeline.to({}, { duration: PASS_AT + step }, 0)
+    if (reordered) {
+      const climbers = rows.filter((row) => was(row) > rows.indexOf(row))
+      // A row that climbs lies above those it passes.
+      rows.forEach((row) => {
+        gsap.set(row, { position: 'relative', zIndex: climbers.includes(row) ? 7 : 6 })
+      })
+      if (add) gsap.set(add, { position: 'relative', zIndex: 5 })
+      const moving = [...rows.filter((row) => was(row) >= 0), ...(add ? [add] : [])]
+      const at = swept.length ? PASS_AT : 0
+      timeline.add(Flip.from(shot.state, { targets: moving, simple: true, ...timing }), at)
+      if (climbers.length) {
+        // Larger upwards and downwards only: a row is as wide as the board, which would cut it.
+        const forward = { duration: step / 2, ease: 'salip-step', yoyo: true, repeat: 1 }
+        timeline.fromTo(climbers, { scaleY: 1 }, { scaleY: 1.08, ...forward }, at)
+      }
+    }
+    if (joined.length) {
+      timeline.fromTo(joined, { scaleY: 0 }, { scaleY: 1, ...timing }, 0)
+    }
     for (const element of shot.gone) {
-      grid.parentElement!.append(element)
-      // Scrolled as the grid is, so that the columns that stay do so in a copied row too.
-      if (element.querySelector('table')) element.scrollLeft = grid.scrollLeft
+      board.parentElement!.append(element)
+      // Scrolled as the board is, so that the columns that stay do so in a copied row too.
+      element.scrollLeft = board.scrollLeft
+      const shut = element.dataset.rounds
+        ? { clipPath: 'inset(0% 100% 0% 0%)' }
+        : { scaleY: 0 }
+      timeline.to(element, { ...shut, ...timing }, 0)
+    }
+    if (rounds > shot.rounds) {
       timeline.fromTo(
-        element,
-        { clipPath: 'inset(0% 0% 0% 0%)' },
-        { clipPath: 'inset(0% 100% 0% 0%)', ...timing },
+        newCells,
+        { clipPath: 'inset(0% 100% 0% 0%)' },
+        { clipPath: 'inset(0% 0% 0% 0%)', ...timing },
         0,
       )
     }
-    if (rounds > shot.rounds) {
-      const heads = newCells.filter((cell) => cell.tagName === 'TH').map((c) => boxOf(c, grid))
-      const table = grid.querySelector('table')!
-      if (heads.length) {
-        const x = heads[0].x
-        const w = heads.at(-1)!.x + heads.at(-1)!.w - x
-        const head = heads[0].h
-        open({ x, y: table.offsetTop, w, h: head }, 'head')
-        open({ x, y: table.offsetTop + head, w, h: table.offsetHeight - head }, 'rows')
-      }
-    }
-    // The total steps aside for a round that comes, and follows one that goes.
-    if (rounds !== shot.rounds && shifted.some(Boolean)) {
-      timeline.fromTo(totals, { x: (i) => shifted[i] }, { x: 0, ...timing }, 0)
-    }
   }
-
-  // The rows that move up are still below the table's new end: the grid keeps its height until they
-  // are in place, or it would cut them off and scroll.
-  if (shot.gone.length) grid.style.minHeight = `${shot.height}px`
 
   const finish = () => {
     timeline.progress(1).kill()
-    grid.style.minHeight = ''
-    gsap.set(grid.querySelectorAll('tbody tr, [data-col]'), {
-      clearProps: 'transform,position,zIndex,opacity',
+    gsap.set(board.querySelectorAll('tbody tr, [data-part="score"]'), {
+      clearProps: 'transform,position,zIndex,opacity,clipPath',
     })
-    for (const element of [...covers, ...shot.gone]) element.remove()
-    delete grid.dataset.motion
+    for (const row of swept) delete row.dataset.sweep
+    for (const element of shot.gone) element.remove()
+    delete board.dataset.motion
     done()
   }
-  grid.dataset.motion = 'settle'
+  board.dataset.motion = 'settle'
   timeline.eventCallback('onComplete', finish)
   // Nothing moved, as where only a name changed.
   if (!timeline.duration()) finish()
@@ -230,7 +207,7 @@ export function TableMotion({
   rounds,
 }: {
   store: MatchStore
-  /** The scroll area of the grid. */
+  /** The scroll area of the board. */
   root: RefObject<HTMLElement | null>
   snapshot: Snapshot
   rounds: number
@@ -238,21 +215,50 @@ export function TableMotion({
   const before = useRef<Shot | null>(null)
   const end = useRef<(() => void) | null>(null)
 
-  // The store tells its listeners before React draws, so this is the last look at the old table.
+  // The store tells its listeners before React draws, so this is the last look at the old board.
   useGSAP(
     () => {
       let seen = store.getState()
+      let settled = scoresOf(seen.match)
+      const shoot = (board: HTMLElement, next: StoreState, was: StoreState): Shot => {
+        const rows = rowsOf(board)
+        const stays = new Set(next.snapshot.standings.map((row) => row.id))
+        const gone = rows
+          .filter((row) => !stays.has(row.dataset.player!))
+          .map((row) => rowGhost(board, row))
+        const columns =
+          next.match.roundCount < was.match.roundCount &&
+          columnGhost(board, next.match.roundCount)
+        if (columns) columns.dataset.rounds = 'true'
+        const scored = new Set(
+          next.match.players
+            .filter(
+              (player) => next.settles !== was.settles && settled.has(player.id) &&
+                settled.get(player.id) !== player.scores.join(),
+            )
+            .map((player) => player.id),
+        )
+        return {
+          state: Flip.getState(board.querySelectorAll('tbody tr'), { simple: true }),
+          order: rows.map((row) => row.dataset.player!),
+          rounds: was.match.roundCount,
+          scored,
+          gone: columns ? [...gone, columns] : gone,
+        }
+      }
       const stop = store.subscribe(() => {
-        const last = seen
+        const was = seen
         const next = (seen = store.getState())
-        const grid = root.current
         const redrawn =
-          next.snapshot !== last.snapshot || next.match.roundCount !== last.match.roundCount
-        if (!redrawn || !grid) return
+          next.snapshot !== was.snapshot || next.match.roundCount !== was.match.roundCount
+        if (!redrawn) return
+        const board = root.current
         end.current?.()
-        // A Table that is not the panel in view is not seen to change, and costs frames.
-        if (grid.closest('[inert]') || getComputedStyle(grid).visibility === 'hidden') return
-        before.current = shoot(grid, next, last.match.roundCount)
+        // A board that is not seen to change costs frames and nothing else.
+        const unseen =
+          !board || board.dataset.still !== undefined || board.closest('[inert]') !== null
+        if (!unseen) before.current = shoot(board, next, was)
+        settled = scoresOf(next.match)
       })
       return () => {
         stop()
@@ -265,9 +271,9 @@ export function TableMotion({
   useGSAP(
     () => {
       const shot = before.current
-      const grid = root.current
+      const board = root.current
       before.current = null
-      if (shot && grid) end.current = play(grid, shot, rounds, () => (end.current = null))
+      if (shot && board) end.current = play(board, shot, rounds, () => (end.current = null))
     },
     { dependencies: [snapshot, rounds] },
   )

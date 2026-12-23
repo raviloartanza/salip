@@ -1,0 +1,780 @@
+/*
+ * The board (DESIGN.md, The Table): one ink block with no lines. Rows and rounds are held by the
+ * type and by the accent's planes. Every cell carries a plane of the accent behind its figures,
+ * which shows in the leader's row and in the round being filled; `--ground` is the colour a cell
+ * stands on.
+ */
+/* How far the plane of a leader's row has swept: 0 to 1. */
+@property --lead-sweep {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* How far the block of a settle has crossed its row: 0 to 1. */
+@property --pass {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@layer components {
+  .board-block {
+    --ring: var(--color-field);
+    --ground: var(--color-ink);
+    display: flex;
+    min-height: 0;
+    grid-area: board;
+    flex-direction: column;
+    margin-top: 0.5rem;
+    overflow: hidden;
+    border-radius: var(--radius-box);
+  }
+
+  /* What lies over the board while it moves is put here. */
+  .board-area {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  /* It scrolls both ways inside itself, a round at a time. */
+  .board-scroll {
+    --rank: 2.5rem;
+    --total: 6rem;
+    --head: 2.75rem;
+    --round: clamp(4.25rem, 21vw, 8rem);
+    --name: calc(100cqw - var(--rank) - var(--total) - var(--round));
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-color: var(--color-field) transparent;
+    scrollbar-width: thin;
+    container-type: size;
+
+    @variant md {
+      --rank: 3.5rem;
+      --name: 11.5rem;
+      --total: 8rem;
+    }
+
+    @variant lg {
+      --rank: 4.5rem;
+      --name: 17.5rem;
+      --total: 10.5rem;
+    }
+  }
+
+  .board-table {
+    /* The rows share the height, and the type grows with them. */
+    --row: clamp(3.5rem, calc((100cqh - var(--head)) / var(--rows)), 7rem);
+    --large: clamp(1.25rem, calc(var(--row) * 0.4), 2.5rem);
+    --figure: clamp(1.125rem, calc(var(--row) * 0.32), 2rem);
+    --fixed: calc(var(--rank) + var(--name) + var(--total));
+    width: calc(var(--fixed) + var(--rounds) * var(--round));
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+
+    /* The rounds in view share the width, 72 px at least; `--visible` is how many fit. */
+    @variant md {
+      --round: max(
+        4.5rem,
+        (100cqw - var(--fixed)) / min(var(--rounds), var(--visible, var(--rounds)))
+      );
+    }
+
+    & col[data-part="rank"] {
+      width: var(--rank);
+    }
+
+    & col[data-part="name"] {
+      width: var(--name);
+    }
+
+    & col[data-part="score"] {
+      width: var(--round);
+    }
+
+    & col[data-part="total"] {
+      width: var(--total);
+    }
+
+    /* Each cell has its plane of the accent behind it, and it wipes in from the left. */
+    & th,
+    & td {
+      position: relative;
+      height: var(--row);
+      isolation: isolate;
+      padding: 0;
+      vertical-align: middle;
+      transition: color 0s linear calc(var(--transition-duration-step) / 2);
+
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background-color: var(--color-accent);
+        clip-path: inset(0 100% 0 0);
+        pointer-events: none;
+        transition: clip-path var(--transition-duration-step) var(--ease-step);
+      }
+    }
+
+    /*
+     * A row's plane is one plane, though it is painted cell by cell: each cell shows the part of
+     * it that has swept past, from where the cell stands on the screen, `--x`.
+     */
+    --wide: min(var(--fixed) + var(--rounds) * var(--round), 100cqw);
+
+    & tbody [data-part="rank"] {
+      --x: 0px;
+    }
+
+    & tbody [data-part="name"] {
+      --x: var(--rank);
+    }
+
+    & tbody [data-part="score"] {
+      --x: calc(var(--rank) + var(--name) + (var(--col, 1) - var(--first, 1)) * var(--round));
+    }
+
+    & tbody [data-part="total"] {
+      --x: calc(var(--wide) - var(--total));
+    }
+
+    & tbody tr {
+      transition: --lead-sweep var(--transition-duration-step) var(--ease-step);
+    }
+
+    & tbody tr[data-lead] {
+      --lead-sweep: 1;
+    }
+
+    & tbody :is(th, td)::before {
+      clip-path: inset(
+        0 clamp(0%, max(0px, var(--x)) + 100% - var(--lead-sweep) * var(--wide), 100%) 0 0
+      );
+      transition: none;
+    }
+
+    /* A settle: a block of the accent crosses a row that got a score. Its front arrives at the
+       far end halfway, and its back follows. */
+    & tbody tr[data-sweep] > :not([data-filled])::before {
+      clip-path: inset(
+        0 clamp(0%, var(--x) + 100% - min(1, var(--pass) * 2) * var(--wide), 100%) 0
+          clamp(0%, max(0, var(--pass) * 2 - 1) * var(--wide) - var(--x), 100%)
+      );
+    }
+
+    /* The leader's row and the round being filled. Where they cross it is one flat plane. */
+    & [data-filled],
+    & tr[data-lead] > * {
+      --ground: var(--color-accent);
+      --ring: var(--color-black);
+      color: var(--color-black);
+
+    }
+
+    /* The column's plane wipes in; the row's follows `--lead-sweep`. */
+    & thead th[data-filled]::before,
+    & tbody [data-filled]::before {
+      clip-path: inset(0);
+      transition: clip-path var(--transition-duration-step) var(--ease-step);
+    }
+
+    /* The cells of a row overlap by a hair, or the screen's own pixels would draw lines between
+       them. */
+    & tr[data-lead] > :not(:last-child)::before {
+      right: -1px;
+    }
+
+    & thead th {
+      position: sticky;
+      z-index: 3;
+      top: 0;
+      height: var(--head);
+      background-color: var(--color-ink);
+      font-size: var(--text-sm);
+      font-weight: 700;
+    }
+
+    & thead th[data-filled]::before {
+      border-radius: var(--radius-inner) var(--radius-inner) 0 0;
+    }
+
+    & thead th[data-part="name"] {
+      padding-left: 0.75rem;
+      text-align: left;
+      font-weight: 400;
+    }
+
+    & thead th[data-part="total"] {
+      padding-right: 0.75rem;
+      text-align: right;
+      font-weight: 400;
+    }
+
+    & thead th[data-part="score"] {
+      scroll-margin-left: calc(var(--rank) + var(--name));
+      scroll-snap-align: start;
+    }
+
+    & tbody tr:last-child > [data-filled]::before {
+      border-radius: 0 0 var(--radius-inner) var(--radius-inner);
+    }
+
+    & tbody tr[data-lead] > :first-child::before {
+      border-radius: var(--radius-inner) 0 0 var(--radius-inner);
+    }
+
+    & tbody tr[data-lead] > :last-child::before {
+      border-radius: 0 var(--radius-inner) var(--radius-inner) 0;
+    }
+
+    /* Rank, name, and total stay while the rounds move. */
+    & :is(th, td)[data-part="rank"],
+    & :is(th, td)[data-part="name"],
+    & :is(th, td)[data-part="total"] {
+      position: sticky;
+      z-index: 2;
+      background-color: var(--color-ink);
+    }
+
+    & thead th:is([data-part="rank"], [data-part="name"], [data-part="total"]) {
+      z-index: 4;
+    }
+
+    & [data-part="rank"] {
+      left: 0;
+      text-align: center;
+    }
+
+    & [data-part="name"] {
+      left: var(--rank);
+      text-align: left;
+    }
+
+    /* The empty row's name has the rank's room too. */
+    & tr[data-add] > [data-part="name"] {
+      left: 0;
+      padding-left: var(--rank);
+    }
+
+    & [data-part="total"] {
+      right: 0;
+      text-align: right;
+    }
+
+    & td[data-part="rank"] {
+      font-size: var(--large);
+      font-weight: 700;
+      --flap-ground: var(--ground);
+    }
+
+    & td[data-part="total"] {
+      padding-right: 0.75rem;
+      line-height: 1.1;
+      --flap-ground: var(--ground);
+    }
+  }
+
+  .total-figure {
+    font-size: var(--large);
+    font-weight: 700;
+    white-space: nowrap;
+
+    &[data-long] {
+      font-stretch: 62%;
+    }
+
+    & .flap-over,
+    & + .distance .flap-over {
+      right: 0;
+      left: auto;
+    }
+  }
+
+  .distance {
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  /* A phone's columns leave a name little room: it is set narrower there, and on the narrowest
+     screens narrower still. */
+  @media (width < 48rem) {
+    .board-table .name {
+      font-stretch: 85%;
+
+      &[data-long] {
+        font-stretch: 62%;
+      }
+    }
+
+    .board-table .name-field {
+      margin-inline: 0.125rem;
+
+      & > input {
+        padding-inline: 0.25rem;
+      }
+    }
+
+    .board-table tr[data-add] .name {
+      font-size: var(--text-base);
+    }
+  }
+
+  @media (width < 22.5rem) {
+    .board-table .name {
+      font-stretch: 70%;
+    }
+  }
+
+  .board-table tr[data-add] .name {
+    @variant md {
+      font-size: min(var(--large), 1.75rem);
+    }
+  }
+
+  .name {
+    position: relative;
+    display: flex;
+    height: 100%;
+    align-items: center;
+    font-size: var(--large);
+    font-weight: 700;
+
+    &[data-long] {
+      font-stretch: 70%;
+    }
+  }
+
+  /* The name itself; being typed, it stands on a flap in the field's colour, which opens from the
+     left. */
+  .name-field {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    height: min(var(--row) - 0.5rem, 3.75rem);
+    flex: 1;
+    align-items: center;
+    isolation: isolate;
+    margin-inline: 0.25rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: var(--radius-flap);
+      background-color: var(--color-field);
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path var(--transition-duration-step) var(--ease-step);
+    }
+
+    & > input {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      padding-inline: 0.5rem;
+      border-radius: var(--radius-flap);
+      background-color: transparent;
+      font: inherit;
+      text-overflow: ellipsis;
+
+      &:focus-visible {
+        outline: none;
+      }
+
+      &::placeholder {
+        font-weight: 300;
+      }
+
+      &:not(:read-only):focus {
+        color: var(--color-ink);
+      }
+    }
+
+    &:has(> input:not(:read-only):focus)::before {
+      clip-path: inset(0);
+    }
+
+    &:has(> input:focus-visible) {
+      border-radius: var(--radius-flap);
+      outline: 3px solid var(--ring);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::before {
+        transition: none;
+      }
+    }
+  }
+
+  /* At the end of the name, while it is typed and, with a mouse, while the pointer is on the row. */
+  .name > .remove {
+    display: none;
+  }
+
+  .name:focus-within > .remove {
+    display: inline-flex;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .board-table tr:hover .name > .remove {
+      display: inline-flex;
+    }
+  }
+
+  /* A score is a flap: bold figures, cut across the middle by a line in the ground's colour. */
+  .board-table td[data-part="score"] {
+    text-align: center;
+    font-size: var(--figure);
+    font-weight: 600;
+    line-height: 1.1;
+    --flap-ground: var(--ground);
+
+    &[data-long] {
+      font-stretch: 70%;
+    }
+
+    & > input {
+      display: block;
+      width: calc(100% - 0.75rem);
+      height: min(var(--row) - 0.75rem, var(--figure) * 2.25);
+      margin: auto;
+      padding: 0;
+      border-radius: var(--radius-flap);
+      background-color: transparent;
+      text-align: center;
+      font: inherit;
+      outline: none;
+
+      &:focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: -3px;
+      }
+    }
+
+    & > .flap-over {
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+    }
+
+    &[data-falling] > input {
+      color: transparent;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      top: calc(50% - 1px);
+      right: 0.5rem;
+      left: 0.5rem;
+      height: 2px;
+      background-color: var(--ground);
+      pointer-events: none;
+    }
+
+    /* An empty one shows only that line, 24 px long. */
+    &[data-empty]::after {
+      right: calc(50% - 0.75rem);
+      left: calc(50% - 0.75rem);
+      background-color: currentColor;
+    }
+
+    /* The best score of a settled round. Its figures stand on the flap, so their cut is in the
+       flap's colour: a line in the board's would read as a score struck out. */
+    &[data-best] {
+      --flap-ground: var(--color-field);
+
+      &::after {
+        background-color: var(--color-field);
+      }
+
+      & > input {
+        background-color: var(--color-field);
+        color: var(--color-ink);
+      }
+
+      & > .flap-over {
+        color: var(--color-ink);
+      }
+    }
+
+    /* The score being typed is the most visible thing on the board: a flap in the field's colour,
+       a size larger, ringed, with its caret. */
+    &[data-open] {
+      &::after {
+        display: none;
+      }
+
+      & > input {
+        width: calc(100% - 0.375rem);
+        height: calc(var(--row) - 0.5rem);
+        background-color: var(--color-field);
+        color: var(--color-ink);
+        caret-color: var(--color-ink);
+        font-size: calc(var(--figure) * 1.5);
+        font-weight: 700;
+        outline: 3px solid var(--color-black);
+        outline-offset: 0;
+        animation: jump var(--transition-duration-quick) var(--ease-quick);
+
+        &[aria-invalid="true"] {
+          outline-style: dashed;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          animation: fade-in 150ms;
+        }
+      }
+    }
+  }
+
+  .board-table tbody tr[data-sweep] {
+    animation: pass 0.5s linear backwards;
+
+    & > :not([data-filled]) {
+      animation: sweep-type 0.25s linear var(--sweep-at);
+    }
+
+    /* The figures are whole while the block is under them. */
+    & > td[data-part="score"]:not([data-empty])::after {
+      display: none;
+    }
+  }
+
+  @keyframes pass {
+    to {
+      --pass: 1;
+    }
+  }
+
+  @keyframes sweep-type {
+    from,
+    to {
+      color: var(--color-black);
+    }
+  }
+
+  /* The open flap arrives. */
+  @keyframes jump {
+    from {
+      scale: 0.7;
+    }
+  }
+
+  /* Where a removed row or round leaves from: a copy, over the board. */
+  .board-ghost {
+    position: absolute;
+    z-index: 5;
+    overflow: hidden;
+    pointer-events: none;
+
+    & table {
+      width: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-table tr,
+    .board-table th,
+    .board-table td,
+    .board-table th::before,
+    .board-table td::before {
+      transition: none;
+    }
+
+    .board-table tbody [data-filled]::before {
+      transition: none;
+    }
+  }
+
+  /* The head of a phone's board: the round in view, and the way to the others. */
+  .round-head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem;
+    font-weight: 700;
+
+    & > p {
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-inner);
+      font-variant-numeric: tabular-nums;
+
+      &[data-filled] {
+        background-color: var(--color-accent);
+        color: var(--color-black);
+      }
+    }
+
+    @variant md {
+      display: none;
+    }
+  }
+
+  /* The phone's head says the round, so the table's own heads are only said. */
+  @media (width < 48rem) {
+    .board-table thead th {
+      height: 0;
+
+      & > span {
+        position: absolute;
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+
+    .board-table {
+      --head: 0px;
+    }
+  }
+
+  .board-status {
+    display: flex;
+    grid-area: status;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.5rem 0;
+    font-size: var(--text-sm);
+
+    &:empty {
+      display: none;
+    }
+
+    & [role="alert"] {
+      color: var(--color-accent-text);
+    }
+
+    &[data-pad] {
+      padding-block: 0.25rem;
+    }
+  }
+
+  /* The line of the first visit slides out at the first settle. */
+  .hint[data-leaving] {
+    animation: leave-left var(--transition-duration-step) var(--ease-step) forwards;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: fade-out 150ms forwards;
+    }
+  }
+
+  /* The score pad lies over the toggle, from one edge of the screen to the other, and rises from
+     the bottom edge. */
+  .score-pad {
+    position: relative;
+    z-index: 45;
+    grid-area: pad;
+    margin: 0.5rem calc(-1 * max(var(--margin), env(safe-area-inset-right))) 0
+      calc(-1 * max(var(--margin), env(safe-area-inset-left)));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
+    animation: from-below var(--transition-duration-step) var(--ease-step);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: fade-in 150ms;
+    }
+  }
+
+  .pad-grid {
+    display: grid;
+    max-width: 36rem;
+    margin-inline: auto;
+    gap: 0.375rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+    grid-template-areas:
+      "k1 k2 k3 del"
+      "k4 k5 k6 sign"
+      "k7 k8 k9 done"
+      "k0 k0 k0 next";
+    grid-auto-rows: 3rem;
+
+    /* "Next" and its arrow, closer: the narrowest screen leaves the key 95 px. */
+    & .main-button {
+      gap: 0.5rem;
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-inner);
+    }
+
+    /* A phone on its side: two rows, so that the board stays in view above them. */
+    @media (height <= 30rem) {
+      max-width: 48rem;
+      grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.5fr);
+      grid-template-areas:
+        "k1 k2 k3 k4 k5 del done"
+        "k6 k7 k8 k9 k0 sign next";
+      grid-auto-rows: 2.75rem;
+    }
+  }
+
+  /* A pressed key fills with the accent, gives 2 px, and empties downwards. */
+  .pad-key {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    isolation: isolate;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-inner);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition:
+      color var(--transition-duration-step) var(--ease-step),
+      translate var(--transition-duration-quick) var(--ease-quick);
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background-color: var(--color-accent);
+      translate: 0 100%;
+      transition: translate var(--transition-duration-step) var(--ease-step);
+    }
+
+    &:active {
+      color: var(--color-black);
+      transition: none;
+      translate: 0 2px;
+
+      &::before {
+        translate: 0 0;
+        transition: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &::before {
+        translate: 0 0;
+        opacity: 0;
+        transition: opacity 150ms;
+      }
+
+      &:active::before {
+        opacity: 1;
+      }
+    }
+  }
+}

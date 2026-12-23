@@ -28,8 +28,7 @@ export function AddRow({
 
   return (
     <tr data-add>
-      <td data-part="rank" />
-      <td data-part="name">
+      <td data-part="name" colSpan={2}>
         <div className="name">
           <span className="name-field">
             <input

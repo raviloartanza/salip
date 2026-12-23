@@ -1,0 +1,690 @@
+/*
+ * The Scoreboard (DESIGN.md, Layout): nothing but blocks of one width, edge to edge. On each stands
+ * one line of type, turned a quarter to the left. The sizes written here are for the first paint,
+ * before the text is measured (src/scoreboard/fit.ts): they are those of a first visit.
+ */
+@layer components {
+  .board {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    container-type: size;
+
+    /* The three grounds, and the type each of them takes. */
+    & [data-ground="field"] {
+      background-color: var(--color-field);
+      color: var(--color-ink);
+    }
+
+    & [data-ground="ink"] {
+      background-color: var(--color-ink);
+      color: var(--color-field);
+    }
+
+    & [data-ground="accent"] {
+      background-color: var(--color-accent);
+      color: var(--color-black);
+    }
+  }
+
+  /*
+   * A settle: the standings as they were lie over the new ones until the stage is set, and then the
+   * stage does. Neither of the two pictures is moved.
+   */
+  .board[data-playing] > .blocks {
+    opacity: 0;
+  }
+
+  .before {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .board[data-staged] > .before {
+    visibility: hidden;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /*
+   * A block as the stage draws it: a place that stands, a player whose block changes its width, or a
+   * climber's own. Two boxes that move against each other, so that only transforms do.
+   */
+  .stage-pane {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    overflow: hidden;
+    will-change: transform;
+  }
+
+  .stage-inner,
+  .stage-layer,
+  .stage-fill,
+  .stage-edge {
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage-inner,
+  .stage-layer,
+  .stage-fill {
+    overflow: hidden;
+  }
+
+  .stage-inner,
+  .stage-fill,
+  .stage-fill > .stage-layer {
+    will-change: transform;
+  }
+
+  .stage-layer[data-divided] {
+    border-left: 2px solid var(--color-black);
+  }
+
+  /* Its edge parts it from a block of the same ground, while it goes over the others. */
+  .stage-edge {
+    border: 2px solid;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  /* The lines of the players, drawn on every block that they cross, in the colour of its type. */
+  .stage .block {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    will-change: transform;
+
+    & .line > * {
+      will-change: transform;
+    }
+  }
+
+  /* Where the ranks start, above the zone of the toggle, and where the totals end. */
+  .blocks,
+  .stage {
+    --top: max(1rem, env(safe-area-inset-top));
+    --foot: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  .blocks {
+    position: relative;
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(2rem, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: auto hidden;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+
+    /*
+     * A screen with rounded corners: the first and the last block reach into what is left free at
+     * its sides, and their lines stay clear of it.
+     */
+    & > .block:first-child {
+      margin-left: calc(-1 * env(safe-area-inset-left));
+      padding-left: env(safe-area-inset-left);
+      --inset-left: env(safe-area-inset-left);
+    }
+
+    & > .block:last-child {
+      margin-right: calc(-1 * env(safe-area-inset-right));
+      padding-right: env(safe-area-inset-right);
+    }
+  }
+
+  .block {
+    position: relative;
+    overflow: clip;
+    min-width: 0;
+    container-type: size;
+
+    /* Joint leaders stand side by side on the accent, parted by a line. */
+    &[data-lead] + &[data-lead] {
+      border-left: 2px solid var(--color-black);
+    }
+  }
+
+  /*
+   * Rank, name, and total on one baseline, read from the bottom up: a line as long as the block is
+   * high, stood on its start, with the middle of its letters on the middle of the block.
+   */
+  .line {
+    position: absolute;
+    top: calc(100cqh - var(--foot));
+    left: var(--inset-left, 0px);
+    display: flex;
+    width: calc(100cqh - var(--top) - var(--foot));
+    align-items: baseline;
+    gap: 0.24em;
+    font-size: min(84cqw, (100cqh - 5rem) / 4.2);
+    line-height: 1;
+    white-space: nowrap;
+    transform: rotate(-90deg) translateY(calc(50cqw - 0.535em));
+    transform-origin: 0 0;
+  }
+
+  .line-rank {
+    flex: none;
+    font-size: max(1rem, 0.36em);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line-name {
+    position: relative;
+    min-width: 0;
+    flex: 0 1 auto;
+    font-weight: 800;
+    font-stretch: 62%;
+
+    /* Room above and below for the marks on capitals and what hangs, which clipping would cut. */
+    & > [data-name] {
+      display: block;
+      overflow: hidden;
+      margin-block: -0.15em;
+      padding-block: 0.15em;
+      text-overflow: ellipsis;
+    }
+  }
+
+  /* At the far end of the line, so that all totals end level. */
+  .line-total {
+    position: relative;
+    flex: none;
+    margin-left: auto;
+    font-size: 0.72em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    & > [data-total] {
+      display: inline-block;
+    }
+  }
+
+  /* A letter or figure that moves on its own: drawn here, so that the text is on the page once. */
+  [data-ch] {
+    display: inline-block;
+    white-space: pre;
+
+    &::before {
+      content: attr(data-ch);
+    }
+  }
+
+  /* A figure that rolls shows within its own place only. */
+  .roll-cell {
+    position: relative;
+    display: inline-block;
+    clip-path: inset(0);
+  }
+
+  /*
+   * A strip of figures that rolls through its place. The two share one cell, which is as wide as the
+   * wider of them. On a block it rolls along the line, on the champion's total upwards.
+   */
+  .roll-strip {
+    display: inline-grid;
+    will-change: transform;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .roll-below {
+    translate: 0 100%;
+  }
+
+  .roll-above {
+    translate: 0 -100%;
+  }
+
+  .line .roll-below {
+    translate: -100% 0;
+  }
+
+  .line .roll-above {
+    translate: 100% 0;
+  }
+
+  /* What lies over a name or a total while they run in. */
+  .over {
+    position: absolute;
+    overflow: hidden;
+    top: 0;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  .line-name > .over {
+    left: 0;
+  }
+
+  .line-total > .over {
+    right: 0;
+  }
+
+  /*
+   * Block rise and letter roll, the first view: the blocks rise one after another, the names run in
+   * along them letter by letter, and the totals roll up. CSS alone, so that it starts with the first
+   * paint. The name and the total stay where a reader of the screen finds them, out of sight until
+   * what runs in over them has arrived, and then they take its place, by the stylesheet too.
+   */
+  .blocks[data-rise] {
+    & .block {
+      animation: block-rise var(--transition-duration-travel) var(--ease-travel) both;
+      animation-delay: calc(var(--i) * 60ms);
+    }
+
+    /*
+     * Moved aside, not made clear, and brought back with no script. A browser takes a word that
+     * opacity or a script reveals for a new and late paint of the page, and a script would keep the
+     * words from the page until it had arrived.
+     */
+    & :is([data-name], [data-total]) {
+      animation: held var(--end) step-end backwards;
+    }
+
+    & .over {
+      animation: held 0s var(--end) forwards;
+    }
+
+    /* When the last letter of the name, or the last figure of the total, is in. */
+    & .line-name {
+      --end: calc(
+        var(--i) * 60ms + 240ms + (var(--letters) - 1) * 24ms + var(--transition-duration-step)
+      );
+    }
+
+    & .line-total {
+      --end: calc(
+        var(--i) * 60ms + 300ms + (var(--figures) - 1) * 60ms + var(--transition-duration-step)
+      );
+    }
+
+    & [data-letters] [data-ch] {
+      animation: letter-run var(--transition-duration-step) var(--ease-step) both;
+      animation-delay: calc(var(--i) * 60ms + 240ms + var(--l) * 24ms);
+    }
+
+    & .roll-cell [data-ch] {
+      animation: figure-run var(--transition-duration-step) var(--ease-step) both;
+      animation-delay: calc(var(--i) * 60ms + 300ms + var(--l) * 60ms);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & .block {
+        animation: fade-in 150ms both;
+      }
+
+      & :is([data-name], [data-total]) {
+        animation: none;
+      }
+
+      & .over {
+        display: none;
+      }
+    }
+  }
+
+  /*
+   * The last picture of an ended match (DESIGN.md, Effects, "Champion's poster"): the one time the
+   * accent fills the screen. The champion's name, the total beside it, and the standings below.
+   */
+  .board[data-status="ended"] {
+    --ring: var(--color-black);
+    --under: var(--color-accent);
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    background-color: var(--color-accent);
+    color: var(--color-black);
+  }
+
+  .champions {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  /* Joint champions have a band each, all of one height. */
+  .champion {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: last baseline;
+    column-gap: clamp(0.75rem, 3vw, 2.5rem);
+    padding-inline: 0.5rem;
+    container-type: size;
+
+    & + & {
+      border-top: 2px solid var(--color-black);
+    }
+  }
+
+  .champion-name {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* The sizes written here are for the first paint, before the name is measured (fit.ts). */
+  .champion [data-name] {
+    display: block;
+    overflow: hidden;
+    padding-block: 0.1em;
+    font-size: min(40cqh, 14cqw);
+    font-weight: 800;
+    font-stretch: var(--stretch, 100%);
+    line-height: 0.9;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    /* Lines a little further apart, so that what hangs from one does not meet the next. */
+    &[data-lines="2"] > span {
+      display: block;
+      line-height: 1;
+    }
+  }
+
+  .champion-total {
+    flex-shrink: 0;
+    /* Never so large that it vies with the name, nor too small to read in a thin band. */
+    font-size: min(max(30cqh, 1rem), 14cqw, calc(42cqw / var(--figures)));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .champion-rolling {
+    position: absolute;
+  }
+
+  .final {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-rows: repeat(var(--count), auto);
+    grid-auto-flow: column;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 2rem;
+    padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+
+    /* Where there is room for two, the ranks run down one and then down the other. */
+    @variant md {
+      grid-template-rows: repeat(var(--rows), auto);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & li {
+      display: grid;
+      height: 2rem;
+      min-height: 0;
+      grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.5rem;
+      border-top: 2px solid var(--color-black);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+
+      @variant lg {
+        height: 2.5rem;
+        font-size: var(--text-lg);
+      }
+    }
+
+    & [data-rank] {
+      align-self: stretch;
+      align-content: center;
+      text-align: center;
+    }
+
+    & li[data-lead] [data-rank] {
+      background-color: var(--color-black);
+      color: var(--color-accent);
+    }
+
+    & [data-name] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & [data-total] {
+      font-weight: 800;
+    }
+  }
+
+  /*
+   * A phone held upright: the name runs up the screen, like the lines on the blocks, joint
+   * champions stand side by side, and the standings take the lower half.
+   */
+  @media (orientation: portrait) and (width < 48rem) {
+    .champions {
+      flex-basis: 0;
+      flex-direction: row;
+    }
+
+    .champion {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      row-gap: 0.75rem;
+      padding-block: 0.75rem 0.5rem;
+
+      & + & {
+        border-top: 0;
+        border-left: 2px solid var(--color-black);
+      }
+    }
+
+    .champion-name {
+      display: flex;
+      min-height: 0;
+      flex: 1;
+      align-items: flex-end;
+    }
+
+    /* A champion alone has the total beside the name, which then has the whole height. */
+    .champion:only-child {
+      flex-direction: row;
+      align-items: flex-end;
+      column-gap: 1rem;
+
+      & .champion-name {
+        flex: 0 1 auto;
+        height: 100%;
+      }
+
+      & .champion-total {
+        font-size: min(14cqh, calc(80cqw / var(--figures)));
+      }
+    }
+
+    .champion [data-name] {
+      max-height: 100%;
+      font-size: min(40cqw, 14cqh);
+      rotate: 180deg;
+      text-orientation: sideways;
+      writing-mode: vertical-rl;
+    }
+
+    .champion-total {
+      font-size: min(14cqh, calc(140cqw / var(--figures)));
+    }
+
+    .final {
+      flex: 1 1 0;
+      min-height: 0;
+      align-content: end;
+      grid-template-rows: repeat(var(--count), minmax(0, 4rem));
+
+      & li {
+        height: auto;
+      }
+    }
+  }
+
+  /*
+   * The finale on its way (src/motion/finale.tsx): the standings as they stood lie over the last
+   * picture, then the accent sweeps them, then the name in rows.
+   */
+  .board[data-finale] > .before {
+    --ring: var(--color-ink);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+  }
+
+  .before > .blocks > [data-champion] {
+    position: relative;
+    z-index: 2;
+  }
+
+  .finale-block {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background-color: var(--color-accent);
+    transform-origin: left;
+    visibility: hidden;
+  }
+
+  .finale {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    overflow: hidden;
+    color: var(--color-black);
+  }
+
+  /* Each row on its own step of the accent, the lightest at the top: flat, every one. */
+  .finale-row {
+    --upper: color-mix(
+      in oklch,
+      var(--color-accent) calc(min(1, var(--t) * 2) * 100%),
+      var(--color-accent-press)
+    );
+    position: absolute;
+    overflow: hidden;
+    width: 100%;
+    height: calc(var(--row) + 1px);
+    background-color: color-mix(
+      in oklch,
+      var(--color-accent-deep) calc(max(0, var(--t) * 2 - 1) * 100%),
+      var(--upper)
+    );
+    will-change: transform;
+  }
+
+  .finale-line {
+    width: max-content;
+    font-size: calc(var(--row) * 0.92);
+    font-weight: 800;
+    line-height: var(--row);
+    white-space: pre;
+    will-change: transform;
+  }
+
+  .finale[data-upright] {
+    & .finale-row {
+      width: calc(var(--row) + 1px);
+      height: 100%;
+    }
+
+    & .finale-line {
+      width: var(--row);
+      height: max-content;
+
+      & > span {
+        display: block;
+        rotate: 180deg;
+        text-orientation: sideways;
+        writing-mode: vertical-rl;
+      }
+    }
+  }
+
+  /* What the shared page says where there are no standings to show. */
+  .notice {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .notice-brand {
+    display: flex;
+    min-height: 4.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-name);
+    font-size: var(--text-xl);
+    font-weight: 700;
+  }
+
+  .notice-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding-bottom: 4rem;
+
+    /* The one before it and the one that follows share a place, and pass through its line. */
+    & h2 {
+      display: grid;
+      overflow: clip;
+      align-items: end;
+      margin-block: -0.1em;
+      padding-block: 0.1em;
+      font-size: clamp(2.5rem, 13vw, 10rem);
+      font-weight: 800;
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+
+      & > span {
+        grid-area: 1 / 1;
+      }
+
+      & > .notice-arriving {
+        animation: notice-in var(--transition-duration-step) var(--ease-step) backwards;
+      }
+
+      & > .notice-leaving {
+        animation: notice-out var(--transition-duration-step) var(--ease-step) forwards;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        & > .notice-arriving {
+          animation: fade-in 150ms;
+        }
+
+        & > .notice-leaving {
+          display: none;
+        }
+      }
+    }
+
+    & p {
+      font-size: var(--text-lg);
+    }
+  }
+}
