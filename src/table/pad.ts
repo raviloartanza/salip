@@ -12,7 +12,8 @@ export type Entry = {
 }
 
 export function press({ text, fresh, signed }: Entry, key: PadKey): Entry {
-  const negative = text.startsWith('-')
+  // A score at rest is shown with the minus sign, what is typed has a hyphen.
+  const negative = /^[-−]/.test(text)
   if (key === 'sign') {
     return { text: negative ? text.slice(1) : `-${text}`, fresh, signed: fresh }
   }

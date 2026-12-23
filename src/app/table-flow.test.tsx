@@ -297,6 +297,22 @@ describe('the board', () => {
   })
 })
 
+describe('a negative score', () => {
+  it('stands as it is typed, and at rest with the minus sign, as its total does', async () => {
+    await open()
+
+    await type(score('Player 1', 1), '-5')
+    expect(score('Player 1', 1).value).toBe('-5')
+    key('Enter')
+    await painted()
+    await blur()
+
+    expect(score('Player 1', 1).value).toBe('−5')
+    expect(rows()).toContain('2 Player 1 −5')
+    expect(stored().players[0].scores[0]).toBe(-5)
+  })
+})
+
 describe('Undo', () => {
   it('has nothing to take back before the first change', async () => {
     await open()

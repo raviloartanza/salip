@@ -190,7 +190,7 @@
       --ring: var(--color-black);
       color: var(--color-black);
       /* The type, and the ground that a flap paints with, change once the plane is halfway there:
-         changed at once, the cuts of the flaps would be drawn in the accent across the ink. A plane
+         changed at once, the notches of the flaps would be drawn in the accent on the ink. A plane
          that leaves is gone at once, and so is its ground. */
       transition:
         color 0s linear calc(var(--transition-duration-step) / 2),
@@ -450,7 +450,22 @@
     }
   }
 
-  /* A score is a flap: bold figures, cut across the middle by a line in the ground's colour. */
+  /*
+   * A flap with a colour of its own shows its hinge as a notch at each edge, in the colour behind
+   * it, and nothing crosses what is written on it: any line across a figure makes 9, 6, 8, and 0
+   * alike.
+   */
+  .board-table :is(td[data-best], td[data-open]) > input,
+  .name-field::before {
+    background-image: linear-gradient(var(--ground) 0 0), linear-gradient(var(--ground) 0 0);
+    background-position:
+      left center,
+      right center;
+    background-repeat: no-repeat;
+    background-size: 6px 2px;
+  }
+
+  /* A score is a flap: bold figures, whole at rest. */
   .board-table td[data-part="score"] {
     text-align: center;
     font-size: var(--figure);
@@ -493,33 +508,30 @@
       color: transparent;
     }
 
-    &::after {
+    /* An empty one is a line, 24 px long. */
+    &[data-empty]::after,
+    &[data-falling]::after {
       content: "";
       position: absolute;
       z-index: 1;
       top: calc(50% - 1px);
-      right: 0.5rem;
-      left: 0.5rem;
+      right: calc(50% - 0.75rem);
+      left: calc(50% - 0.75rem);
       height: 2px;
-      background-color: var(--ground);
+      background-color: currentColor;
       pointer-events: none;
     }
 
-    /* An empty one shows only that line, 24 px long. */
-    &[data-empty]::after {
-      right: calc(50% - 0.75rem);
-      left: calc(50% - 0.75rem);
-      background-color: currentColor;
+    /* The hinge crosses the figures only while they flip, in the colour under them. */
+    &[data-falling]::after {
+      right: 0.5rem;
+      left: 0.5rem;
+      background-color: var(--flap-ground);
     }
 
-    /* The best score of a settled round. Its figures stand on the flap, so their cut is in the
-       flap's colour: a line in the board's would read as a score struck out. */
+    /* The best score of a settled round, on a flap of its own. */
     &[data-best] {
       --flap-ground: var(--color-field);
-
-      &::after {
-        background-color: var(--color-field);
-      }
 
       & > input {
         background-color: var(--color-field);
@@ -565,11 +577,6 @@
     /* The type is black while the block is over the middle of its cell. */
     & > :not([data-filled]) {
       animation: sweep-type 0.25s linear calc(var(--from) + var(--across) / 2);
-    }
-
-    /* The figures are whole while the block is under them. */
-    & > td[data-part="score"]:not([data-empty])::after {
-      display: none;
     }
   }
 

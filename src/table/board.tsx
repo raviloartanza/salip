@@ -25,7 +25,7 @@ import {
   roundToFill,
 } from '@/match/match'
 import { LIMITS, type Player, type Snapshot } from '@/match/model'
-import { bestScores, describeStandings, distanceOf } from '@/match/standings'
+import { bestScores, describeStandings, distanceOf, formatScore } from '@/match/standings'
 import { useLeaving } from '@/motion/leave'
 import { useMotion } from '@/motion/use-motion'
 import { type MatchStore, newId } from '@/store/store'
@@ -151,7 +151,7 @@ export function Board({
       const typed = parseScore(active.draft)
       if (typed.ok && typed.score === score) return active.draft
     }
-    return score === null ? '' : String(score)
+    return score === null ? '' : formatScore(score)
   }
 
   const findCell = ({ playerId, round }: Cell) =>

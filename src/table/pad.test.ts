@@ -30,6 +30,12 @@ describe('the score pad on a score just reached', () => {
     expect(type('-5', 'sign', 'delete')).toBe('')
   })
 
+  // A score at rest is shown with the minus sign, which the pad then starts from.
+  it('reads the minus sign of a score that is shown', () => {
+    expect(type('−10', 'sign', '7')).toBe('7')
+    expect(type('−12', 'sign')).toBe('12')
+  })
+
   it('writes no leading zero', () => {
     expect(type('', '0', '5')).toBe('5')
     expect(type('', 'sign', '0', '5')).toBe('-5')

@@ -92,10 +92,32 @@ test('keeps the score of a match and finds it again', async ({ page }) => {
   await ready(page)
 
   expect(await rows(page)).toEqual(['1 Raka 20', '2 Dina 35'])
-  await expect(cell(page, 'Dina', 1)).toHaveValue('-5')
+  await expect(cell(page, 'Dina', 1)).toHaveValue('−5')
   await openCard(page, 'Match')
   await expect(page.getByRole('radio', { name: 'Lowest wins' })).toBeChecked()
   expect(errors).toEqual([])
+})
+
+test('keeps the figures of a score whole at rest, and notches a flap that has a colour', async ({
+  page,
+}) => {
+  await seed(page, [
+    ['Raka', 20],
+    ['Dina', 9],
+  ])
+  await openTable(page)
+  // The line that lies over a score, and the notches painted on a flap of its own colour.
+  const drawn = (player: string, round: number) =>
+    cell(page, player, round).evaluate((input) => ({
+      lined: getComputedStyle(input.parentElement!, '::after').content !== 'none',
+      notched: getComputedStyle(input).backgroundImage.includes('gradient'),
+    }))
+
+  // Raka's 20 is the best score of its round, and Dina's 9 is not.
+  expect(await drawn('Raka', 1)).toEqual({ lined: false, notched: true })
+  expect(await drawn('Dina', 1)).toEqual({ lined: false, notched: false })
+  // An empty score is a line.
+  expect(await drawn('Dina', 2)).toEqual({ lined: true, notched: false })
 })
 
 test('goes from the last player to the first row of the next round in the new order', async ({
