@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   act,
   button,
+  closeCard,
   enter,
   errorsOf,
   inCard,
@@ -111,6 +112,8 @@ test('brings an ended match back ended, with its last picture', async ({ page })
   await expect(button(page, 'Play again')).toBeVisible()
   await openCard(page, 'Match')
   await expect(button(page, 'Reopen')).toBeVisible()
+  // On a phone the card lies over the toggle.
+  await closeCard(page, 'Match')
 
   await toWindow(page, 'Scoreboard')
   await expect(page.getByRole('list', { name: 'Champion' })).toContainText('Sari')

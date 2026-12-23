@@ -3,6 +3,8 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 /** On the touch sizes scores are entered with the score pad, on the laptop with the keyboard. */
 export const isTouch = () => test.info().project.name !== 'laptop'
 
+export const isPhone = () => test.info().project.name === 'phone'
+
 export const press = (target: Locator) => (isTouch() ? target.tap() : target.click())
 
 export const act = async (

@@ -12,6 +12,7 @@ import {
   enter,
   errorsOf,
   inCard,
+  isPhone,
   isTouch,
   leaveScores,
   message,
@@ -104,8 +105,10 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
   await seed(page, THREE)
   await openTable(page)
 
-  // Raka's second round is still being written when the match ends, and counts.
+  // Raka's second round is still being written when the match ends, and counts. On a phone the pad
+  // is put away first: it stands where "End match" does.
   await enter(page, 'Raka', 2, 20)
+  if (isPhone()) await leaveScores(page)
   await end(page)
 
   expect(await champions(page)).toEqual(['Raka 150'])
@@ -140,6 +143,7 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
 
   await toTable(page)
   await enter(page, 'Raka', 2, 5)
+  if (isPhone()) await leaveScores(page)
   await end(page)
 
   expect(await champions(page)).toEqual(['Dina 145'])

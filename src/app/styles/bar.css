@@ -507,6 +507,8 @@
         flex: 1;
       }
 
+      /* The pad takes their place: a press on them would close it, and they would move away from
+         under the finger. "Done" brings them back. */
       .station:has(> .score-pad) & {
         display: none;
       }

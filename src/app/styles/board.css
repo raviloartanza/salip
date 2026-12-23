@@ -31,31 +31,19 @@
     border-radius: var(--radius-box);
   }
 
-  /* What lies over the board while it moves is put here. */
+  /* What lies over the board while it moves is put here. The widths of the columns are its own, so
+     that the copies that leave the board have them too. */
   .board-area {
-    position: relative;
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  /* It scrolls both ways inside itself, a round at a time. */
-  .board-scroll {
     --rank: 2.5rem;
     --total: 6rem;
     --head: 2.75rem;
     --round: clamp(4.25rem, 21vw, 8rem);
     --name: calc(100cqw - var(--rank) - var(--total) - var(--round));
     position: relative;
+    display: flex;
     min-height: 0;
     flex: 1;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-color: var(--color-field) transparent;
-    scrollbar-width: thin;
-    container-type: size;
+    flex-direction: column;
 
     @variant md {
       --rank: 3.5rem;
@@ -73,6 +61,21 @@
     @media (orientation: landscape) and (height <= 30rem) {
       --head: 2rem;
     }
+  }
+
+  /* It scrolls both ways inside itself, a round at a time. */
+  .board-scroll {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+    /* A round stops, and a score that is brought into view lands, clear of what stays. */
+    scroll-padding: var(--head) var(--total) 0 calc(var(--rank) + var(--name));
+    scrollbar-color: var(--color-field) transparent;
+    scrollbar-width: thin;
+    container-type: size;
   }
 
   .board-table {
@@ -228,7 +231,6 @@
     }
 
     & thead th[data-part="score"] {
-      scroll-margin-left: calc(var(--rank) + var(--name));
       scroll-snap-align: start;
     }
 
@@ -601,6 +603,12 @@
     }
   }
 
+  /* A row on its way covers what it passes. */
+  .board-scroll[data-motion] tbody tr,
+  .board-ghost tr {
+    background-color: var(--color-ink);
+  }
+
   /* Where a removed row or round leaves from: a copy, over the board. */
   .board-ghost {
     position: absolute;
@@ -617,6 +625,7 @@
     .board-table tbody tr,
     .board-table th,
     .board-table td,
+    .board-table :is(thead th, tbody th, tbody td)::before,
     .board-table thead th[data-filled]::before,
     .board-table tbody :is(th, td)::before,
     .board-table tbody [data-filled]::before {
@@ -664,7 +673,7 @@
       }
     }
 
-    .board-table {
+    .board-area {
       --head: 0px;
     }
   }

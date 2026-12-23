@@ -145,7 +145,9 @@ test('takes a score from the pad at once while it rises, and while the rows sett
   await expect(cell(page, 'Bimo', 2)).toHaveValue('50')
   await page.clock.runFor(1000)
 
-  // Another round settles this one, and Bimo's row climbs.
+  // Another round settles this one, and Bimo's row climbs. A phone shows one round at a time, so
+  // the first is brought back into view.
+  await page.locator('.board-scroll').evaluate((board) => (board.scrollLeft = 0))
   await stopClock(page)
   await cell(page, 'Raka', 1).tap({ force: true })
   await expect(page.locator('.board-scroll')).toHaveAttribute('data-motion')

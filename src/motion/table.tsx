@@ -57,6 +57,8 @@ function ghost(board: HTMLElement, area: { left: number; top: number; width: num
 /** A copy of `cells` as one row of the board's own kind, each cell as wide as it was. */
 function rowOf(board: HTMLElement, row: HTMLTableRowElement, cells: HTMLTableCellElement[]) {
   const table = board.querySelector('table')!.cloneNode(false) as HTMLTableElement
+  // The share of the board's height that a row takes cannot be had outside it.
+  table.style.setProperty('--row', `${row.offsetHeight}px`)
   const body = table.appendChild(document.createElement('tbody'))
   const copied = body.appendChild(copyOf(row.cloneNode(false) as HTMLTableRowElement))
   let width = 0
