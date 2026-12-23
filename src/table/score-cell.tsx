@@ -1,5 +1,6 @@
 import type { ComponentProps, CSSProperties } from 'react'
 import { useFlap } from '@/motion/flap'
+import { figure } from './figures'
 
 /**
  * One score: a field, and the flap that falls over it once a new figure is confirmed. What is being
@@ -21,19 +22,20 @@ export function ScoreCell({
   'data-round': number
 }) {
   const { box, falling, figures } = useFlap<HTMLTableCellElement>(value, { held: open })
+  const { long, width } = figure(value, 4)
   return (
     <td
       ref={box}
       data-col={field['data-round']}
       // Where the column stands, which the stylesheet needs for the sweep of the leader's plane.
-      style={{ '--col': field['data-round'] } as CSSProperties}
+      style={{ '--col': field['data-round'], ...width } as CSSProperties}
       data-part="score"
       data-filled={filled || undefined}
       data-best={best || undefined}
       data-empty={!value || undefined}
       data-open={open || undefined}
       data-falling={falling || undefined}
-      data-long={value.length > 4 || undefined}
+      data-long={long}
     >
       <input
         {...field}

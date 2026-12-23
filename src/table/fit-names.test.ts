@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fitNames } from './fit-names'
 
 /** Fields 160 px wide, whose letters take 20 px each at width 100 and follow the width set. */
@@ -60,5 +60,106 @@ describe('the names on the board', () => {
     fitNames(table)
 
     expect(stretches(fields)).toEqual([''])
+  })
+})
+
+/** A row's name as the board draws it, in a field 160 px wide that a button can take 44 px of. */
+function rows(size: number, ...names: string[]) {
+  document.body.innerHTML = `<style>input { font-size: ${size}px }</style><table>${names
+    .map(
+      () =>
+        '<tr><th><div class="name"><input data-name><button class="remove"></button></div></th></tr>',
+    )
+    .join('')}</table>`
+  const table = document.querySelector('table')!
+  const fields = [...table.querySelectorAll('input')]
+  fields.forEach((field, i) => {
+    field.value = names[i]
+    const width = () => (field.style.width ? 116 : 160)
+    // At 40 px and width 100 a letter takes 20 px.
+    const taken = () =>
+      (field.value.length * 20 * parseFloat(field.style.fontStretch || '100') *
+        parseFloat(field.style.fontSize || String(size))) /
+      4000
+    Object.defineProperties(field, {
+      clientWidth: { get: width },
+      scrollWidth: { get: () => Math.max(width(), Math.round(taken())) },
+    })
+  })
+  return { table, fields, whole: () => fields.map((field) => field.scrollWidth <= field.clientWidth) }
+}
+
+const sizes = (fields: HTMLInputElement[]) => fields.map((field) => field.style.fontSize)
+
+describe('a name in a row grown large', () => {
+  const pointer = (hovers: boolean) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: hovers && query.includes('hover') }))
+  beforeEach(() => pointer(false))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it('keeps the size of its row where the narrowest letters have room for it', () => {
+    const { table, fields, whole } = rows(56, 'Raka', 'Maharani')
+
+    fitNames(table)
+
+    expect(sizes(fields)).toEqual(['', ''])
+    expect(whole()).toEqual([true, true])
+  })
+
+  // The names of a board have one size, as those of the Scoreboard do.
+  it('is set smaller where they have not, before it is cut, and the others with it', () => {
+    const { table, fields, whole } = rows(56, 'Raka', 'Christopher')
+
+    fitNames(table)
+
+    const [short, long] = sizes(fields)
+    expect(short).toBe(long)
+    expect(parseFloat(long)).toBeLessThan(56)
+    expect(parseFloat(long)).toBeGreaterThan(40)
+    expect(stretches(fields)[0]).toBe('')
+    expect(whole()).toEqual([true, true])
+  })
+
+  it('is set no smaller than 40 px, and is cut from there on', () => {
+    const { table, fields } = rows(56, 'Christopher Alexander')
+
+    fitNames(table)
+
+    expect(sizes(fields)).toEqual(['40px'])
+    expect(stretches(fields)).toEqual(['62%'])
+  })
+
+  it('takes no size under the one its row gives it, where that is under 40 px', () => {
+    const { table, fields } = rows(32, 'Christopher Alexander')
+
+    fitNames(table)
+
+    expect(parseFloat(sizes(fields)[0] || '32')).toBe(32)
+  })
+
+  it('leaves room for the button that a hovering pointer brings to its row', () => {
+    pointer(true)
+    const { table, fields } = rows(56, 'Maharani')
+
+    fitNames(table)
+
+    // With the button shown the field is 116 px wide.
+    fields[0].style.width = '116px'
+    fields[0].style.fontStretch = '62%'
+    expect(fields[0].scrollWidth).toBeLessThanOrEqual(fields[0].clientWidth)
+    expect(parseFloat(sizes(fields)[0])).toBeGreaterThanOrEqual(40)
+  })
+
+  it('takes the size of its row back when it gets shorter', () => {
+    const { table, fields } = rows(56, 'Christopher Alexander')
+    fitNames(table)
+
+    fields[0].value = 'Raka'
+    fitNames(table)
+
+    expect(sizes(fields)).toEqual([''])
   })
 })

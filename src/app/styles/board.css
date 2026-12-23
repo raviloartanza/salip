@@ -79,9 +79,9 @@
 
   .board-table {
     /* The rows share the height, and the type grows with them. */
-    --row: clamp(3.5rem, calc((100cqh - var(--head)) / var(--rows)), 7rem);
-    --large: clamp(1.25rem, calc(var(--row) * 0.4), 2.5rem);
-    --figure: clamp(1.125rem, calc(var(--row) * 0.32), 2rem);
+    --row: clamp(3.5rem, calc((100cqh - var(--head)) / var(--rows)), 10rem);
+    --large: clamp(1.25rem, calc(var(--row) * 0.4), 3.5rem);
+    --figure: clamp(1.125rem, calc(var(--row) * 0.32), 2.75rem);
     --fixed: calc(var(--rank) + var(--name) + var(--total));
     width: calc(var(--fixed) + var(--rounds) * var(--round));
     table-layout: fixed;
@@ -306,13 +306,12 @@
   }
 
   .total-figure {
-    font-size: var(--large);
+    /* −999990 keeps inside its column, however tall the row. `--em` is the figure's width. */
+    font-size: min(var(--large), (var(--total) - 1rem) / var(--em));
     font-weight: 700;
     white-space: nowrap;
 
-    /* −999990 keeps inside its column, however tall the row. */
     &[data-long] {
-      font-size: min(var(--large), var(--total) * 0.28);
       font-stretch: 62%;
     }
 
@@ -344,6 +343,11 @@
       & > input:placeholder-shown {
         font-stretch: 62%;
       }
+    }
+
+    /* The flap takes the little room beside it, so that its notches stay clear of the letters. */
+    .board-table .name-field::before {
+      inset-inline: -0.125rem;
     }
 
     /* A tall row would make the letters too large for a phone's name column: no larger than
@@ -378,7 +382,7 @@
     position: relative;
     display: flex;
     min-width: 0;
-    height: min(var(--row) - 0.5rem, 3.75rem);
+    height: min(var(--row) - 0.5rem, 4.5rem);
     flex: 1;
     align-items: center;
     isolation: isolate;
@@ -468,15 +472,20 @@
   /* A score is a flap: bold figures, whole at rest. */
   .board-table td[data-part="score"] {
     text-align: center;
-    font-size: var(--figure);
+    /* A figure keeps between the notches of its flap, however narrow the column: −99999 too. */
+    font-size: min(var(--figure), (var(--round) - 1.625rem) / var(--em));
     font-weight: 600;
     line-height: 1.1;
     --flap-ground: var(--ground);
 
-    /* The longest scores, as −99999, fit the narrowest column. */
+    /* A long one has a wider flap, to stay as large as the narrow columns let it. */
     &[data-long] {
-      font-size: min(var(--figure), 1.125rem);
+      font-size: min(var(--figure), (var(--round) - 1.375rem) / var(--em));
       font-stretch: 62%;
+
+      & > input {
+        width: calc(100% - 0.25rem);
+      }
     }
 
     & > input {
@@ -556,7 +565,7 @@
         background-color: var(--color-field);
         color: var(--color-ink);
         caret-color: var(--color-ink);
-        font-size: calc(var(--figure) * 1.5);
+        font-size: min(var(--figure) * 1.5, (var(--round) - 1.5rem) / var(--em));
         font-weight: 700;
         outline: 3px solid var(--color-black);
         outline-offset: 0;

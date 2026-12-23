@@ -120,6 +120,33 @@ test('keeps the figures of a score whole at rest, and notches a flap that has a 
   expect(await drawn('Dina', 2)).toEqual({ lined: true, notched: false })
 })
 
+test('gives two players large rows, and keeps names and long figures whole in them', async ({
+  page,
+}) => {
+  const lowest = Array<number>(10).fill(-99999)
+  await seed(
+    page,
+    [
+      ['Muhammad', ...lowest],
+      ['Player 1', ...lowest],
+    ],
+    { roundCount: 10 },
+  )
+  await openTable(page)
+
+  const height = () =>
+    page.locator('tbody tr[data-player]').evaluateAll((rows) => rows[0].clientHeight)
+  await expect.poll(height).toBeGreaterThan(140)
+  // What is wider than its place is cut, or lies over its neighbour.
+  const over = () =>
+    page.locator('.board-scroll').evaluate((board) =>
+      [...board.querySelectorAll<HTMLElement>('tbody tr[data-player] input, .total-figure')]
+        .filter((each) => each.scrollWidth > each.clientWidth)
+        .map((each) => (each as HTMLInputElement).value ?? each.textContent),
+    )
+  await expect.poll(over).toEqual([])
+})
+
 test('goes from the last player to the first row of the next round in the new order', async ({
   page,
 }) => {

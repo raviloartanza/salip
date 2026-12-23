@@ -5,6 +5,7 @@ import { formatScore } from '@/match/standings'
 import { Flap } from '@/motion/flap'
 import { IconButton } from '@/ui/button'
 import { NameField } from '@/ui/name-field'
+import { figure } from './figures'
 import { ScoreCell } from './score-cell'
 
 export type CellHandlers = Pick<
@@ -66,6 +67,7 @@ export function PlayerRow({
 }) {
   const leader = rank === 1
   const shownTotal = formatScore(total)
+  const set = figure(shownTotal, 5)
   return (
     <tr data-player={player.id} data-lead={leader || undefined}>
       <td data-part="rank" data-rank className="rank">
@@ -130,7 +132,7 @@ export function PlayerRow({
         )
       })}
       <td data-part="total" data-col="total" className="total">
-        <div data-total className="total-figure" data-long={shownTotal.length > 5 || undefined}>
+        <div data-total className="total-figure" data-long={set.long} style={set.width}>
           <Flap value={shownTotal} set="end" />
         </div>
         <div
