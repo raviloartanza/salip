@@ -8,8 +8,10 @@ export function tokens() {
     secondsOf(styles.getPropertyValue(`--transition-duration-${name}`))
   const curve = (name: string) => styles.getPropertyValue(`--ease-${name}`).trim()
   return {
+    quick: duration('quick'),
     step: duration('step'),
-    curves: { step: curve('step') },
+    travel: duration('travel'),
+    curves: { quick: curve('quick'), step: curve('step'), travel: curve('travel') },
   }
 }
 

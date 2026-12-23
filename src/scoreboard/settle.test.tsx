@@ -1,0 +1,157 @@
+// @vitest-environment jsdom
+// When the Scoreboard plays a settle, and with what. The motion itself is replaced: jsdom lays
+// nothing out, and the end-to-end tests watch it move.
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Snapshot } from '@/match/model'
+import { createMemory } from './memory'
+import { Scoreboard } from './scoreboard'
+import { snapshotOf } from './testing'
+
+type Played = { from: Snapshot; to: Snapshot; hold: number; onDone: () => void }
+let played: Played | null = null
+let playing = 0
+
+vi.mock('@/motion/use-motion', async () => {
+  const { useEffect } = await import('react')
+  return {
+    useMotion: () => ({
+      SettleMotion: (props: Played) => {
+        useEffect(() => {
+          played = props
+          playing++
+          return () => void playing--
+          // One settle to one instance, as the engine's.
+          // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [])
+        return null
+      },
+    }),
+  }
+})
+
+let reduced = false
+let visibility: DocumentVisibilityState = 'visible'
+beforeEach(() => {
+  played = null
+  playing = 0
+  reduced = false
+  visibility = 'visible'
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('reduced') }))
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const before = snapshotOf({ Raka: [20], Dina: [10] })
+const after = snapshotOf({ Raka: [20], Dina: [30] })
+const later = snapshotOf({ Raka: [50], Dina: [30] })
+
+const picture = () => document.querySelector('.before')
+const pictured = () =>
+  [...picture()!.querySelectorAll('[data-name]')].map((name) => name.textContent)
+const standings = () =>
+  within(screen.getByRole('list', { name: 'Standings' }))
+    .getAllByRole('listitem')
+    .map((column) => column.querySelector('[data-name]')!.textContent)
+
+describe('a settle on the Scoreboard', () => {
+  it('plays from what was last drawn, which is shown over the new standings meanwhile', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+    expect(picture()).toBeNull()
+
+    view.rerender(<Scoreboard snapshot={after} />)
+
+    expect(standings()).toEqual(['Dina', 'Raka'])
+    expect(pictured()).toEqual(['Raka', 'Dina'])
+    expect([played!.from, played!.to, played!.hold]).toEqual([before, after, 0])
+  })
+
+  it('is read once: a reader of the screen finds neither the old picture nor its columns', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+
+    view.rerender(<Scoreboard snapshot={after} />)
+
+    expect(picture()!.getAttribute('aria-hidden')).toBe('true')
+    expect(picture()!.hasAttribute('inert')).toBe(true)
+    expect(screen.getAllByRole('list')).toHaveLength(1)
+    expect(screen.getByTestId('board-announcement').textContent).toBe(
+      'Dina leads with 30. Raka 20.',
+    )
+  })
+
+  it('takes the picture away once it has played', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+    view.rerender(<Scoreboard snapshot={after} />)
+
+    act(() => played!.onDone())
+
+    expect(picture()).toBeNull()
+    expect(playing).toBe(0)
+  })
+
+  it('ends the running one for a settle that arrives during it', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+    view.rerender(<Scoreboard snapshot={after} />)
+
+    view.rerender(<Scoreboard snapshot={later} />)
+
+    expect(playing).toBe(1)
+    expect([played!.from, played!.to]).toEqual([after, later])
+    expect(pictured()).toEqual(['Dina', 'Raka'])
+  })
+
+  it('plays what settled while the view was away, after the time it is given', () => {
+    const memory = createMemory()
+    memory.set(before)
+
+    render(<Scoreboard snapshot={after} memory={memory} hold={0.9} />)
+
+    expect([played!.from, played!.hold]).toEqual([before, 0.9])
+  })
+
+  it.each([
+    ['the visitor asks for less motion', () => (reduced = true)],
+    ['the tab is hidden', () => (visibility = 'hidden')],
+  ])('changes at once when %s', (_, set) => {
+    const view = render(<Scoreboard snapshot={before} />)
+    set()
+
+    view.rerender(<Scoreboard snapshot={after} />)
+
+    expect(picture()).toBeNull()
+    expect(standings()).toEqual(['Dina', 'Raka'])
+  })
+
+  it('goes to its end when the tab is hidden', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+    view.rerender(<Scoreboard snapshot={after} />)
+
+    visibility = 'hidden'
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+    expect(picture()).toBeNull()
+  })
+
+  it('goes to its end in a view that is leaving', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+    view.rerender(<Scoreboard snapshot={after} />)
+
+    view.rerender(<Scoreboard snapshot={after} leaving />)
+
+    expect(picture()).toBeNull()
+  })
+
+  it('has nothing to play for a match that ends or takes its place', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+
+    view.rerender(<Scoreboard snapshot={snapshotOf({ Bimo: [1], Sari: [2] })} />)
+    expect(picture()).toBeNull()
+
+    view.rerender(<Scoreboard snapshot={snapshotOf({ Bimo: [1], Sari: [2] }, { status: 'ended' })} />)
+    expect(picture()).toBeNull()
+  })
+})

@@ -150,4 +150,20 @@ export function fitColumns(list: HTMLElement) {
       narrow(name, { size, width: lead ? 125 : 100, room }, true)
     }
   }
+  columns.forEach(dress)
+}
+
+/**
+ * The widths go where a stylesheet can widen them again, and what rolls over a name or a total is
+ * set as that is.
+ */
+function dress({ column, name, total }: Record<'column' | 'name' | 'total', HTMLElement>) {
+  for (const element of [name, total]) {
+    element.style.setProperty('--stretch', element.style.fontStretch)
+    element.style.removeProperty('font-stretch')
+  }
+  const letters = column.querySelector<HTMLElement>('[data-letters]')
+  if (letters) letters.style.cssText = name.style.cssText
+  const figures = column.querySelector<HTMLElement>('.column-over.column-total')
+  if (figures) figures.style.cssText = total.style.cssText
 }

@@ -1,5 +1,7 @@
+import type { CSSProperties } from 'react'
 import type { Standing } from '@/match/model'
 import { formatScore } from '@/match/standings'
+import { RollingName, RollingTotal } from '@/motion/rise'
 import { wideShare } from './fit'
 
 /** A row of standing columns, rank 1 at the far left. */
@@ -8,6 +10,8 @@ export function Columns({
   wide,
   label,
   ended = false,
+  rising = false,
+  picture = false,
 }: {
   standings: Standing[]
   /** The players whose columns are wider than the rest. */
@@ -15,6 +19,10 @@ export function Columns({
   label: string
   /** The leaders are the champions. */
   ended?: boolean
+  /** The first view is playing. */
+  rising?: boolean
+  /** The standings as they were, drawn for a settle to start from. */
+  picture?: boolean
 }) {
   const share = wide?.size ? wideShare(wide.size, standings.length - wide.size) : 1
   const tracks = standings.map((row) => `minmax(2rem, ${wide?.has(row.id) ? share : 1}fr)`)
@@ -22,23 +30,43 @@ export function Columns({
   return (
     <List
       aria-label={label}
-      data-columns
+      data-columns={picture ? undefined : true}
+      data-picture={picture || undefined}
+      data-rise={rising || undefined}
       className="columns"
       style={{ gridTemplateColumns: tracks.join(' ') }}
     >
-      {standings.map((row) => (
-        <Column key={row.id} row={row} wide={wide?.has(row.id) ?? false} ended={ended} />
+      {standings.map((row, i) => (
+        <Column
+          key={row.id}
+          row={row}
+          wide={wide?.has(row.id) ?? false}
+          ended={ended}
+          rise={rising ? i : null}
+        />
       ))}
     </List>
   )
 }
 
 /** One player: the rank, the name up the column, and the total. */
-function Column({ row, wide, ended }: { row: Standing; wide: boolean; ended: boolean }) {
+function Column({
+  row,
+  wide,
+  ended,
+  rise,
+}: {
+  row: Standing
+  wide: boolean
+  ended: boolean
+  /** Its place in the first view's queue, while that plays. */
+  rise: number | null
+}) {
   const lead = row.rank === 1
   return (
     <li
       className="column"
+      style={rise === null ? undefined : ({ '--i': rise } as CSSProperties)}
       data-column={row.id}
       data-lead={lead || undefined}
       data-wide={wide || undefined}
@@ -53,6 +81,12 @@ function Column({ row, wide, ended }: { row: Standing; wide: boolean; ended: boo
       <span data-total className="column-total">
         {formatScore(row.total)}
       </span>
+      {rise !== null && (
+        <>
+          <RollingName name={row.name} />
+          <RollingTotal total={formatScore(row.total)} />
+        </>
+      )}
     </li>
   )
 }

@@ -23,6 +23,10 @@ export const BEATS = {
   /** Between two climbers, and the most that they are apart in all. */
   apart: 0.06,
   spread: 0.18,
+  /** How far into a takeover the letters change on a phone. */
+  under: 0.52,
+  /** Between two letters of a name that rolls in. */
+  letters: 0.024,
   /** Between two columns or panels in the change of window. */
   window: 0.04,
   /** Between two columns in their first rise. */

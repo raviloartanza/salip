@@ -106,9 +106,13 @@
 }
 
 /* A browser that holds a match, or that was on the Table, shows nothing until the application is
-   there: the server draws a first visit on the Scoreboard (stored-script.ts). */
+   there: the server draws a first visit on the Scoreboard (stored-script.ts). Its rise waits too. */
 :root:is([data-stored], [data-table]) [data-preview] {
   visibility: hidden;
+
+  & [data-rise] * {
+    animation-play-state: paused !important;
+  }
 }
 
 /* The 30: bars, panels, and the score pad. On it, type is the field's colour. */
@@ -355,31 +359,166 @@
  */
 @layer components {
   .board {
+    position: relative;
     display: flex;
+    overflow: hidden;
     min-height: 0;
     flex: 1;
     flex-direction: column;
     container-type: size;
   }
 
-  .columns {
+  /*
+   * A settle: the standings as they were lie over the new ones until the stage is set, and then the
+   * stage does. Neither of the two pictures is moved.
+   */
+  .board[data-playing] > .columns {
+    opacity: 0;
+  }
+
+  .before {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .board[data-staged] > .before {
+    visibility: hidden;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* A column drawn again: two boxes that move against each other, so that only transforms do. */
+  .stage-card,
+  .stage-lens {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    overflow: hidden;
+    will-change: transform;
+  }
+
+  .stage-inner {
+    position: relative;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .stage-card .column {
+    position: absolute;
+    inset-block: 0;
+    /* Every card has its rule, the first one outside itself (stage.ts). */
+    border-left: 2px solid var(--color-ink);
+    background-color: var(--color-field);
+
+    &[data-lead] {
+      background-color: var(--color-accent);
+    }
+
+    /* A new leader, until the accent has reached it. */
+    &[data-waiting] {
+      background-color: var(--color-field);
+      color: var(--color-ink);
+    }
+
+    & :is(.column-rank, .column-name, .column-total) {
+      will-change: transform;
+    }
+  }
+
+  /* A column that has left the row. */
+  .stage-frame,
+  .stage-frame-end {
+    position: absolute;
+    inset-block: 0;
+    visibility: hidden;
+    border-color: var(--color-ink);
+    border-style: solid;
+  }
+
+  .stage-frame {
+    left: -2px;
+    width: calc(100% + 2px);
+    border-width: 0 0 2px 2px;
+  }
+
+  .stage-frame-end {
+    right: 0;
+    border-right-width: 2px;
+  }
+
+  /* The accent as one block: what it passes over is drawn again in black on it. */
+  .stage-lens {
+    z-index: 30;
+  }
+
+  .stage-world {
+    position: relative;
+    height: 100%;
+    background-color: var(--color-accent);
+    will-change: transform;
+
+    & .stage-card .column {
+      border-left-color: var(--color-black);
+      background-color: transparent;
+      color: var(--color-black);
+    }
+
+    & :is(.stage-frame, .stage-frame-end) {
+      border-color: var(--color-black);
+    }
+  }
+
+  /*
+   * A strip of figures that rolls through its line. The two share one cell, which is as wide as the
+   * wider of them.
+   */
+  .roll-strip {
+    display: inline-grid;
+    will-change: transform;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .roll-below {
+    translate: 0 100%;
+  }
+
+  .roll-above {
+    translate: 0 -100%;
+  }
+
+  /* The lines of the ranks and the totals. A settle draws its columns on a stage, by the same ones. */
+  .columns,
+  .stage {
     --cap: 16cqh;
     --top: max(1rem, env(safe-area-inset-top));
-    /* The lowest 56 px stay free, for the navbar. A comma may hang a little below the totals. */
-    --foot: calc(3.5rem + env(safe-area-inset-bottom) + var(--cap) * 0.1);
-    display: grid;
-    min-height: 0;
-    flex: 1;
-    grid-template-rows: minmax(0, 1fr);
-    overflow: auto hidden;
-    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 
     &:has([data-wide]) {
       --cap: 20cqh;
     }
   }
 
+  .columns {
+    position: relative;
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: auto hidden;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
   .column {
+    /* The lowest 56 px stay free, for the navbar. A comma may hang a little below the totals. */
+    --foot: calc(3.5rem + env(safe-area-inset-bottom) + var(--cap) * 0.1);
     display: grid;
     min-width: 0;
     grid-template-rows:
@@ -407,7 +546,15 @@
   }
 
   /* The top of the figures stands on one line, whatever their size. */
+  /* Every part has its place, so that what rolls in can lie over what it stands for. */
+  .column-rank,
+  .column-name,
+  .column-total {
+    grid-column: 1;
+  }
+
   .column-rank {
+    grid-row: 1;
     align-self: start;
     margin-top: calc(var(--top) - 0.11em);
     font-size: min(calc(var(--cap) * 0.5), 24cqw);
@@ -417,6 +564,8 @@
   }
 
   .column-name {
+    position: relative;
+    grid-row: 2;
     display: flex;
     min-height: 0;
     min-width: 0;
@@ -424,7 +573,7 @@
     font-weight: 700;
 
     /* Turned a quarter to the left: it reads from the bottom up, and starts above the total. */
-    & > [data-name] {
+    & > span {
       overflow: hidden;
       height: 100%;
       margin-block: -0.06em;
@@ -437,18 +586,20 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       font-size: min(100cqw, 100cqh / 3.6);
-      font-stretch: 62%;
+      font-stretch: var(--stretch, 62%);
       line-height: 0.9;
     }
   }
 
   /* The baseline of the figures stands on one line, whatever their size. */
   .column-total {
+    grid-row: 3;
     align-self: end;
     margin-bottom: -0.166em;
     font-size: min(var(--cap), 52cqw);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+    font-stretch: var(--stretch, 100%);
     line-height: 1;
     white-space: nowrap;
   }
@@ -457,12 +608,72 @@
     font-weight: 800;
   }
 
+  /* A letter or figure that moves on its own: drawn here, so that the text is on the page once. */
+  [data-ch] {
+    display: inline-block;
+    white-space: pre;
+
+    &::before {
+      content: attr(data-ch);
+    }
+  }
+
+  /* A figure that rolls shows within its own line only. */
+  .roll-cell {
+    position: relative;
+    display: inline-block;
+    clip-path: inset(0);
+  }
+
+  /*
+   * Column rise and letter roll, the first view: the columns rise one after another, the names roll
+   * in letter by letter, and the totals roll up. CSS alone, so that it starts with the first paint.
+   * The name and the total stay where a reader of the screen finds them, unseen until it is over.
+   */
+  .columns[data-rise] {
+    & .column {
+      animation: column-rise var(--transition-duration-travel) var(--ease-travel) both;
+      animation-delay: calc(var(--i) * 60ms);
+    }
+
+    & :is([data-name], [data-total]) {
+      opacity: 0;
+    }
+
+    & [data-letters] [data-ch] {
+      animation: letter-roll var(--transition-duration-step) var(--ease-step) both;
+      animation-delay: calc(var(--i) * 60ms + 240ms + var(--l) * 24ms);
+    }
+
+    & .roll-cell [data-ch] {
+      animation: figure-roll var(--transition-duration-step) var(--ease-step) both;
+      animation-delay: calc(var(--i) * 60ms + 300ms + var(--l) * 60ms);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & .column {
+        animation: fade-in 150ms both;
+      }
+
+      & :is([data-name], [data-total]) {
+        opacity: 1;
+      }
+
+      & .column-over {
+        display: none;
+      }
+    }
+  }
+
   /* The last picture of an ended match: the champion's column, and under it the final standings. */
   .board[data-status="ended"] {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
 
-    & .columns {
+    & .column {
       --foot: 1rem;
+    }
+
+    & .columns {
       --cap: 14cqh;
       border-bottom: 2px solid var(--color-ink);
     }
@@ -560,6 +771,32 @@
     & p {
       font-size: var(--text-lg);
     }
+  }
+}
+
+/* From a start in which the ranks already stand in a row, above the navbar: no frame is empty. */
+@keyframes column-rise {
+  from {
+    translate: 0 calc(100% - var(--top) - var(--cap) * 0.36 - 0.5rem - var(--foot));
+  }
+}
+
+/* From below the line it stands on, in the letter's own frame. */
+@keyframes letter-roll {
+  from {
+    translate: -100% 0;
+  }
+}
+
+@keyframes figure-roll {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
