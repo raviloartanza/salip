@@ -561,9 +561,10 @@
     background-color: var(--color-accent);
     will-change: transform;
 
+    /* Opaque as outside the block, so that a column lifted over another hides it here too. */
     & .stage-card .column {
       border-left-color: var(--color-black);
-      background-color: transparent;
+      background-color: var(--color-accent);
       color: var(--color-black);
     }
 
