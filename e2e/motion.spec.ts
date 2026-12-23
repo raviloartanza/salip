@@ -1,5 +1,20 @@
-import { expect, test } from '@playwright/test'
-import { cell, enter, errorsOf, leaveScores, openTable } from './support'
+import { expect, type Page, test } from '@playwright/test'
+import {
+  button,
+  cell,
+  columns,
+  enter,
+  errorsOf,
+  isTouch,
+  leaveScores,
+  openTable,
+  risen,
+  seed,
+  standings,
+  toTable,
+  toWindow,
+  visit,
+} from './support'
 
 test('rows slide to their new order and leave nothing behind', async ({ page }) => {
   const errors = errorsOf(page)
@@ -33,4 +48,195 @@ test('rows slide to their new order and leave nothing behind', async ({ page }) 
   expect(styled).toEqual([])
   await expect(cell(page, 'Player 2', 1)).toHaveValue('8')
   expect(errors).toEqual([])
+})
+
+const THREE: [string, ...number[]][] = [
+  ['Raka', 30],
+  ['Dina', 20],
+  ['Bimo', 10],
+]
+
+/** The list as it is drawn, with every style that is on it. */
+const drawn = (page: Page) => page.locator('[data-columns]').evaluate((list) => list.outerHTML)
+
+/** How long each settle was on the screen, in milliseconds. */
+const timeSettles = (page: Page) =>
+  page.addInitScript(() => {
+    const times: number[] = []
+    let from = 0
+    Object.assign(window, { times })
+    new MutationObserver(() => {
+      const playing = document.querySelector('main[data-playing]') !== null
+      if (playing && !from) from = performance.now()
+      if (!playing && from) {
+        times.push(performance.now() - from)
+        from = 0
+      }
+    }).observe(document, { subtree: true, childList: true, attributeFilter: ['data-playing'] })
+  })
+
+const settles = (page: Page) =>
+  page.evaluate(() => (window as unknown as { times: number[] }).times)
+
+/** Three play, and Bimo, last so far, then takes the lead. */
+async function overtake(page: Page) {
+  await seed(page, THREE)
+  await visit(page)
+  await risen(page)
+  await page.waitForLoadState('networkidle')
+  await toTable(page)
+  await enter(page, 'Bimo', 2, 40)
+  await leaveScores(page)
+  await toWindow(page, 'Scoreboard')
+}
+
+/** No trace of a settle, and the list as a first view of the same standings draws it. */
+async function plain(page: Page) {
+  await expect(page.locator('main[data-playing], .before, .stage')).toHaveCount(0)
+  await expect.poll(() => standings(page)).toEqual(['1 Bimo 50', '2 Raka 30', '3 Dina 20'])
+  const settled = await drawn(page)
+  await page.reload()
+  await risen(page)
+  await expect.poll(() => drawn(page)).toBe(settled)
+}
+
+test('a settle plays for 1.8 seconds at most and leaves the plain board', async ({ page }) => {
+  const errors = errorsOf(page)
+  await timeSettles(page)
+
+  await overtake(page)
+
+  await expect.poll(async () => (await settles(page)).length).toBe(1)
+  // The clock of a busy machine runs late, never early.
+  expect((await settles(page))[0]).toBeLessThan(2500)
+  await plain(page)
+  expect(errors).toEqual([])
+})
+
+test('a settle is at its end at once when the device turns', async ({ page }) => {
+  const errors = errorsOf(page)
+  await overtake(page)
+  await expect(page.locator('main[data-playing]')).toHaveCount(1)
+
+  const { width, height } = page.viewportSize()!
+  await page.setViewportSize({ width: height, height: width })
+
+  await expect(page.locator('main[data-playing]')).toHaveCount(0, { timeout: 500 })
+  await page.setViewportSize({ width, height })
+  await plain(page)
+  expect(errors).toEqual([])
+})
+
+test('a settle is over when the tab is put away', async ({ page }) => {
+  await overtake(page)
+  await expect(page.locator('main[data-playing]')).toHaveCount(1)
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+
+  await expect(page.locator('main[data-playing]')).toHaveCount(0, { timeout: 500 })
+  await expect(page.locator('.before, .stage')).toHaveCount(0)
+})
+
+test('a change of window leaves nothing on either', async ({ page }) => {
+  const errors = errorsOf(page)
+  await seed(page, THREE)
+  await visit(page)
+  await risen(page)
+  await page.waitForLoadState('networkidle')
+
+  for (const name of ['Table', 'Scoreboard', 'Table', 'Scoreboard'] as const) {
+    await toWindow(page, name)
+  }
+
+  await expect(page.locator('[data-switching]')).toHaveCount(0)
+  await expect(columns(page)).toHaveCount(3)
+  const left = await page.evaluate(() => ({
+    styled: [...document.querySelectorAll('.windows, .window, [data-panel]')]
+      .map((part) => part.getAttribute('style') ?? '')
+      .filter(Boolean),
+    moving: document
+      .querySelector('.windows')!
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === 'running').length,
+  }))
+  expect(left).toEqual({ styled: [], moving: 0 })
+  expect(errors).toEqual([])
+})
+
+test('under reduced motion nothing travels, rolls, or widens step by step', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await timeSettles(page)
+  await page.addInitScript(() => {
+    const moved = new Set<string>()
+    Object.assign(window, { moved })
+    const look = () => {
+      for (const animation of document.getAnimations()) {
+        const effect = animation.effect as KeyframeEffect | null
+        for (const frame of effect?.getKeyframes() ?? []) {
+          for (const key of ['transform', 'translate', 'scale', 'rotate', 'clipPath']) {
+            if (key in frame) moved.add(key)
+          }
+        }
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+
+  await overtake(page)
+  await expect.poll(() => standings(page)).toEqual(['1 Bimo 50', '2 Raka 30', '3 Dina 20'])
+
+  expect(await settles(page)).toEqual([])
+  await expect(page.locator('.before, .stage, [data-columns][data-rise]')).toHaveCount(0)
+  const moved = await page.evaluate(() => [...(window as unknown as { moved: Set<string> }).moved])
+  expect(moved).toEqual([])
+})
+
+test('the cursor takes the form of what lies under the pointer', async ({ page }) => {
+  test.skip(isTouch(), 'a touch screen keeps its own')
+  await seed(page, THREE)
+  await visit(page)
+  await risen(page)
+  const cursor = page.locator('.cursor')
+  const form = () => cursor.evaluate((c: HTMLElement) => `${c.dataset.form} on ${c.dataset.ground}`)
+
+  await columns(page).nth(1).hover()
+  // It is a point with arms around it, so it has no size to be visible by.
+  await expect(page.locator('html')).toHaveAttribute('data-cursor')
+  expect(await form()).toBe('rest on field')
+  await expect(cursor).toHaveAttribute('data-widened')
+  await columns(page).nth(0).hover()
+  expect(await form()).toBe('rest on accent')
+
+  await toWindow(page, 'Table')
+  await cell(page, 'Raka', 1).hover()
+  expect(await form()).toBe('text on field')
+  await page.getByRole('textbox', { name: 'Name of player 1' }).hover()
+  expect(await form()).toBe('text on field')
+  await button(page, 'End match').hover()
+  expect(await form()).toBe('link on accent')
+
+  // Over what is opened on top, it is still on top.
+  await button(page, 'Menu').click()
+  await button(page, 'New match').hover()
+  expect(await form()).toBe('link on ink')
+  const under = await page.evaluate(() => ({
+    cursor: getComputedStyle(document.querySelector('.menu button')!).cursor,
+    open: document.querySelector('.cursor')!.matches(':popover-open'),
+  }))
+  expect(under).toEqual({ cursor: 'none', open: true })
+})
+
+test('a touch screen keeps the cursor of the system', async ({ page }) => {
+  test.skip(!isTouch(), 'a mouse gets the drawn one')
+  await seed(page, THREE)
+  await visit(page)
+
+  await columns(page).nth(1).tap()
+
+  await expect(page.locator('.cursor')).toHaveAttribute('hidden', '')
+  await expect(page.locator('html')).not.toHaveAttribute('data-cursor')
 })

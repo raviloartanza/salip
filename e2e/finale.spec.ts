@@ -13,6 +13,7 @@ import {
   ready,
   seed,
   standings,
+  switched,
   toTable,
   toWindow,
   visit,
@@ -57,6 +58,7 @@ async function end(page: Page) {
   await expect(button(page, 'Keep playing')).toBeFocused()
   await dialog(page).getByRole('button', { name: 'End match' }).click()
   await expect(page.getByRole('list', { name: 'Final standings' })).toBeVisible()
+  await switched(page)
 }
 
 test('a match can be ended once it holds a score', async ({ page }) => {

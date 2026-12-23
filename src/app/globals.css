@@ -286,8 +286,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    /* Filled backwards only: an opacity that stays would hold the score pad under the navbar. */
     .windows[data-switched] .window:not([data-away]) {
-      animation: fade-in 150ms both;
+      animation: fade-in 150ms backwards;
     }
   }
 
@@ -647,6 +648,9 @@
    * by a block of its ground. Each has a ground, which covers what the one before it gave up.
    */
   .columns[data-response] {
+    /* The columns that move over reach past the edge, which must not become a place to scroll to. */
+    overflow: clip;
+
     & .column {
       position: relative;
       translate: var(--shift, 0) 0;

@@ -55,7 +55,8 @@ describe('the first view', () => {
 
     expect(list().hasAttribute('data-rise')).toBe(false)
     expect(list().querySelectorAll('[data-ch]')).toHaveLength(0)
-    expect(columns().map((column) => column.style.cssText)).toEqual(['', ''])
+    // Each keeps its place from the left and nothing else, which a later view sets the same.
+    expect(columns().map((column) => column.style.cssText)).toEqual(['--i: 0;', '--i: 1;'])
   })
 
   it('is not played again by a view that comes back', () => {

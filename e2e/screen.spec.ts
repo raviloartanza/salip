@@ -8,6 +8,7 @@ import {
   covered,
   errorsOf,
   openTable,
+  risen,
   seed,
   stir,
   toWindow,
@@ -156,6 +157,7 @@ test('gives a viewer fullscreen and the theme mode, and nothing else', async ({
   await expect(columns(watching.page)).toHaveCount(2)
   await expect(watching.page.getByRole('button')).toHaveCount(2)
   await expect(watching.page.getByRole('link')).toHaveCount(0)
+  await risen(watching.page)
   expect(await covered(watching.page)).toEqual([])
 
   await stir(watching.page)

@@ -40,9 +40,10 @@ export function Columns({
         <Column
           key={row.id}
           row={row}
+          place={i}
           wide={wide?.has(row.id) ?? false}
           ended={ended}
-          rise={rising ? i : null}
+          rising={rising}
         />
       ))}
     </List>
@@ -52,21 +53,24 @@ export function Columns({
 /** One player: the rank, the name up the column, and the total. */
 function Column({
   row,
+  place,
   wide,
   ended,
-  rise,
+  rising,
 }: {
   row: Standing
+  /** From the left, and so its turn in the first view. */
+  place: number
   wide: boolean
   ended: boolean
-  /** Its place in the first view's queue, while that plays. */
-  rise: number | null
+  rising: boolean
 }) {
   const lead = row.rank === 1
   return (
     <li
       className="column"
-      style={rise === null ? undefined : ({ '--i': rise } as CSSProperties)}
+      // It stays after the first view: taken away, it would leave an empty style behind.
+      style={{ '--i': place } as CSSProperties}
       data-column={row.id}
       data-lead={lead || undefined}
       data-wide={wide || undefined}
@@ -81,7 +85,7 @@ function Column({
       <span data-total className="column-total">
         {formatScore(row.total)}
       </span>
-      {rise !== null && (
+      {rising && (
         <>
           <RollingName name={row.name} />
           <RollingTotal total={formatScore(row.total)} />

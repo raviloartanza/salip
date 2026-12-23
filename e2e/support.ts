@@ -59,8 +59,15 @@ export const standings = (page: Page) =>
     }),
   )
 
+/** The first view is over: the columns stand where they stay, their text in whole. */
+export const risen = (page: Page) =>
+  expect(page.locator('[data-columns][data-rise]')).toHaveCount(0)
+
 /** The prerendered first visit takes no input until the application has taken its place. */
-export const ready = (page: Page) => expect(page.locator('[data-preview]')).toHaveCount(0)
+export async function ready(page: Page) {
+  await expect(page.locator('[data-preview]')).toHaveCount(0)
+  await risen(page)
+}
 
 export async function visit(page: Page, address = '/') {
   await page.goto(address)
@@ -73,9 +80,13 @@ export async function stir(page: Page) {
   await page.mouse.move(24, 24)
 }
 
+/** The change from one window to the other is over. */
+export const switched = (page: Page) => expect(page.locator('[data-switching]')).toHaveCount(0)
+
 export async function toWindow(page: Page, name: 'Scoreboard' | 'Table') {
   await stir(page)
   await act(page, 'button', name)
+  await switched(page)
 }
 
 /** Until the match holds a score, "Enter scores" stands in the navbar's place. */

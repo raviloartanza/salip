@@ -19,7 +19,10 @@ const columns = () =>
   within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem')
 const held = () => columns().filter((column) => column.hasAttribute('data-held'))
 const names = () => held().map((column) => column.querySelector('[data-name]')!.textContent)
-const styled = () => columns().filter((column) => column.style.cssText)
+const styled = () =>
+  columns().filter((column) =>
+    ['--shift', '--grow', '--give'].some((name) => column.style.getPropertyValue(name)),
+  )
 
 /** The first view over with, after which the columns answer. */
 async function board(snapshot = before) {

@@ -127,6 +127,8 @@ export function useColumnResponse(
     const take = (column: HTMLElement | null) => {
       clearTimeout(timer)
       if (!column || column === held) return
+      // A list that scrolls sideways has more columns than it can hold: they stay as they are.
+      if (!list.dataset.response && list.scrollWidth > list.clientWidth) return
       held = column
       list.dataset.response = ''
       hold(columns(), column)
