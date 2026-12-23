@@ -2,7 +2,7 @@
 
 // Champion's poster (DESIGN.md, Effects): the way from the columns as they stood to the last
 // picture, which lies underneath from the start. Everything moves level or upright, and only by
-// transforms. The times are in finale-plan.ts.
+// transforms and clips, which lay nothing out again. The times are in finale-plan.ts.
 import { type RefObject, useLayoutEffect, useRef } from 'react'
 import type { Snapshot } from '@/match/model'
 import { planFinale } from './finale-plan'
