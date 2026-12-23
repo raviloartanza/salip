@@ -2470,9 +2470,10 @@
 }
 
 /*
- * The cursor (DESIGN.md, The cursor): a "+" whose point is where the arms cross. It lies on the
- * pointer with every movement; only its form moves. The arms are cut from their longest by a clip,
- * the edge behind them by the same one, which leaves 2 px of it all around.
+ * The cursor (DESIGN.md, The cursor): a "+" whose point is where the arms cross, black with a white
+ * edge on every ground and in both theme modes. It lies on the pointer with every movement; only its
+ * form moves. The arms are cut from their longest by a clip, the edge behind them by the same one,
+ * which leaves 2 px of it all around.
  */
 @media not (forced-colors: active) {
   html[data-cursor],
@@ -2483,11 +2484,7 @@
 
 @layer components {
   .cursor {
-    --arm: var(--color-ink);
-    --edge: var(--color-field);
-    --draw: 1;
-    --level: calc(12px * var(--draw));
-    --upright: calc(12px * var(--draw));
+    --reach: 12px;
     position: fixed;
     inset: 0 auto auto 0;
     z-index: 100;
@@ -2500,44 +2497,16 @@
     background: none;
     pointer-events: none;
 
-    &[hidden] {
+    &[hidden],
+    &[data-away] {
       display: none;
     }
 
-    &[data-ground="ink"] {
-      --arm: var(--color-field);
-      --edge: var(--color-ink);
-    }
-
-    &[data-form="link"] {
-      --arm: var(--color-accent);
-      --edge: var(--color-field);
-    }
-
-    /* On the accent it is black in every form. */
-    &[data-ground="accent"] {
-      --arm: var(--color-black);
-      --edge: var(--color-white);
-    }
-
     &[data-pressed] {
-      --draw: 0.6;
+      --reach: 7.2px;
     }
 
-    /* Over a column that has widened, the level arm is as much wider, 48 px at most. */
-    &[data-form="rest"][data-widened] {
-      --level: calc((12px + min(var(--widen), 48px) / 2) * var(--draw));
-    }
-
-    &[data-form="text"] {
-      --level: 0px;
-    }
-
-    &[data-form="off"] {
-      --upright: 0px;
-    }
-
-    &[data-form="link"] > .cursor-turn {
+    &[data-form="cross"] > .cursor-turn {
       rotate: 45deg;
     }
   }
@@ -2551,40 +2520,38 @@
 
     & > span {
       position: absolute;
-      transition:
-        clip-path var(--transition-duration-quick) var(--ease-quick),
-        background-color var(--transition-duration-quick) var(--ease-quick);
+      transition: clip-path var(--transition-duration-quick) var(--ease-quick);
     }
   }
 
   .cursor-arm {
-    background-color: var(--arm);
+    background-color: var(--color-black);
   }
 
   .cursor-edge {
-    background-color: var(--edge);
+    background-color: var(--color-white);
   }
 
   .cursor-level {
-    clip-path: inset(0 calc(36px - var(--level)));
+    clip-path: inset(0 calc(12px - var(--reach)));
 
     &.cursor-arm {
       top: -1.5px;
-      left: -36px;
-      width: 72px;
+      left: -12px;
+      width: 24px;
       height: 3px;
     }
 
     &.cursor-edge {
       top: -3.5px;
-      left: -38px;
-      width: 76px;
+      left: -14px;
+      width: 28px;
       height: 7px;
     }
   }
 
   .cursor-upright {
-    clip-path: inset(calc(12px - var(--upright)) 0);
+    clip-path: inset(calc(12px - var(--reach)) 0);
 
     &.cursor-arm {
       top: -12px;

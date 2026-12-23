@@ -3,6 +3,7 @@
 // pointer is, the end-to-end tests see.
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DRAWN_TOGETHER } from '@/ui/dock'
 import { Cursor, formOf } from './cursor'
 
 const media = { fine: true, forced: false }
@@ -35,26 +36,18 @@ describe('the form of the cursor', () => {
     ['a label of a field', '<label for="x" data-on>Name</label>'],
     ['a summary', '<details><summary data-on>More</summary></details>'],
     ['a checkbox', '<input type="checkbox" data-on />'],
-  ])('is the cross over %s', (_, markup) => expect(on(markup)).toBe('link'))
-
-  it.each([
     ['a text field', '<input type="text" data-on />'],
     ['a field of no type', '<input data-on />'],
-    ['a number', '<input type="number" data-on />'],
     ['a text area', '<textarea data-on></textarea>'],
-  ])('is the caret over %s', (_, markup) => expect(on(markup)).toBe('text'))
-
-  it.each([
-    ['a disabled button', '<button disabled><span data-on>Go</span></button>'],
-    ['a disabled field', '<input disabled data-on />'],
-    ['a button that says it is disabled', '<button aria-disabled="true" data-on>Wait</button>'],
-  ])('is the minus over %s', (_, markup) => expect(on(markup)).toBe('off'))
+  ])('is the cross over %s', (_, markup) => expect(on(markup)).toBe('cross'))
 
   it.each([
     ['the page', '<p data-on>Text</p>'],
+    ['a disabled button', '<button disabled><span data-on>Go</span></button>'],
+    ['a disabled field', '<input disabled data-on />'],
+    ['a button that says it is disabled', '<button aria-disabled="true" data-on>Wait</button>'],
     ['a locked score', '<input readonly data-on />'],
-    ['a button that is not disabled after all', '<div aria-disabled="false" data-on></div>'],
-  ])('is the plus over %s', (_, markup) => expect(on(markup)).toBe('rest'))
+  ])('is the plus over %s', (_, markup) => expect(on(markup)).toBe('plus'))
 })
 
 const drawn = () => document.querySelector<HTMLElement>('.cursor')!
@@ -121,12 +114,35 @@ describe('the drawn cursor', () => {
     expect(running()).toBe(false)
   })
 
-  it('lengthens its level arm as a column widens', () => {
+  const key = (name: string) => act(() => void fireEvent.keyDown(document.body, { key: name }))
+  const away = () => drawn().hasAttribute('data-away')
+
+  it.each([
+    ['while a key is typed', () => key('7')],
+    ['when the toggle draws together', () => act(() => void window.dispatchEvent(new Event(DRAWN_TOGETHER)))],
+  ])('leaves %s, and the next movement brings it back', (_, gone) => {
     render(<Cursor />)
+    pointer('pointermove', 'mouse')
 
-    act(() => void window.dispatchEvent(new CustomEvent('salip:widen', { detail: 53 })))
+    gone()
+    expect(away()).toBe(true)
+    // The system's cursor does not take its place.
+    expect(running()).toBe(true)
+    // What changes under a pointer that stands still is no movement of it.
+    pointer('pointerover', 'mouse')
+    expect(away()).toBe(true)
 
-    expect(drawn().style.getPropertyValue('--widen')).toBe('53px')
+    pointer('pointermove', 'mouse')
+    expect(away()).toBe(false)
+  })
+
+  it.each(['Shift', 'Control', 'Alt', 'Meta'])('stays at %s alone, which types nothing', (name) => {
+    render(<Cursor />)
+    pointer('pointermove', 'mouse')
+
+    key(name)
+
+    expect(away()).toBe(false)
   })
 
   it('leaves the system cursor behind it when it goes', () => {
@@ -136,41 +152,5 @@ describe('the drawn cursor', () => {
     view.unmount()
 
     expect(running()).toBe(false)
-  })
-})
-
-describe('the ground under the cursor', () => {
-  const over = (markup: string, more: object = {}) => {
-    render(<Cursor />)
-    const host = document.body.appendChild(document.createElement('div'))
-    host.innerHTML = markup
-    const target = host.querySelector('[data-on]')!
-    act(() => {
-      const event = new Event('pointermove', { bubbles: true })
-      Object.assign(event, { pointerType: 'mouse', clientX: 40, clientY: 30, ...more })
-      fireEvent(target, event)
-    })
-    return drawn().dataset.ground
-  }
-
-  it.each([
-    ['the selected tab', '<div class="on-ink"><button aria-selected="true" data-on>T</button></div>'],
-    ['the chosen word of a choice', '<div class="choice"><input type="radio" checked data-on /></div>'],
-  ])('is the accent on %s', (_, markup) => expect(over(markup)).toBe('accent'))
-
-  it('is the ink on a word that is not chosen, in an ink panel', () => {
-    expect(over('<div class="on-ink choice"><input type="radio" data-on /></div>')).toBe('ink')
-  })
-
-  // A modal dialog answers for the whole screen: around its box lies the field it pushed before it.
-  it('is the field beside the box of a dialog, and the ink in it', () => {
-    const box = { left: 0, top: 0, right: 100, bottom: 100 }
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(box as DOMRect)
-    const markup = '<dialog class="on-ink" open data-on></dialog>'
-
-    expect(over(markup, { clientX: 40, clientY: 30 })).toBe('ink')
-    expect(over(markup, { clientX: 400, clientY: 30 })).toBe('field')
-
-    vi.restoreAllMocks()
   })
 })
