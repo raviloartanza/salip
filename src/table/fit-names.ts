@@ -3,6 +3,7 @@
 // typeface, so the board's fields are measured.
 
 import { type RefObject, useLayoutEffect } from 'react'
+import { setStretch } from '@/ui/stretch'
 
 const NARROWEST = 62
 const STEP = 4
@@ -20,7 +21,7 @@ const cut = (field: HTMLElement) => field.scrollWidth > field.clientWidth
 function size(fields: HTMLInputElement[]) {
   const hovers = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
   for (const field of fields) {
-    field.style.fontStretch = `${NARROWEST}%`
+    setStretch(field, NARROWEST)
     const button = field.closest('.name')?.querySelector<HTMLElement>('.remove')
     if (hovers && button && !button.offsetWidth) field.style.width = `calc(100% - ${BUTTON})`
   }
@@ -52,14 +53,14 @@ export function fitNames(board: Element) {
   const fields = [...board.querySelectorAll<HTMLInputElement>('input[data-name]')]
   for (const field of fields) field.style.fontSize = ''
   size(fields)
-  for (const field of fields) field.style.fontStretch = ''
+  for (const field of fields) setStretch(field, null)
   let long = fields
   for (let stretch = 100; stretch > NARROWEST; ) {
     // All read, then all set: one layout a step, however many names there are.
     long = long.filter(cut)
     if (!long.length) return
     stretch = Math.max(NARROWEST, stretch - STEP)
-    for (const field of long) field.style.fontStretch = `${stretch}%`
+    for (const field of long) setStretch(field, stretch)
   }
 }
 

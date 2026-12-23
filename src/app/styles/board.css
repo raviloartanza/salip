@@ -342,6 +342,7 @@
       /* Nothing typed yet: "Player 8" has a narrow column to stand in whole. */
       & > input:placeholder-shown {
         font-stretch: 62%;
+        word-spacing: 0.12em;
       }
     }
 

@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fitNames } from './fit-names'
 
-/** Fields 160 px wide, whose letters take 20 px each at width 100 and follow the width set. */
+/**
+ * Fields 160 px wide, whose letters take 20 px each at width 100 and follow the width set. A space
+ * takes what is added to it too, in ems of 40 px.
+ */
 function board(...names: string[]) {
   const table = document.createElement('table')
   table.innerHTML = names.map(() => '<tr><th><input data-name></th></tr>').join('')
@@ -14,7 +17,9 @@ function board(...names: string[]) {
       scrollWidth: {
         get: () => {
           const stretch = parseFloat(field.style.fontStretch || '100')
-          return Math.max(160, Math.round((field.value.length * 20 * stretch) / 100))
+          const spaces = field.value.split(' ').length - 1
+          const added = spaces * 40 * parseFloat(field.style.wordSpacing || '0')
+          return Math.max(160, Math.round((field.value.length * 20 * stretch) / 100 + added))
         },
       },
     })
@@ -35,7 +40,7 @@ describe('the names on the board', () => {
 
   it('are set each as much narrower as its column asks', () => {
     // Ten letters take 200 px at 100, so 160 px asks for 80 or a step under it.
-    const { table, fields } = board('Raka', 'Agus Salim')
+    const { table, fields } = board('Raka', 'Aguslimins')
 
     fitNames(table)
 
@@ -50,6 +55,20 @@ describe('the names on the board', () => {
     fitNames(table)
 
     expect(stretches(fields)).toEqual(['62%'])
+  })
+
+  // At width 62 a space is nearly gone, and two words read as one.
+  it('widen the space between their words as they narrow, and count it in the fit', () => {
+    const { table, fields } = board('Raka', 'Agus Salim', 'Christopher Alexander')
+
+    fitNames(table)
+
+    const [whole, narrowed, narrowest] = fields.map((field) => field.style.wordSpacing)
+    expect(whole).toBe('')
+    expect(parseFloat(narrowest)).toBeGreaterThanOrEqual(0.1)
+    expect(parseFloat(narrowed)).toBeGreaterThan(0)
+    expect(parseFloat(narrowed)).toBeLessThan(parseFloat(narrowest))
+    expect(fields[1].scrollWidth).toBe(fields[1].clientWidth)
   })
 
   it('take their width back when they get shorter', () => {

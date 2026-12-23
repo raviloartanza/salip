@@ -3,6 +3,7 @@
 // all ranks, and then each name takes the width of the typeface that its block has room for.
 
 import { advancesOf } from '@/motion/text'
+import { setStretch } from '@/ui/stretch'
 
 const NARROWEST = 62
 const SPARE = 2
@@ -91,7 +92,7 @@ function length(element: HTMLElement, upright: boolean): number {
 
 /** Sets the texts at `stretch`, which they keep, ready to be measured. */
 function setAt(elements: HTMLElement[], stretch: number) {
-  for (const element of elements) element.style.fontStretch = `${stretch}%`
+  for (const element of elements) setStretch(element, stretch)
 }
 
 /**
@@ -105,7 +106,7 @@ function narrow(
 ) {
   setAt(items.map((item) => item.set), NARROWEST)
   const narrowest = items.map((item) => length(item.text, upright))
-  for (const { set, width } of items) set.style.fontStretch = `${width}%`
+  for (const { set, width } of items) setStretch(set, width)
   const preferred = items.map((item) => length(item.text, upright))
   let open = items.map((item, i) => ({
     ...item,
@@ -113,7 +114,7 @@ function narrow(
   }))
   // Letters are not quite as narrow as their width's number says, so it may take a second look.
   while (open.length > 0) {
-    for (const { set, stretch } of open) set.style.fontStretch = `${stretch}%`
+    for (const { set, stretch } of open) setStretch(set, stretch)
     open = open
       .filter(({ text, stretch, room }) => stretch > NARROWEST && length(text, upright) > room)
       .map((item) => ({ ...item, stretch: Math.max(NARROWEST, item.stretch - 2) }))
@@ -145,7 +146,7 @@ export function* fitting(list: HTMLElement): Generator<void, void> {
   if (!blocks.length) return
   for (const { line, nameBox, totalBox } of blocks) {
     line.style.fontSize = '100px'
-    nameBox.style.fontStretch = totalBox.style.fontStretch = `${NARROWEST}%`
+    setAt([nameBox, totalBox], NARROWEST)
   }
   const lines = blocks.map(({ rank, ranked, name, total }) => ({
     rank: ranked ? rank.offsetWidth / rankSize(100) : 0,
@@ -159,7 +160,9 @@ export function* fitting(list: HTMLElement): Generator<void, void> {
   // Nothing is laid out, as in a test's browser.
   if (!(width > 0 && room > 0 && lines.some((line) => line.name > 0))) {
     for (const { line, nameBox, totalBox } of blocks) {
-      line.style.fontSize = nameBox.style.fontStretch = totalBox.style.fontStretch = ''
+      line.style.fontSize = ''
+      setStretch(nameBox, null)
+      setStretch(totalBox, null)
     }
     return
   }

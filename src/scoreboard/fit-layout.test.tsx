@@ -26,14 +26,17 @@ function read<T>(value: T): T {
 /** A text's length: by its letters, their size, and how narrow they are, as they are inherited. */
 function length(node: Node): number {
   const element = (node.nodeType === Node.TEXT_NODE ? node.parentElement : node) as HTMLElement
-  const set = (name: 'fontSize' | 'fontStretch') => {
+  const set = (name: 'fontSize' | 'fontStretch' | 'wordSpacing') => {
     for (let at: HTMLElement | null = element; at; at = at.parentElement) {
       if (at.style[name]) return parseFloat(at.style[name])
     }
   }
   const size = set('fontSize') ?? 16
   const stretch = set('fontStretch') ?? 100
-  return (element.textContent!.length * size * (0.3 + stretch / 500)) | 0
+  // What is added to a space, in ems.
+  const spaces = element.textContent!.split(' ').length - 1
+  const added = spaces * size * (set('wordSpacing') ?? 0)
+  return (element.textContent!.length * size * (0.3 + stretch / 500) + added) | 0
 }
 
 beforeEach(() => {
@@ -87,6 +90,27 @@ describe('the sizes of eight blocks', () => {
 
     expect(list!.querySelector<HTMLElement>('.line-name')!.style.fontStretch).toMatch(/%$/)
     expect(layouts).toBeLessThanOrEqual(12)
+  })
+})
+
+// At width 62 a space is nearly gone, and two words read as one.
+describe('a name of two words that is narrowed', () => {
+  it('has a wider space between them, and is measured with it', () => {
+    // A line long enough that a short name stands in it at its own width.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('line') ? 600 : 160
+    })
+    const { standings } = snapshotOf({ 'Christopher Alexander': [145], Dina: [131] })
+    render(<Blocks standings={standings} label="Standings" />)
+    list = document.querySelector('ol')!
+
+    fitBlocks(list!)
+
+    const [narrowed, whole] = [...list!.querySelectorAll<HTMLElement>('.line-name')]
+    expect(parseFloat(narrowed.style.wordSpacing)).toBeGreaterThan(0)
+    expect(parseFloat(narrowed.style.fontStretch)).toBeLessThan(100)
+    expect(whole.style.wordSpacing).toBe('')
+    expect(whole.style.fontStretch).toBe('100%')
   })
 })
 

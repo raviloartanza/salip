@@ -188,6 +188,8 @@
     flex: 0 1 auto;
     font-weight: 800;
     font-stretch: 62%;
+    /* As src/ui/stretch.ts widens the space between words at this width. */
+    word-spacing: 0.12em;
 
     /* Room above and below for the marks on capitals and what hangs, which clipping would cut. */
     & > [data-name] {
