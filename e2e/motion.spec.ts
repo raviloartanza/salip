@@ -134,6 +134,44 @@ test('keeps rank, name, and total in place while a settle takes the board a roun
   expect(errors).toEqual([])
 })
 
+// "−3" comes to "2": the figure that leaves must take no room, or the name beside it is squeezed.
+test('keeps a name whole while a total that loses a figure rolls', async ({ page }) => {
+  const errors = errorsOf(page)
+  // A name long enough to fill its line on every screen.
+  await seed(page, [
+    ['Christopher Alex', -3],
+    ['Dina', 1],
+    ['Sari', 2],
+  ])
+  await visit(page)
+  await risen(page)
+  await page.waitForLoadState('networkidle')
+  await toTable(page)
+  await enter(page, 'Christopher Alex', 2, 5)
+  await leaveScores(page)
+  await page.evaluate(() => {
+    const seen = { names: 0, cut: [] as string[] }
+    Object.assign(window, { seen })
+    const look = () => {
+      for (const name of document.querySelectorAll('.stage .line-name > [data-name]')) {
+        seen.names++
+        if (name.scrollWidth > name.clientWidth + 1) seen.cut.push(name.textContent!)
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+
+  await toWindow(page, 'Scoreboard')
+
+  const seen = () =>
+    page.evaluate(() => (window as unknown as { seen: { names: number; cut: string[] } }).seen)
+  await expect.poll(async () => (await seen()).names).toBeGreaterThan(0)
+  await expect(page.locator('.stage')).toHaveCount(0)
+  expect([...new Set((await seen()).cut)]).toEqual([])
+  expect(errors).toEqual([])
+})
+
 const THREE: [string, ...number[]][] = [
   ['Raka', 30],
   ['Dina', 20],

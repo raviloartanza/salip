@@ -184,8 +184,19 @@ export function rollFigures(
   const node = [...element.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)
   const figures = document.createDocumentFragment()
   const strips: { strip: HTMLElement; order: number }[] = []
+  // The figures that leave for no other take no room while they go, so that the text is as wide as
+  // the one it comes to and the name beside it keeps its letters. They are counted from the side
+  // where the figures are set, so they stand together at the other one.
+  let leaving: HTMLElement | null = null
   for (const { from, to, order } of rollCells(before, after, set)) {
-    const cell = figures.appendChild(document.createElement('span'))
+    // A text that goes altogether keeps its room to the end.
+    const leaves = to === '' && after !== ''
+    if (leaves && !leaving) {
+      leaving = figures.appendChild(document.createElement('span'))
+      leaving.className = 'roll-leaving'
+      if (set === 'end') leaving.dataset.ahead = ''
+    }
+    const cell = (leaves ? leaving! : figures).appendChild(document.createElement('span'))
     cell.className = 'roll-cell'
     const strip = cell.appendChild(document.createElement('span'))
     strip.className = 'roll-strip'

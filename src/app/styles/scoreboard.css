@@ -232,6 +232,15 @@
     clip-path: inset(0);
   }
 
+  /* Where a figure leaves a shorter text: beside it, out of its line's room (src/motion/stage.ts). */
+  .roll-leaving {
+    position: absolute;
+
+    &[data-ahead] {
+      translate: -100% 0;
+    }
+  }
+
   /*
    * A strip of figures that rolls through its place. The two share one cell, which is as wide as the
    * wider of them. On a block it rolls along the line, on the champion's total upwards.
