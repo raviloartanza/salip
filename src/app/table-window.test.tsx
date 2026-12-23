@@ -64,6 +64,9 @@ describe('the Table window', () => {
     await open()
 
     expect(titles()).toEqual(['Table', 'Match', 'Display'])
+    for (const id of ['table', 'match', 'display']) {
+      expect(document.getElementById(`panel-${id}`)!.closest('main'), id).not.toBeNull()
+    }
     expect(document.querySelector('header, #menu')).toBeNull()
     expect(screen.queryByRole('button', { name: /^(Menu|Share|Close)$/ })).toBeNull()
   })

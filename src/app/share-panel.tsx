@@ -65,7 +65,8 @@ export function SharePanel({ state, onStart, onStop, onCopy }: ShareProps) {
         offered && <p>Let others watch the Scoreboard, live, on their own screens.</p>
       )}
       {running && (
-        <div className="flex flex-col items-start gap-2">
+        // On one line where both fit, so that all of the Display panel stays in view.
+        <div className="flex flex-wrap items-center gap-2">
           <p className="share-state text-sm" data-state={state.status}>
             {state.status === 'live' ? 'Live' : 'Reconnecting'}
           </p>
@@ -92,7 +93,7 @@ export function SharePanel({ state, onStart, onStop, onCopy }: ShareProps) {
             </div>
           )}
           {link && (
-            <div className="flex flex-col items-start gap-3">
+            <div className="flex flex-col items-start gap-2">
               {/* Shown without the scheme, which nobody types, and broken only before the path. */}
               <p data-testid="share-link" className="share-link">
                 {location.host}
@@ -105,7 +106,7 @@ export function SharePanel({ state, onStart, onStop, onCopy }: ShareProps) {
                   Copy link
                 </span>
               </MainButton>
-              <div className="flex flex-col items-start gap-2 border-t-2 pt-3">
+              <div className="flex flex-col items-start gap-2 border-t-2 pt-2">
                 <Button onClick={end}>Stop sharing</Button>
                 <p className="text-sm">Stopping ends this link for good.</p>
               </div>

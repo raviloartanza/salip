@@ -77,7 +77,7 @@ export function TableWindow({
           ]}
         />
       )}
-      <div className="panels">
+      <main className="panels">
         <TablePanel store={store} shown={panel === 'table'} tabbed={tabbed} />
         {/* One column beside the Table on a laptop, and no box of its own below it. */}
         <div className="side">
@@ -102,7 +102,7 @@ export function TableWindow({
             onCopy={copy}
           />
         </div>
-      </div>
+      </main>
       {/* Outside the panels: it is heard with its panel out of view. */}
       <p data-testid="share-announcement" role="status" className="sr-only">
         {news.words}
