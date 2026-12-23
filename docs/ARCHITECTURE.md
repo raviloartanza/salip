@@ -148,11 +148,11 @@ A deploy restarts the server. Asked to stop, the server closes every stream at o
 
 | Folder | Holds |
 | --- | --- |
-| `src/app/` | Routes: `/` (the application), `/s/[id]` (the shared Scoreboard, not indexed), `/api/shares/[id]`, the manifest, and the metadata; and the application's shell, with the Share control and its panel |
+| `src/app/` | Routes: `/` (the application), `/s/[id]` (the shared Scoreboard, not indexed), `/api/shares/[id]`, the manifest, and the metadata; and the application's shell, with the Table window's tabs, its Display panel, and sharing |
 | `src/match/`, `src/csv/` | Pure scoring rules and the CSV format |
 | `src/store/`, `src/share/` | The match on the device, and the browser's side of a share |
 | `src/relay/` | The server's side of a share, with every limit in `limits.ts` |
-| `src/table/`, `src/scoreboard/`, `src/motion/`, `src/ui/` | The two windows, their motion with the cursor, and the shared controls |
+| `src/table/`, `src/scoreboard/`, `src/motion/`, `src/ui/` | The Table and Match panels, the Scoreboard, their motion with the cursor, and the shared controls |
 | `scripts/` | The icon generator, the servers that the end-to-end and performance tests run the build on (`serve-shared.mjs` adds one running share for Lighthouse), and the load script |
 | `public/` | The application's copies of the two logo files (`logo/`) and the install icons (`icons/`) |
 | `e2e/` | Playwright tests |

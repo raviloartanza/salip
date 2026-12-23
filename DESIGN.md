@@ -117,7 +117,7 @@ Three panels.
 | Row height | 56 px | 56 px | 56 px |
 | Entering scores | Keyboard | Score pad docked at the bottom, over the navbar | The same as the tablet |
 
-Rank, name, and total stay in place while the rounds scroll sideways. The score pad follows the input, not the width: it appears for a touch and stays away for a keyboard. The panels keep what was done in them when another is in view.
+Rank, name, and total stay in place while the rounds scroll sideways. The score pad follows the input, not the width: it appears for a touch and stays away for a keyboard. The panels keep what was done in them when another is in view. A new match and an import bring the Table panel into view. While a share runs, the Display tab carries a small square, filled while it is live and hollow while it reconnects or stops. On a phone held sideways the panels have no title, and the score pad stands in two rows.
 
 ### The shared page
 
