@@ -231,8 +231,15 @@
 @layer components {
   .windows {
     position: relative;
+    overflow: clip;
     min-height: 0;
     flex: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .windows[data-switched] .window:not([data-away]) {
+      animation: fade-in 150ms both;
+    }
   }
 
   .window {

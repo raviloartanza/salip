@@ -329,7 +329,11 @@ function playSettle(
             if (element) element.style.transformOrigin = origin
           }
         }
-        timeline.to(card.shape, { k: 1, duration: shaping.duration, ease: 'salip-travel' }, shaping.at)
+        timeline.to(
+          card.shape,
+          { k: 1, duration: shaping.duration, ease: 'salip-travel' },
+          shaping.at,
+        )
       }
     }
 

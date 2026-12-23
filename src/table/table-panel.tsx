@@ -265,7 +265,7 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <div className="edge flex min-h-0 flex-1 flex-col">
-        <div ref={grid} className="table-scroll">
+        <div ref={grid} data-panel className="table-scroll">
           <table className="border-separate border-spacing-0">
             <caption className="sr-only">Scores by player and round</caption>
             <thead className="text-sm">
@@ -355,6 +355,7 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
 
         {/* Clear of the navbar, which the score pad lies over. */}
         <div
+          data-panel
           className={`flex shrink-0 flex-col-reverse gap-3 md:flex-row-reverse md:items-center md:justify-between md:gap-6 ${padOpen ? 'py-3 max-md:py-2' : 'pt-3 pb-[calc(3.5rem+env(safe-area-inset-bottom))]'}`}
         >
           <div className={padOpen ? 'max-md:hidden' : ''}>

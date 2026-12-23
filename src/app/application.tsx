@@ -4,6 +4,10 @@ import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } 
 import { flushSync } from 'react-dom'
 import { describeErrors } from '@/csv/csv'
 import { hasScore } from '@/match/match'
+import { canPlay } from '@/motion/can-play'
+import { BEATS } from '@/motion/timing'
+import { tokens } from '@/motion/tokens'
+import { useMotion } from '@/motion/use-motion'
 import { createMemory } from '@/scoreboard/memory'
 import { Scoreboard } from '@/scoreboard/scoreboard'
 import type { MatchStore } from '@/store/store'
@@ -11,6 +15,7 @@ import { useStore, useStoreState } from '@/store/use-store'
 import { Button, MainButton } from '@/ui/button'
 import { ConfirmDialog } from '@/ui/confirm-dialog'
 import { Message, type Said } from '@/ui/message'
+import type { AppWindow } from './app-window'
 import { readMatchFile, saveMatchFile } from './match-file'
 import { Navbar } from './navbar'
 import { TableWindow } from './table-window'
@@ -41,6 +46,35 @@ function useNews(store: MatchStore) {
 }
 
 /**
+ * The change of window that is playing: the window that is leaving, while it does. One that the
+ * page made by itself, as it takes over from the server's picture, is not one to play.
+ */
+function useWindowChange(inView: AppWindow, preview: boolean, players: number) {
+  const motion = useMotion()
+  const [change, setChange] = useState({
+    shown: inView,
+    preview,
+    from: null as AppWindow | null,
+    n: 0,
+    hold: 0,
+  })
+  if (change.shown !== inView || change.preview !== preview) {
+    const switched = change.shown !== inView && !change.preview
+    const plays = switched && !!motion && canPlay()
+    setChange({
+      shown: inView,
+      preview,
+      from: plays ? change.shown : null,
+      n: change.n + (switched ? 1 : 0),
+      // What the columns take to arrive, before which nothing settles on them.
+      hold: plays && inView === 'scoreboard' ? tokens().travel + BEATS.window * (players - 1) : 0,
+    })
+  }
+  const done = useCallback(() => setChange((now) => ({ ...now, from: null })), [])
+  return { ...change, motion, done }
+}
+
+/**
  * The two windows and the navbar. The match lives in this browser, so the server draws a first
  * visit, which takes no input until the match of this browser has taken its place.
  */
@@ -51,6 +85,8 @@ export function Application() {
   // The server draws the Scoreboard, and so does the browser until it has the match.
   const inView = preview ? 'scoreboard' : chosen
   const [memory] = useState(createMemory)
+  const change = useWindowChange(inView, preview, match.players.length)
+  const windows = useRef<HTMLDivElement>(null)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
   const table = useRef<HTMLDivElement>(null)
   const focusName = useCallback(
@@ -99,17 +135,29 @@ export function Application() {
   return (
     <div className="app table-sizes flex h-dvh flex-col">
       <h1 className="sr-only">Salip</h1>
-      <div className="windows" data-preview={preview || undefined} inert={preview}>
-        {inView === 'scoreboard' && (
-          <div className="window">
-            <Scoreboard snapshot={snapshot} memory={preview ? undefined : memory} />
+      <div
+        ref={windows}
+        className="windows"
+        data-preview={preview || undefined}
+        data-switching={change.from ? true : undefined}
+        data-switched={change.n > 0 || undefined}
+        inert={preview}
+      >
+        {(inView === 'scoreboard' || change.from === 'scoreboard') && (
+          <div className="window" inert={inView !== 'scoreboard'}>
+            <Scoreboard
+              snapshot={snapshot}
+              memory={preview ? undefined : memory}
+              leaving={inView !== 'scoreboard'}
+              hold={change.hold}
+            />
           </div>
         )}
         {!preview && (
           <div
             ref={table}
             className="window"
-            data-away={inView !== 'table' || undefined}
+            data-away={(inView !== 'table' && change.from !== 'table') || undefined}
             inert={inView !== 'table'}
           >
             <TableWindow
@@ -122,9 +170,19 @@ export function Application() {
             />
           </div>
         )}
+        {change.from && change.motion && (
+          <change.motion.WindowMotion
+            key={change.n}
+            windows={windows}
+            to={inView}
+            onDone={change.done}
+          />
+        )}
         {firstVisit ? (
           <div className="bar-dock">
-            <MainButton onClick={(event) => enterScores(event.detail === 0)}>Enter scores</MainButton>
+            <MainButton onClick={(event) => enterScores(event.detail === 0)}>
+              Enter scores
+            </MainButton>
           </div>
         ) : (
           <Navbar

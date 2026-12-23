@@ -26,7 +26,10 @@ export function TableWindow({
 }) {
   return (
     <>
-      <header className="edge flex shrink-0 flex-wrap items-center gap-x-1 border-b-2 pt-[env(safe-area-inset-top)] md:gap-x-4">
+      <header
+        data-panel
+        className="edge flex shrink-0 flex-wrap items-center gap-x-1 border-b-2 pt-[env(safe-area-inset-top)] md:gap-x-4"
+      >
         <h2 className="title mr-auto py-5">Table</h2>
         <ShareControl store={store} />
         <MatchMenu

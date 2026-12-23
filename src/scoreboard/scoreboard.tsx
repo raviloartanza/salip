@@ -110,6 +110,8 @@ export function Scoreboard({
   }, [])
 
   useLayoutEffect(() => {
+    // One on its way out keeps what it showed: what settles now is for the next to play.
+    if (leaving) return
     const seen = drawn.current
     drawn.current = snapshot
     const again = seen !== null && !memory.get() && sameSnapshot(seen, snapshot)
@@ -138,7 +140,7 @@ export function Scoreboard({
       setSaid((now) => ({ ...now, sentence: describeFinal(snapshot) }))
     })
     return () => cancelAnimationFrame(frame)
-  }, [snapshot, memory, motion])
+  }, [snapshot, memory, motion, leaving])
 
   // Each list is measured once for what it shows: every measurement lays the page out, and a settle
   // is about to start.

@@ -37,7 +37,9 @@ beforeEach(() => {
   playing = 0
   reduced = false
   visibility = 'visible'
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('reduced') }))
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query.includes('reduced'),
+  }))
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
 })
 afterEach(() => {
@@ -151,7 +153,9 @@ describe('a settle on the Scoreboard', () => {
     view.rerender(<Scoreboard snapshot={snapshotOf({ Bimo: [1], Sari: [2] })} />)
     expect(picture()).toBeNull()
 
-    view.rerender(<Scoreboard snapshot={snapshotOf({ Bimo: [1], Sari: [2] }, { status: 'ended' })} />)
+    view.rerender(
+      <Scoreboard snapshot={snapshotOf({ Bimo: [1], Sari: [2] }, { status: 'ended' })} />,
+    )
     expect(picture()).toBeNull()
   })
 })
