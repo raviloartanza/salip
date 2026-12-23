@@ -10,7 +10,8 @@ describe('the page before any JavaScript has run', () => {
     expect(html).toContain('aria-label="Scoreboard"')
     expect(html).toContain('>Player 1<')
     expect(html).toContain('>Player 2<')
-    expect(html).toContain('Enter scores')
+    expect(html).toContain('Scoreboard')
+    expect(html).not.toContain('Enter scores')
   })
 
   it('takes no input, so that nothing typed is lost', () => {

@@ -1,14 +1,15 @@
 'use client'
 
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Moon, Sun } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Scoreboard } from '@/scoreboard/scoreboard'
 import { type ViewerState, watchShare } from '@/share/viewer'
-import { Bar, BarLogo } from '@/ui/bar'
+import { Dock, DockLogo, FullscreenButton } from '@/ui/dock'
 import { useStandalone } from '../../standalone'
-import { ThemeChoice, useTheme } from '../../theme-choice'
+import { useTheme } from '../../theme-choice'
+import { chooseTheme } from '../../theme-mode'
 import { useFullscreen } from '../../use-fullscreen'
 
 const CONNECTING: ViewerState = { status: 'connecting', snapshot: null, previous: null }
@@ -55,10 +56,10 @@ function Heading({ text }: { text: string }) {
 export function SharedBoard({ id }: { id: string }) {
   const [{ status, snapshot }, setState] = useState(CONNECTING)
   // Also where there is no control for it, so that another tab's choice still reaches this one.
-  useTheme()
+  const mode = useTheme()
   const full = useFullscreen()
   const standalone = useStandalone()
-  // The presses of the bar, at each of which the logo turns.
+  // The presses of the block, at each of which the logo turns.
   const [turns, setTurns] = useState(0)
 
   useEffect(() => {
@@ -77,16 +78,11 @@ export function SharedBoard({ id }: { id: string }) {
   if (reconnecting) said = 'Reconnecting.'
   else if (notice && status !== 'connecting') said = `${notice[0]}. ${notice[1]}`
 
+  const other = mode === 'dark' ? 'light' : 'dark'
+  const Theme = mode === 'dark' ? Sun : Moon
   // One button, so that the focus stays on it. A notice has it only as the way out.
   const fullscreen = (full.on || (!notice && !reconnecting)) && (
-    <button
-      type="button"
-      className="bar-word"
-      aria-label={full.on ? 'Exit fullscreen' : undefined}
-      onClick={(event) => (full.on ? full.exit() : full.enter(event.detail === 0))}
-    >
-      {full.on ? 'Exit' : 'Fullscreen'}
-    </button>
+    <FullscreenButton on={full.on} onEnter={full.enter} onExit={full.exit} />
   )
 
   return (
@@ -124,36 +120,32 @@ export function SharedBoard({ id }: { id: string }) {
         snapshot && <Scoreboard snapshot={snapshot} />
       )}
       {(!notice || full.on) && (
-        // While the connection is down its word stands in the bar's place, and stays.
-        <Bar leaves={!reconnecting} onPress={() => setTurns(turns + 1)}>
+        // While the connection is down its word stands in the block, which stays.
+        <Dock rests={!notice && !reconnecting} onPress={() => setTurns(turns + 1)}>
           {reconnecting && (
-            <p aria-hidden className="bar-word">
+            <p aria-hidden className="dock-said">
               Reconnecting
             </p>
           )}
-          {fullscreen}
-          {!reconnecting && <BarLogo turns={turns} />}
           {!notice && !reconnecting && (
-            <button type="button" className="bar-word" popoverTarget="theme">
-              Theme
+            <button
+              type="button"
+              className="dock-button"
+              aria-label={`Switch to ${other}`}
+              onClick={() => chooseTheme(other)}
+            >
+              <Theme aria-hidden size={20} />
             </button>
           )}
+          <DockLogo turns={turns} />
+          {fullscreen}
           {standalone && !notice && (
-            <Link href="/" aria-label="Back to Salip" className="bar-word">
+            <Link href="/" aria-label="Back to Salip" className="dock-back">
               Back
             </Link>
           )}
-        </Bar>
+        </Dock>
       )}
-      <div
-        id="theme"
-        popover="auto"
-        role="dialog"
-        aria-label="Theme"
-        className="menu menu-above-bar on-ink"
-      >
-        <ThemeChoice />
-      </div>
     </div>
   )
 }

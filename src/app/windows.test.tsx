@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The two windows and the navbar, and the first visit.
+// The two windows and the toggle, and the first visit.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer } from '@/share/testing'
@@ -27,14 +27,14 @@ async function open() {
   await act(async () => void render(<Application />))
 }
 
-const click = (element: HTMLElement, detail = 1) =>
+const click = (element: HTMLElement) =>
   act(async () => {
     element.focus()
-    fireEvent.click(element, { detail })
+    fireEvent.click(element)
   })
-const button = (name: string) => screen.getByRole('button', { name })
-const navbar = () => screen.queryByRole('navigation', { name: 'Windows' })
-const goTo = (name: string) => click(within(navbar()!).getByRole('button', { name }))
+const toggle = () => screen.getByRole('navigation', { name: 'Windows' })
+const word = (name: string) => within(toggle()).getByRole('button', { name })
+const goTo = (name: string) => click(word(name))
 const scoreboard = () => screen.queryByRole('main', { name: 'Scoreboard' })
 const score = (player: string, round: number) =>
   screen.getByRole<HTMLInputElement>('textbox', { name: `${player}, round ${round}` })
@@ -45,53 +45,61 @@ const type = (input: HTMLInputElement, value: string) =>
   })
 /** The Table is there all along, and takes no input while it is away. */
 const tableAway = () => document.getElementById('panel-table')!.closest('.window')!.hasAttribute('inert')
+const together = () => toggle().closest('.dock')!.hasAttribute('data-rest')
+const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+const current = () =>
+  within(toggle())
+    .getAllByRole('button')
+    .filter((button) => button.hasAttribute('aria-current'))
+    .map((button) => button.textContent)
 
 describe('a first visit', () => {
-  it('opens on the Scoreboard, with one way on in the place of the navbar', async () => {
+  it('opens on the Scoreboard, with the toggle and the word Table calling', async () => {
     await open()
 
     expect(scoreboard()).not.toBeNull()
     expect(tableAway()).toBe(true)
-    expect(button('Enter scores')).toBeTruthy()
-    expect(navbar()).toBeNull()
+    expect(current()).toEqual(['Scoreboard'])
+    expect(word('Table').hasAttribute('data-call')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Enter scores' })).toBeNull()
   })
 
-  it('leads to the Table, and by keyboard to the first name', async () => {
+  it('calls three times, and again at the next movement', async () => {
     await open()
 
-    await click(button('Enter scores'), 0)
+    // What the stylesheet plays is over. React knows the event by this name in jsdom.
+    act(() => void fireEvent(word('Table'), new Event('webkitAnimationEnd', { bubbles: true })))
+    expect(word('Table').hasAttribute('data-call')).toBe(false)
 
-    expect(tableAway()).toBe(false)
-    expect(scoreboard()).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name of player 1' }))
+    act(() => void fireEvent.pointerMove(document.body))
+    expect(word('Table').hasAttribute('data-call')).toBe(true)
   })
 
-  it('gives way to the navbar once the match holds a score', async () => {
+  it('keeps the toggle open until the match holds a score, and no longer calls then', async () => {
     await open()
-    await click(button('Enter scores'))
-    await goTo('Scoreboard')
-    expect(navbar()).toBeNull()
+    vi.useFakeTimers()
 
-    await click(button('Enter scores'))
+    wait(10_000)
+    expect(together()).toBe(false)
+
+    await goTo('Table')
     await type(score('Player 1', 1), '0')
     await goTo('Scoreboard')
 
-    expect(screen.queryByRole('button', { name: 'Enter scores' })).toBeNull()
-    expect(navbar()).not.toBeNull()
+    expect(word('Table').hasAttribute('data-call')).toBe(false)
+    act(() => void fireEvent.pointerMove(document.body))
+    act(() => (document.activeElement as HTMLElement).blur())
+    wait(3000)
+    expect(together()).toBe(true)
   })
 })
 
-describe('the navbar', () => {
+describe('the toggle', () => {
   async function playing() {
     await open()
-    await click(button('Enter scores'))
+    await goTo('Table')
     await type(score('Player 2', 1), '9')
   }
-  const current = () =>
-    within(navbar()!)
-      .getAllByRole('button')
-      .filter((word) => word.hasAttribute('aria-current'))
-      .map((word) => word.textContent)
 
   it('switches the windows, and says which is in view', async () => {
     await playing()
@@ -110,19 +118,19 @@ describe('the navbar', () => {
     expect(score('Player 2', 1).value).toBe('9')
   })
 
-  it('leaves on the Scoreboard after 3 seconds, and stays on the Table', async () => {
+  it('draws together on the Scoreboard after 3 seconds, and stays on the Table', async () => {
     await playing()
     vi.useFakeTimers()
-    const away = () => navbar()!.closest('[data-away]') !== null
     fireEvent.pointerMove(document.body)
 
-    act(() => void vi.advanceTimersByTime(3000))
-    expect(away()).toBe(false)
+    wait(3000)
+    expect(together()).toBe(false)
 
     await goTo('Scoreboard')
-    act(() => void fireEvent.pointerDown(document.body))
-    act(() => void vi.advanceTimersByTime(3000))
-    expect(away()).toBe(true)
+    act(() => (document.activeElement as HTMLElement).blur())
+    act(() => void fireEvent.keyDown(document.body, { key: 'Shift' }))
+    wait(3000)
+    expect(together()).toBe(true)
   })
 
   it('keeps a reload in the window that was in view', async () => {
@@ -146,7 +154,7 @@ describe('a running share', () => {
     const share = (name: string) => screen.getByRole('button', { name, hidden: true })
     const live = () => screen.getByText('Live')
     await open()
-    await click(button('Enter scores'))
+    await goTo('Table')
     await act(async () => {
       fireEvent.change(screen.getByRole('textbox', { name: 'Name of player 1' }), {
         target: { value: 'Raka' },

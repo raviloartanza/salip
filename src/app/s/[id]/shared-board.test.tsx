@@ -60,23 +60,25 @@ describe('the shared Scoreboard', () => {
     expect(announced()).toBe('')
   })
 
-  it('keeps the last standings while it is reconnecting, and says so in the bar’s place', () => {
+  it('keeps the last standings while it is reconnecting, and holds the word in its block', () => {
     open()
     arrive()
 
     act(() => streams.drop())
 
     expect(columns()).toHaveLength(2)
-    expect(document.querySelector('.bar')!.textContent).toBe('Reconnecting')
+    expect(document.querySelector('.dock')!.textContent).toBe('Reconnecting')
     expect(announced()).toBe('Reconnecting.')
-    act(() => vi.advanceTimersByTime(1000))
-    // It stays for as long as the connection is down.
-    expect(document.querySelector('[data-away]')).toBeNull()
+    act(() => vi.advanceTimersByTime(10_000))
+    // It stays open for as long as the connection is down.
+    expect(document.querySelector('[data-rest]')).toBeNull()
 
     arrive()
 
-    expect(buttons()).toEqual(['Fullscreen', 'Theme'])
+    expect(document.querySelector('.dock')!.textContent).toBe('')
     expect(announced()).toBe('')
+    act(() => vi.advanceTimersByTime(3000))
+    expect(document.querySelector('[data-rest]')).not.toBeNull()
   })
 
   it.each([
@@ -111,13 +113,26 @@ describe('the shared Scoreboard', () => {
     open()
     arrive()
 
-    expect(buttons()).toEqual(['Fullscreen', 'Theme'])
+    expect(buttons()).toEqual(['Switch to dark', 'Fullscreen'])
     for (const role of ['textbox', 'link']) {
       expect(screen.queryAllByRole(role)).toEqual([])
     }
     tell('ended')
     expect(buttons()).toEqual([])
     expect(screen.queryAllByRole('link')).toEqual([])
+  })
+
+  it('changes between light and dark with one button', () => {
+    open()
+    arrive()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light' }))
+
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('salip.theme')).toBe('light')
+    delete document.documentElement.dataset.theme
   })
 
   it('takes a theme mode that another tab chooses, also with no standings', () => {
@@ -131,17 +146,17 @@ describe('the shared Scoreboard', () => {
     delete document.documentElement.dataset.theme
   })
 
-  it('fills the screen without its controls, and Exit brings them back', () => {
+  it('fills the screen and leaves it with one button', () => {
     open()
     arrive()
 
     // jsdom has no Fullscreen API: the clean view.
     fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
 
-    expect(buttons()).toEqual(['Exit fullscreen', 'Theme'])
+    expect(buttons()).toEqual(['Switch to dark', 'Exit fullscreen'])
     expect(columns()).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
-    expect(buttons()).toEqual(['Fullscreen', 'Theme'])
+    expect(buttons()).toEqual(['Switch to dark', 'Fullscreen'])
   })
 
   it('keeps the way out of the full screen when the sharing ends', () => {
@@ -181,21 +196,22 @@ describe('the shared Scoreboard', () => {
     })
   })
 
-  it('turns the logo by half a turn at every press of the bar, and only there', () => {
+  it('turns the logo by half a turn at every press of the block, and only there', () => {
     open()
     arrive()
     const turns = () =>
-      document.querySelector<HTMLElement>('.bar-logo')!.style.getPropertyValue('--turns')
+      document.querySelector<HTMLElement>('.dock-logo')!.style.getPropertyValue('--turns')
     expect(turns()).toBe('0')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Theme' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark' }))
     expect(turns()).toBe('1')
     fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
     expect(turns()).toBe('2')
 
     fireEvent.click(columns()[0])
-    fireEvent.click(document.querySelector('.bar')!)
+    fireEvent.click(document.querySelector('.dock-block')!)
     expect(turns()).toBe('2')
+    delete document.documentElement.dataset.theme
   })
 
   describe('the heading of a state without standings', () => {

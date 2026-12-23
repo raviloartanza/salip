@@ -25,7 +25,7 @@ afterEach(cleanup)
 async function open() {
   const { Application } = await import('./application')
   await act(async () => void render(<Application />))
-  await click(screen.getByRole('button', { name: 'Enter scores' }))
+  await click(screen.getByRole('button', { name: 'Table' }))
 }
 
 const goTo = (name: 'Scoreboard' | 'Table') =>

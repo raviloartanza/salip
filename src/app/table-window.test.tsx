@@ -34,7 +34,7 @@ afterEach(() => {
 async function open() {
   const { Application } = await import('./application')
   await act(async () => void render(<Application />))
-  await click(screen.getByRole('button', { name: 'Enter scores' }))
+  await click(screen.getByRole('button', { name: 'Table' }))
 }
 
 const click = (element: HTMLElement, detail = 1) =>
@@ -107,7 +107,8 @@ describe('the Table window', () => {
     expect(screen.queryByRole('radio', { name: 'System' })).toBeNull()
     expect(display.getByRole('button', { name: 'Fullscreen' })).toBeTruthy()
     expect(display.getByRole('button', { name: 'Start sharing' })).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Fullscreen' })).toHaveLength(1)
+    // That one, and the one beside the toggle.
+    expect(screen.getAllByRole('button', { name: 'Fullscreen' })).toHaveLength(2)
     expect(mains('display')).toEqual(['Start sharing'])
 
     const report = display.getByRole('link', {

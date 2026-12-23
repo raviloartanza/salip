@@ -2,7 +2,7 @@
 
 // Fullscreen, and the clean view where the browser has none for a page (PRD, FR-23). It is this
 // device's alone: nothing of it goes into the match or to a viewer.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 /** Safari on an iPad before 16.4 knows the API by these names only. */
 type Prefixed = {
@@ -28,13 +28,7 @@ export function useFullscreen() {
   const [clean, setClean] = useState(false)
   const on = real || clean
 
-  /** The control that asked for it, and whether a key pressed it. */
-  const opener = useRef<HTMLElement | null>(null)
-  const [byKeyboard, setByKeyboard] = useState(false)
-
-  const enter = useCallback((byKeyboard = false) => {
-    opener.current = document.activeElement as HTMLElement | null
-    setByKeyboard(byKeyboard)
+  const enter = useCallback(() => {
     const root = document.documentElement as HTMLElement & Prefixed
     const offered = page().fullscreenEnabled ?? page().webkitFullscreenEnabled
     const request = root.requestFullscreen ?? root.webkitRequestFullscreen
@@ -50,13 +44,6 @@ export function useFullscreen() {
     void leave?.call(document)
   }, [])
 
-  // Exit has gone, and the focus with it: back to where it was asked for.
-  useEffect(() => {
-    if (on) return
-    if (document.activeElement === document.body) opener.current?.focus()
-    opener.current = null
-  }, [on])
-
   // The browser leaves its own fullscreen on Escape; the clean view does the same.
   useEffect(() => {
     if (!clean) return
@@ -69,5 +56,5 @@ export function useFullscreen() {
     return () => window.removeEventListener('keydown', onKey)
   }, [clean])
 
-  return { on, byKeyboard, enter, exit }
+  return { on, enter, exit }
 }

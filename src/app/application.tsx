@@ -12,14 +12,14 @@ import { createMemory } from '@/scoreboard/memory'
 import { Scoreboard } from '@/scoreboard/scoreboard'
 import type { MatchStore } from '@/store/store'
 import { useStore, useStoreState } from '@/store/use-store'
-import { Button, MainButton } from '@/ui/button'
+import { Button } from '@/ui/button'
 import { ConfirmDialog } from '@/ui/confirm-dialog'
 import { Message, type Said } from '@/ui/message'
 import type { PanelName } from '@/ui/panel'
 import type { AppWindow } from './app-window'
 import { readMatchFile, saveMatchFile } from './match-file'
-import { Navbar } from './navbar'
 import { TableWindow } from './table-window'
+import { Toggle } from './toggle'
 import { useAppWindow } from './use-app-window'
 import { useFullscreen } from './use-fullscreen'
 import { useMatchEnd } from './use-match-end'
@@ -76,7 +76,7 @@ function useWindowChange(inView: AppWindow, preview: boolean, players: number) {
 }
 
 /**
- * The two windows and the navbar. The match lives in this browser, so the server draws a first
+ * The two windows and the toggle. The match lives in this browser, so the server draws a first
  * visit, which takes no input until the match of this browser has taken its place.
  */
 export function Application() {
@@ -108,22 +108,11 @@ export function Application() {
   const { message, say, dismiss } = useNews(store)
   const full = useFullscreen()
   const fileInput = useRef<HTMLInputElement>(null)
-  // Until the match holds a score there is nothing to watch: the one thing to do stands where the
-  // navbar will. In a full screen the navbar is there, for the way out.
-  const firstVisit = inView === 'scoreboard' && !hasScore(match) && !full.on
-
   // Leaving the Table is leaving the scores, however it was left: they settle.
   useLayoutEffect(() => {
     const focused = document.activeElement
     if (inView !== 'table' && table.current?.contains(focused)) (focused as HTMLElement).blur()
   }, [inView])
-
-  const enterScores = (byKeyboard: boolean) => {
-    // Drawn at once: a field in a window that is away takes no focus.
-    flushSync(() => choose('table'))
-    showTable()
-    if (byKeyboard) focusName()
-  }
 
   const exportMatch = () => saveMatchFile(store.getState().match)
 
@@ -189,19 +178,7 @@ export function Application() {
             onDone={change.done}
           />
         )}
-        {firstVisit ? (
-          <div className="bar-dock">
-            <MainButton onClick={(event) => enterScores(event.detail === 0)}>
-              Enter scores
-            </MainButton>
-          </div>
-        ) : (
-          <Navbar
-            inView={inView}
-            onChoose={choose}
-            exit={full.on ? { onExit: full.exit, takeFocus: full.byKeyboard } : undefined}
-          />
-        )}
+        <Toggle inView={inView} onChoose={choose} scored={hasScore(match)} full={full} />
       </div>
       <input
         ref={fileInput}

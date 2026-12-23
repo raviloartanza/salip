@@ -15,7 +15,7 @@ export function DisplayPanel({
 }: ShareProps & {
   shown: boolean
   tabbed: boolean
-  onFullscreen: (byKeyboard: boolean) => void
+  onFullscreen: () => void
 }) {
   return (
     <Panel
@@ -30,7 +30,7 @@ export function DisplayPanel({
           <ThemeChoice />
           <Button
             icon={<Maximize aria-hidden size={20} />}
-            onClick={(event) => onFullscreen(event.detail === 0)}
+            onClick={onFullscreen}
             // As tall as the choice beside it, with its outline.
             className="h-12"
           >

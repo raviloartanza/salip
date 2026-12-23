@@ -60,10 +60,10 @@ const boardWindow = () => document.querySelector('.board')?.closest<HTMLElement>
 const tableWindow = () => document.getElementById('panel-table')!.closest<HTMLElement>('.window')!
 const finish = () => act(async () => change!.onDone())
 
-/** A match with a score in it, so that the navbar is there. */
+/** A match with a score in it, on the Table. */
 async function started() {
   await open()
-  await click('Enter scores')
+  await click('Table')
   await act(async () => {
     const score = screen.getByRole<HTMLInputElement>('textbox', { name: 'Player 1, round 1' })
     score.focus()

@@ -38,7 +38,7 @@ export function TableWindow({
   onExport: () => void
   /** Opens the file chooser. */
   onImport: () => void
-  onFullscreen: (byKeyboard: boolean) => void
+  onFullscreen: () => void
   say: (said: Said) => void
 }) {
   const tabbed = useTabbed()

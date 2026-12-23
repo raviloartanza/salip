@@ -44,7 +44,7 @@ afterEach(() => {
 async function open() {
   const { Application } = await import('./application')
   await act(async () => void render(<Application />))
-  await click(screen.getByRole('button', { name: /^(Enter scores|Table)$/ }))
+  await click(screen.getByRole('button', { name: 'Table' }))
 }
 
 const match = () => within(document.getElementById('panel-match')!)
@@ -289,38 +289,31 @@ describe('the theme choice', () => {
 })
 
 describe('fullscreen', () => {
-  const exit = () => screen.queryByRole('button', { name: 'Exit fullscreen' })
+  const beside = (name: string) => () =>
+    within(document.querySelector<HTMLElement>('.dock')!).queryByRole('button', { name })
+  const enter = beside('Fullscreen')
+  const exit = beside('Exit fullscreen')
 
-  it('adds Exit to the navbar, from the Display panel', async () => {
+  // jsdom has no Fullscreen API, as an iPhone has none: the clean view.
+  it('is entered and left by one button beside the toggle, in both windows', async () => {
     await open()
-    expect(exit()).toBeNull()
 
-    // jsdom has no Fullscreen API, as an iPhone has none: the clean view.
-    await click(display().getByRole('button', { name: 'Fullscreen' }))
-    expect(exit()).not.toBeNull()
-    await click(exit()!)
-    expect(exit()).toBeNull()
-  })
-
-  // The navbar is where the way out is, so a match without a score has the navbar too.
-  it('shows the navbar on the Scoreboard of a match that has no score yet', async () => {
-    await open()
-    await click(display().getByRole('button', { name: 'Fullscreen' }))
+    await click(enter()!)
+    expect(enter()).toBeNull()
 
     await click(screen.getByRole('button', { name: 'Scoreboard' }))
+    await click(exit()!)
 
-    expect(exit()).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'Enter scores' })).toBeNull()
+    expect(exit()).toBeNull()
+    expect(enter()).not.toBeNull()
   })
 
-  it('takes the focus to Exit and gives it back, when it was opened by keyboard', async () => {
+  it('is left beside the toggle when the Display panel entered it', async () => {
     await open()
-    const button = display().getByRole('button', { name: 'Fullscreen' })
 
-    await click(button, 0)
-    expect(document.activeElement).toBe(exit())
+    await click(display().getByRole('button', { name: 'Fullscreen' }))
+    await click(exit()!)
 
-    await click(exit()!, 0)
-    expect(document.activeElement).toBe(button)
+    expect(exit()).toBeNull()
   })
 })
