@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Antonio, Archivo } from 'next/font/google'
+import { Cursor } from '@/motion/cursor'
 import { BACKGROUND, themeScript } from './theme'
 import './globals.css'
 import { storedScript } from './stored-script'
@@ -43,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: headScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Cursor />
+      </body>
     </html>
   )
 }

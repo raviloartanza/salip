@@ -1298,3 +1298,143 @@
     }
   }
 }
+
+/*
+ * The cursor (DESIGN.md, The cursor): a "+" whose point is where the arms cross. It lies on the
+ * pointer with every movement; only its form moves. The arms are cut from their longest by a clip,
+ * the edge behind them by the same one, which leaves 2 px of it all around.
+ */
+@media not (forced-colors: active) {
+  html[data-cursor],
+  html[data-cursor] * {
+    cursor: none !important;
+  }
+}
+
+@layer components {
+  .cursor {
+    --arm: var(--color-ink);
+    --edge: var(--color-field);
+    --draw: 1;
+    --level: calc(12px * var(--draw));
+    --upright: calc(12px * var(--draw));
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 100;
+    overflow: visible;
+    width: 0;
+    height: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: none;
+    pointer-events: none;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &[data-ground="ink"] {
+      --arm: var(--color-field);
+      --edge: var(--color-ink);
+    }
+
+    &[data-form="link"] {
+      --arm: var(--color-accent);
+      --edge: var(--color-field);
+    }
+
+    /* On the accent it is black in every form. */
+    &[data-ground="accent"] {
+      --arm: var(--color-black);
+      --edge: var(--color-white);
+    }
+
+    &[data-pressed] {
+      --draw: 0.6;
+    }
+
+    /* Over a column that has widened, the level arm is as much wider, 48 px at most. */
+    &[data-form="rest"][data-widened] {
+      --level: calc((12px + min(var(--widen), 48px) / 2) * var(--draw));
+    }
+
+    &[data-form="text"] {
+      --level: 0px;
+    }
+
+    &[data-form="off"] {
+      --upright: 0px;
+    }
+
+    &[data-form="link"] > .cursor-turn {
+      rotate: 45deg;
+    }
+  }
+
+  /* Half a pixel in, so that arms 3 px thick lie on whole pixels. */
+  .cursor-turn {
+    position: absolute;
+    top: 0.5px;
+    left: 0.5px;
+    transition: rotate var(--transition-duration-quick) var(--ease-quick);
+
+    & > span {
+      position: absolute;
+      transition:
+        clip-path var(--transition-duration-quick) var(--ease-quick),
+        background-color var(--transition-duration-quick) var(--ease-quick);
+    }
+  }
+
+  .cursor-arm {
+    background-color: var(--arm);
+  }
+
+  .cursor-edge {
+    background-color: var(--edge);
+  }
+
+  .cursor-level {
+    clip-path: inset(0 calc(36px - var(--level)));
+
+    &.cursor-arm {
+      top: -1.5px;
+      left: -36px;
+      width: 72px;
+      height: 3px;
+    }
+
+    &.cursor-edge {
+      top: -3.5px;
+      left: -38px;
+      width: 76px;
+      height: 7px;
+    }
+  }
+
+  .cursor-upright {
+    clip-path: inset(calc(12px - var(--upright)) 0);
+
+    &.cursor-arm {
+      top: -12px;
+      left: -1.5px;
+      width: 3px;
+      height: 24px;
+    }
+
+    &.cursor-edge {
+      top: -14px;
+      left: -3.5px;
+      width: 7px;
+      height: 28px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor-turn,
+    .cursor-turn > span {
+      transition: none;
+    }
+  }
+}

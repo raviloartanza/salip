@@ -6,6 +6,7 @@
 // of its ground. Only its own letters change their width.
 import { type RefObject, useEffect } from 'react'
 import { tokens } from './tokens'
+import { widened } from './widen'
 
 const WIDENS = 0.25
 /** How much wider the letters get, on the width axis, and the widest they are anywhere. */
@@ -79,9 +80,11 @@ function hold(columns: HTMLElement[], held: HTMLElement) {
   held.style.setProperty('--grow', `${grow}px`)
   name.style.setProperty('--held-stretch', `${nameStretch}%`)
   total.style.setProperty('--held-stretch', `${totalStretch}%`)
+  widened(grow)
 }
 
 function release(columns: HTMLElement[]) {
+  widened(0)
   for (const column of columns) {
     column.style.removeProperty('--shift')
     column.style.removeProperty('--give')
@@ -94,6 +97,7 @@ function release(columns: HTMLElement[]) {
 
 /** Takes all of it away at once, so that the list is the plain layout again. */
 function clear(list: HTMLElement) {
+  widened(0)
   delete list.dataset.response
   for (const column of list.querySelectorAll<HTMLElement>(':scope > [data-column]')) {
     release([column])
