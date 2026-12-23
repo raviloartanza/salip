@@ -52,21 +52,21 @@ export const rows = (page: Page) =>
     }),
   )
 
-/** The columns of a live Scoreboard, or those of the champions once the match has ended. */
-export const columns = (page: Page) => page.locator('[data-columns] > [data-column]')
+/** The blocks of a live Scoreboard, or those of the champions once the match has ended. */
+export const blocks = (page: Page) => page.locator('[data-blocks] > [data-block]')
 
-/** The columns as they stand, from the left: rank, name, total. */
+/** The blocks as they stand, from the left: rank, name, total. */
 export const standings = (page: Page) =>
-  columns(page).evaluateAll((all) =>
-    all.map((column) => {
-      const text = (part: string) => column.querySelector(`[data-${part}]`)!.textContent!
+  blocks(page).evaluateAll((all) =>
+    all.map((block) => {
+      const text = (part: string) => block.querySelector(`[data-${part}]`)!.textContent!
       return `${text('rank').match(/\d+/)?.[0] ?? '-'} ${text('name')} ${text('total')}`
     }),
   )
 
-/** The first view is over: the columns stand where they stay, their text in whole. */
+/** The first view is over: the blocks stand where they stay, their text in whole. */
 export const risen = (page: Page) =>
-  expect(page.locator('[data-columns][data-rise]')).toHaveCount(0)
+  expect(page.locator('[data-blocks][data-rise]')).toHaveCount(0)
 
 /** The prerendered first visit takes no input until the application has taken its place. */
 export async function ready(page: Page) {
@@ -79,11 +79,22 @@ export async function visit(page: Page, address = '/') {
   await ready(page)
 }
 
-/** The navbar leaves the Scoreboard. A movement of the pointer brings it back. */
+/** The toggle draws together on the Scoreboard. A movement of the pointer opens it again. */
 export async function stir(page: Page) {
   await page.mouse.move(8, 8)
   await page.mouse.move(24, 24)
 }
+
+export const toggle = (page: Page) => page.getByRole('navigation', { name: 'Windows' })
+
+/** The block at the bottom centre, which holds the toggle, or what stands for it on a shared page. */
+export const dock = (page: Page) => page.locator('.dock')
+
+/** Whether it has drawn together into the logo alone. */
+export const drawnTogether = (page: Page, together: boolean) =>
+  together
+    ? expect(dock(page)).toHaveAttribute('data-rest', '', { timeout: 8000 })
+    : expect(dock(page)).not.toHaveAttribute('data-rest')
 
 /** The change from one window to the other is over. */
 export const switched = (page: Page) => expect(page.locator('[data-switching]')).toHaveCount(0)
@@ -103,13 +114,9 @@ export async function toWindow(page: Page, name: 'Scoreboard' | 'Table') {
   await switched(page)
 }
 
-/**
- * To the Table window, with the Table panel in view. Until the match holds a score, "Enter scores"
- * stands in the navbar's place.
- */
+/** To the Table window, with the Table panel in view. */
 export async function toTable(page: Page) {
-  if (await button(page, 'Enter scores').isVisible()) await act(page, 'button', 'Enter scores')
-  else await toWindow(page, 'Table')
+  await toWindow(page, 'Table')
   await panel(page, 'Table')
   await expect(page.getByRole('table')).toBeVisible()
 }
@@ -151,21 +158,12 @@ export function errorsOf(page: Page) {
   return errors
 }
 
-/** The names and totals that reach down to the navbar, or to whatever stands in its place. */
+/** The ranks, names, and totals that reach down to the toggle, or to what stands for it. */
 export const covered = (page: Page) =>
   page.evaluate(() => {
-    const bar = document.querySelector('.bar, .bar-dock .main-button')!.getBoundingClientRect()
-    // A name ends where its box does. Figures sit on the baseline, above the foot of their line.
-    const foot = (part: Element) => {
-      if (!part.hasAttribute('data-total')) return part.getBoundingClientRect().bottom
-      const baseline = part.appendChild(document.createElement('span'))
-      baseline.style.cssText = 'display:inline-block;height:0;vertical-align:baseline'
-      const { top } = baseline.getBoundingClientRect()
-      baseline.remove()
-      return top
-    }
-    return [...document.querySelectorAll('.column [data-name], .column [data-total]')]
-      .filter((part) => foot(part) > bar.top)
+    const { top } = document.querySelector('.dock-block')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.block [data-rank], .block [data-name], .block [data-total]')]
+      .filter((part) => !part.matches('.sr-only') && part.getBoundingClientRect().bottom > top)
       .map((part) => part.textContent)
   })
 

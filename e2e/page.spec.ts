@@ -50,9 +50,11 @@ test('answers in its own typeface, the name of the application in another', asyn
   expect(errors).toEqual([])
 })
 
+// Light on a first visit whatever the device prefers; a `system` stored before counts as light.
 const CASES = [
   { stored: null, system: 'light', shows: 'light' },
-  { stored: null, system: 'dark', shows: 'dark' },
+  { stored: null, system: 'dark', shows: 'light' },
+  { stored: 'system', system: 'dark', shows: 'light' },
   { stored: 'dark', system: 'light', shows: 'dark' },
   { stored: 'light', system: 'dark', shows: 'light' },
 ] as const
@@ -75,7 +77,9 @@ for (const { stored, system, shows } of CASES) {
 
     await page.goto('/', { waitUntil: 'networkidle' })
 
-    expect(await page.evaluate(() => (window as { themeAtBody?: string }).themeAtBody)).toBe(stored)
+    expect(await page.evaluate(() => (window as { themeAtBody?: string }).themeAtBody)).toBe(
+      stored === 'dark' ? 'dark' : null,
+    )
     const expected = MODES[shows]
     const background = await backgroundOf(page)
     background.forEach((channel, i) =>

@@ -4,7 +4,7 @@ import {
   act,
   address,
   button,
-  columns,
+  blocks,
   enter,
   errorsOf,
   isTouch,
@@ -103,7 +103,7 @@ test('a share is watched live on another device, until it is stopped', async ({
   // Nothing on it changes anything: a viewer chooses only how it is shown.
   await expect(viewer.page.getByRole('button')).toHaveCount(2)
   await expect(button(viewer.page, 'Fullscreen')).toBeVisible()
-  await expect(button(viewer.page, 'Theme')).toBeVisible()
+  await expect(button(viewer.page, 'Switch to dark')).toBeVisible()
   await expect(viewer.page.getByRole('link')).toHaveCount(0)
 
   await enter(page, 'Dina', 2, 30)
@@ -155,7 +155,7 @@ test('a share is watched live on another device, until it is stopped', async ({
   await expect(page.locator('.qr-code')).toHaveCount(0)
   for (const watching of [viewer, typed]) {
     await expect(heading(watching.page, 'Sharing ended')).toBeVisible()
-    await expect(columns(watching.page)).toHaveCount(0)
+    await expect(blocks(watching.page)).toHaveCount(0)
   }
   // The link never works again, and a new share has another.
   await viewer.page.reload()

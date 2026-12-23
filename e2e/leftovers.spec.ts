@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   act,
   button,
-  columns,
+  blocks,
   enter,
   errorsOf,
   leaveScores,
@@ -25,20 +25,23 @@ const EIGHT = [
   'Christof',
 ]
 
-/** What each column shows of its name and of its total, and the size of each. */
+/** What each block shows of its name and of its total, and the size of each. */
 const texts = (page: Page) =>
-  columns(page).evaluateAll((all) =>
-    all.map((column) => {
-      const part = (of: string) => column.querySelector<HTMLElement>(`[data-${of}]`)!
+  blocks(page).evaluateAll((all) =>
+    all.map((block) => {
+      const part = (of: string) => block.querySelector<HTMLElement>(`[data-${of}]`)!
       const [name, total] = [part('name'), part('total')]
+      // The line is turned, so a name that is too long overflows along its own width.
+      const inside = (of: Element) => {
+        const [a, b] = [of.getBoundingClientRect(), block.getBoundingClientRect()]
+        return a.top >= b.top - 1 && a.left >= b.left - 1 && a.right <= b.right + 1
+      }
       return {
         name: name.textContent!,
-        // A name runs up its column, a total across it.
-        wholeName: name.scrollHeight <= name.clientHeight + 1,
-        wholeTotal: total.scrollWidth <= total.clientWidth + 1,
+        wholeName: name.scrollWidth <= name.clientWidth + 1,
+        wholeTotal: inside(total),
         size: parseFloat(getComputedStyle(name).fontSize),
         width: parseFloat(getComputedStyle(name).fontStretch),
-        lead: column.hasAttribute('data-lead'),
       }
     }),
   )
@@ -56,10 +59,10 @@ for (const count of [2, 3, 5, 8]) {
 
     const shown = await texts(page)
 
-    expect(shown.filter((column) => !column.wholeName).map((column) => column.name)).toEqual([])
-    expect(shown.filter((column) => !column.wholeTotal).map((column) => column.name)).toEqual([])
-    // The columns of one width share one size of name.
-    expect(new Set(shown.filter((column) => !column.lead).map((column) => column.size)).size).toBe(1)
+    expect(shown.filter((block) => !block.wholeName).map((block) => block.name)).toEqual([])
+    expect(shown.filter((block) => !block.wholeTotal).map((block) => block.name)).toEqual([])
+    // Everybody's name has one size, the leader's too.
+    expect(new Set(shown.map((block) => block.size)).size).toBe(1)
   })
 }
 
@@ -86,7 +89,7 @@ test('narrows the longest name and only then cuts it, and shows the largest tota
 
   const shown = await texts(page)
 
-  const of = (name: string) => shown.find((column) => column.name === name)!
+  const of = (name: string) => shown.find((block) => block.name === name)!
   // A name that is cut is at the narrowest width first. A size is a whole number of pixels, which may
   // leave room for the whole name a step above it.
   expect(of(long).width).toBeLessThanOrEqual(64)
@@ -94,8 +97,8 @@ test('narrows the longest name and only then cuts it, and shows the largest tota
   // Elsewhere the names can still shrink far enough to hold it.
   if (test.info().project.name === 'laptop') expect(of(long).wholeName).toBe(false)
   expect(of('B').wholeName).toBe(true)
-  expect(shown.filter((column) => !column.wholeTotal).map((column) => column.name)).toEqual([])
-  await expect(columns(page).last()).toContainText('−9999900')
+  expect(shown.filter((block) => !block.wholeTotal).map((block) => block.name)).toEqual([])
+  await expect(blocks(page).last()).toContainText('−9999900')
 })
 
 test('leaves the focus on the first name after a new match by keyboard', async ({ page }) => {

@@ -25,13 +25,12 @@ test('a first visit shows an empty match and leads to the Table', async ({ page 
   expect(await standings(page)).toEqual(['- Player 1 0', '- Player 2 0'])
 
   if (isTouch()) {
-    await act(page, 'button', 'Enter scores')
+    await act(page, 'button', 'Table')
   } else {
-    // By keyboard, the focus goes on to the first name.
-    await button(page, 'Enter scores').focus()
+    await button(page, 'Table').focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('textbox', { name: 'Name of player 1' })).toBeFocused()
   }
+  await panel(page, 'Table')
 
   expect(await rows(page)).toEqual(['- Player 1 0', '- Player 2 0'])
   await expect(page.getByText('Name your players, then enter round 1.')).toBeVisible()

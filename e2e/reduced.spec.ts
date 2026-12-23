@@ -122,11 +122,9 @@ test('nothing moves step by step on the Scoreboard and the Table', async ({ page
   await page.waitForTimeout(SETTLED)
   expect(await page.evaluate(() => (window as unknown as Watched).moved()), 'first view').toEqual([])
 
-  const column = page.locator('.column').nth(1)
-  await still(page, 'the column that answers', () =>
-    isTouch() ? column.tap() : column.hover(),
-  )
-  await still(page, 'the navbar that leaves', () => page.waitForTimeout(3000))
+  const block = page.locator('.block').nth(1)
+  await still(page, 'a block under the pointer', () => (isTouch() ? block.tap() : block.hover()))
+  await still(page, 'the toggle that draws together', () => page.waitForTimeout(3000))
   // Back before the next step, so that only what that step does is seen there.
   await page.keyboard.press('Shift')
   await still(page, 'the change to the Table', () => toWindow(page, 'Table'))
@@ -159,7 +157,7 @@ test('nothing moves step by step on the Scoreboard and the Table', async ({ page
 
   await panel(page, 'Display')
   await still(page, 'the choice of the theme mode', () => act(page, 'radio', 'Dark'))
-  await still(page, 'the choice of the theme mode, back', () => act(page, 'radio', 'System'))
+  await still(page, 'the choice of the theme mode, back', () => act(page, 'radio', 'Light'))
   await still(page, 'the code of a share', async () => {
     await act(page, 'button', 'Start sharing')
     await expect(page.getByText('Live', { exact: true })).toBeVisible()
@@ -216,29 +214,28 @@ test('nothing moves step by step on the shared page', async ({ page, browser }) 
   const watching = await context.newPage()
   await watch(watching)
   await watching.goto(link)
-  await expect(watching.locator('.column')).toHaveCount(3)
+  await expect(watching.locator('.block')).toHaveCount(3)
   await watching.waitForTimeout(SETTLED)
 
-  await still(watching, 'a press of the bar', () => button(watching, 'Theme').click())
-  await watching.keyboard.press('Escape')
-  await still(watching, 'the bar that leaves', () => watching.waitForTimeout(3000))
+  await still(watching, 'a press of the block', () => button(watching, 'Switch to dark').click())
+  await still(watching, 'the block that draws together', () => watching.waitForTimeout(3000))
   await watching.keyboard.press('Shift')
 
   // What the operator does, as it arrives here.
   await panel(page, 'Table')
-  await still(watching, 'a column that opens', async () => {
+  await still(watching, 'a block that comes', async () => {
     await act(page, 'button', 'Add player')
-    await expect(watching.locator('.column')).toHaveCount(4)
+    await expect(watching.locator('.block')).toHaveCount(4)
   })
-  await still(watching, 'a column that closes', async () => {
+  await still(watching, 'a block that goes', async () => {
     await page.getByRole('textbox', { name: 'Name of player 4' }).focus()
     await act(page, 'button', 'Remove Player 4')
-    await expect(watching.locator('.column')).toHaveCount(3)
+    await expect(watching.locator('.block')).toHaveCount(3)
   })
   await still(watching, 'an overtake with a new leader', async () => {
     await enter(page, 'Bimo', 2, 90)
     await leaveScores(page)
-    await expect(watching.locator('.column').first()).toContainText('Bimo')
+    await expect(watching.locator('.block').first()).toContainText('Bimo')
   })
   await panel(page, 'Match')
   await act(page, 'button', 'End match')

@@ -5,7 +5,7 @@ import {
   board,
   button,
   cell,
-  columns,
+  blocks,
   enter,
   errorsOf,
   isTouch,
@@ -131,7 +131,7 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
   await ready(page)
   expect(await champions(page)).toEqual(['Raka 150'])
 
-  // Reopened: the columns again.
+  // Reopened: the blocks again.
   await toTable(page)
   await panel(page, 'Match')
   await act(page, 'button', 'Reopen')
@@ -159,7 +159,8 @@ test('ends from the Table, locks, is found again, reopens, and makes room for th
   await expect(button(page, 'End match')).toBeDisabled()
   await toWindow(page, 'Scoreboard')
   await expect.poll(() => standings(page)).toEqual(['- Dina 0', '- Raka 0', '- Bimo 0'])
-  await expect(button(page, 'Enter scores')).toBeVisible()
+  // Nothing to watch again, so the toggle says where to go.
+  await expect(button(page, 'Table')).toHaveAttribute('data-call', /.*/)
 
   // And an empty one.
   await toTable(page)
@@ -233,7 +234,7 @@ test('is followed on a shared Scoreboard: the end, the reopening, and the next m
   const link = `http://${await page.getByTestId('share-link').textContent()}`
   const watching = await viewer(browser)
   await watching.page.goto(link)
-  await expect(columns(watching.page)).toHaveCount(3)
+  await expect(blocks(watching.page)).toHaveCount(3)
 
   await end(page)
 

@@ -2,10 +2,11 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 import {
   act,
   address,
-  button,
+  blocks,
   cell,
-  columns,
   covered,
+  dock,
+  drawnTogether,
   errorsOf,
   openTable,
   panel,
@@ -16,8 +17,8 @@ import {
   visit,
 } from './support'
 
-const navbar = (page: Page) => page.getByRole('navigation', { name: 'Windows' })
-const exit = (page: Page) => button(page, 'Exit fullscreen')
+const enterFull = (page: Page) => dock(page).getByRole('button', { name: 'Fullscreen' })
+const exit = (page: Page) => dock(page).getByRole('button', { name: 'Exit fullscreen' })
 
 /** The mode that is drawn: the colour of the page's background tells dark from light. */
 const lightness = (page: Page) =>
@@ -29,10 +30,11 @@ const lightness = (page: Page) =>
     return (red + green + blue) / 3 > 128 ? 'light' : 'dark'
   })
 
-/** From the Display panel. */
+/** With the button beside the toggle. */
 async function fillScreen(page: Page) {
-  await panel(page, 'Display')
-  await act(page, 'button', 'Fullscreen')
+  await stir(page)
+  const press = enterFull(page)
+  await (test.info().project.name === 'laptop' ? press.click() : press.tap())
 }
 
 /** Without the Fullscreen API, as on an iPhone. */
@@ -44,6 +46,7 @@ const withoutFullscreen = () => {
   }
 }
 
+// A first visit is light whatever the device prefers.
 test.use({ colorScheme: 'dark' })
 
 test('changes the theme mode at once, in other tabs too, and remembers it', async ({
@@ -55,29 +58,28 @@ test('changes the theme mode at once, in other tabs too, and remembers it', asyn
   const other = await context.newPage()
   await visit(other)
   await page.bringToFront()
-  expect(await lightness(page)).toBe('dark')
+  expect(await lightness(page)).toBe('light')
 
   const mode = (name: string) => page.getByRole('radio', { name, exact: true })
   await panel(page, 'Display')
-  await expect(mode('System')).toBeChecked()
-  await act(page, 'radio', 'Light')
-
   await expect(mode('Light')).toBeChecked()
-  expect(await lightness(page)).toBe('light')
-  await expect.poll(() => lightness(other)).toBe('light')
+  await expect(mode('System')).toHaveCount(0)
+  await act(page, 'radio', 'Dark')
 
-  await page.reload()
-  await expect.poll(() => lightness(page)).toBe('light')
-  await panel(page, 'Display')
-  await act(page, 'radio', 'System')
+  await expect(mode('Dark')).toBeChecked()
   expect(await lightness(page)).toBe('dark')
   await expect.poll(() => lightness(other)).toBe('dark')
+
+  await page.reload()
+  await expect.poll(() => lightness(page)).toBe('dark')
+  await panel(page, 'Display')
+  await act(page, 'radio', 'Light')
+  expect(await lightness(page)).toBe('light')
+  await expect.poll(() => lightness(other)).toBe('light')
   expect(errors).toEqual([])
 })
 
-test('fills the screen, and the navbar holds Exit while it leaves and returns', async ({
-  page,
-}) => {
+test('fills the screen and leaves it with one button, in both windows', async ({ page }) => {
   const errors = errorsOf(page)
   await seed(page, [
     ['Raka', 20],
@@ -88,17 +90,19 @@ test('fills the screen, and the navbar holds Exit while it leaves and returns', 
   await fillScreen(page)
 
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
-  await expect(exit(page)).toBeInViewport()
+  await expect(exit(page)).toBeVisible()
   await toWindow(page, 'Scoreboard')
-  await expect(columns(page)).toHaveCount(2)
-  await expect(navbar(page)).not.toBeInViewport({ timeout: 6000 })
-  await expect(exit(page)).not.toBeInViewport()
+  await expect(blocks(page)).toHaveCount(2)
+  // It leaves with the toggle that draws together, and comes back with it.
+  await drawnTogether(page, true)
+  await expect(exit(page)).toBeHidden()
   await stir(page)
-  await expect(exit(page)).toBeInViewport()
+  await expect(exit(page)).toBeVisible()
   await act(page, 'button', 'Exit fullscreen')
 
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false)
   await expect(exit(page)).toHaveCount(0)
+  await expect(enterFull(page)).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -156,17 +160,16 @@ test('gives a viewer fullscreen and the theme mode, and nothing else', async ({
   const link = await share(page)
   const watching = await viewer(browser)
   await watching.page.goto(link)
-  await expect(columns(watching.page)).toHaveCount(2)
+  await expect(blocks(watching.page)).toHaveCount(2)
   await expect(watching.page.getByRole('button')).toHaveCount(2)
   await expect(watching.page.getByRole('link')).toHaveCount(0)
   await risen(watching.page)
   expect(await covered(watching.page)).toEqual([])
+  expect(await lightness(watching.page)).toBe('light')
 
   await stir(watching.page)
-  await act(watching.page, 'button', 'Theme')
-  await act(watching.page, 'radio', 'Light')
-  expect(await lightness(watching.page)).toBe('light')
-  await watching.page.keyboard.press('Escape')
+  await act(watching.page, 'button', 'Switch to dark')
+  expect(await lightness(watching.page)).toBe('dark')
 
   await stir(watching.page)
   await act(watching.page, 'button', 'Fullscreen')
@@ -175,7 +178,7 @@ test('gives a viewer fullscreen and the theme mode, and nothing else', async ({
   await act(watching.page, 'button', 'Exit fullscreen')
   await expect.poll(() => watching.page.evaluate(() => !!document.fullscreenElement)).toBe(false)
   // It is this device's alone.
-  expect(await lightness(page)).toBe('dark')
+  expect(await lightness(page)).toBe('light')
 
   expect(watching.errors).toEqual([])
   await watching.context.close()
@@ -189,7 +192,7 @@ test('gives a way back on the shared page where the browser has no button for it
   const back = page.getByRole('link', { name: 'Back to Salip' })
 
   await page.goto(link)
-  await expect(columns(page)).toHaveCount(2)
+  await expect(blocks(page)).toHaveCount(2)
   await stir(page)
   await back.click()
   // The window that was in view.

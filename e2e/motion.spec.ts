@@ -2,7 +2,9 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   button,
   cell,
-  columns,
+  blocks,
+  dock,
+  drawnTogether,
   enter,
   errorsOf,
   isTouch,
@@ -175,7 +177,7 @@ test('a player is removed without the table scrolling or cutting off its rows', 
 })
 
 /** The list as it is drawn, with every style that is on it. */
-const drawn = (page: Page) => page.locator('[data-columns]').evaluate((list) => list.outerHTML)
+const drawn = (page: Page) => page.locator('[data-blocks]').evaluate((list) => list.outerHTML)
 
 /** How long each settle was on the screen, in milliseconds. */
 const timeSettles = (page: Page) =>
@@ -270,7 +272,7 @@ test('a change of window leaves nothing on either', async ({ page }) => {
   }
 
   await expect(page.locator('[data-switching]')).toHaveCount(0)
-  await expect(columns(page)).toHaveCount(3)
+  await expect(blocks(page)).toHaveCount(3)
   const left = await page.evaluate(() => ({
     styled: [...document.querySelectorAll('.windows, .window, [data-panel]')]
       .map((part) => part.getAttribute('style') ?? '')
@@ -308,39 +310,39 @@ test('under reduced motion nothing travels, rolls, or widens step by step', asyn
   await expect.poll(() => standings(page)).toEqual(['1 Bimo 50', '2 Raka 30', '3 Dina 20'])
 
   expect(await settles(page)).toEqual([])
-  await expect(page.locator('.before, .stage, [data-columns][data-rise]')).toHaveCount(0)
+  await expect(page.locator('.before, .stage, [data-blocks][data-rise]')).toHaveCount(0)
   const moved = await page.evaluate(() => [...(window as unknown as { moved: Set<string> }).moved])
   expect(moved).toEqual([])
 })
 
-test('the cursor takes the form of what lies under the pointer', async ({ page }) => {
+test('the cursor turns to "\u00d7" over what can be pressed or typed into', async ({ page }) => {
   test.skip(isTouch(), 'a touch screen keeps its own')
   await seed(page, THREE)
   await visit(page)
   await risen(page)
   const cursor = page.locator('.cursor')
-  const form = () => cursor.evaluate((c: HTMLElement) => `${c.dataset.form} on ${c.dataset.ground}`)
+  const form = () => cursor.getAttribute('data-form')
 
-  await columns(page).nth(1).hover()
+  // Nothing on the Scoreboard can be pressed.
+  await blocks(page).nth(1).hover()
   // It is a point with arms around it, so it has no size to be visible by.
   await expect(page.locator('html')).toHaveAttribute('data-cursor')
-  expect(await form()).toBe('rest on field')
-  await expect(cursor).toHaveAttribute('data-widened')
-  await columns(page).nth(0).hover()
-  expect(await form()).toBe('rest on accent')
+  expect(await form()).toBe('plus')
+  await dock(page).getByRole('button', { name: 'Table' }).hover()
+  expect(await form()).toBe('cross')
 
   await toWindow(page, 'Table')
   await cell(page, 'Raka', 1).hover()
-  expect(await form()).toBe('text on field')
+  expect(await form()).toBe('cross')
   await page.getByRole('textbox', { name: 'Name of player 1' }).hover()
-  expect(await form()).toBe('text on field')
-  await button(page, 'End match').hover()
-  expect(await form()).toBe('link on accent')
+  expect(await form()).toBe('cross')
+  await page.getByRole('heading', { name: 'Table' }).hover()
+  expect(await form()).toBe('plus')
 
   // Over what is opened on top, it is still on top.
   await button(page, 'New match').click()
   await button(page, 'Keep').hover()
-  expect(await form()).toBe('link on ink')
+  expect(await form()).toBe('cross')
   const under = await page.evaluate(() => ({
     cursor: getComputedStyle(document.querySelector('.dialog button')!).cursor,
     open: document.querySelector('.cursor')!.matches(':popover-open'),
@@ -348,12 +350,31 @@ test('the cursor takes the form of what lies under the pointer', async ({ page }
   expect(under).toEqual({ cursor: 'none', open: true })
 })
 
+test('the cursor leaves with the toggle that draws together, and a movement brings both back', async ({
+  page,
+}) => {
+  test.skip(isTouch(), 'a touch screen keeps its own')
+  await seed(page, THREE)
+  await visit(page)
+  await risen(page)
+  await page.mouse.move(100, 100)
+  const cursor = page.locator('.cursor')
+  await expect(cursor).not.toHaveAttribute('data-away')
+
+  await drawnTogether(page, true)
+  await expect(cursor).toHaveAttribute('data-away', '')
+  await page.mouse.move(120, 100)
+
+  await expect(cursor).not.toHaveAttribute('data-away')
+  await drawnTogether(page, false)
+})
+
 test('a touch screen keeps the cursor of the system', async ({ page }) => {
   test.skip(!isTouch(), 'a mouse gets the drawn one')
   await seed(page, THREE)
   await visit(page)
 
-  await columns(page).nth(1).tap()
+  await blocks(page).nth(1).tap()
 
   await expect(page.locator('.cursor')).toHaveAttribute('hidden', '')
   await expect(page.locator('html')).not.toHaveAttribute('data-cursor')
@@ -375,11 +396,11 @@ test('the letters that roll in take the room of the word they give way to', asyn
   await expect(page.locator('[data-preview]')).toHaveCount(0)
 
   const apart = () =>
-    columns(page).evaluateAll((all) =>
-      all.map((column) => {
+    blocks(page).evaluateAll((all) =>
+      all.map((block) => {
         const word = document.createRange()
-        word.selectNodeContents(column.querySelector('[data-name]')!)
-        const letters = [...column.querySelectorAll('[data-letters] > [data-ch]')].map((letter) =>
+        word.selectNodeContents(block.querySelector('[data-name]')!)
+        const letters = [...block.querySelectorAll('[data-letters] > [data-ch]')].map((letter) =>
           letter.getBoundingClientRect(),
         )
         const along =
@@ -399,12 +420,12 @@ test.describe('without its script, as before it has arrived', () => {
     const inSight = () =>
       page.evaluate(() => {
         const count = (selector: string) =>
-          [...document.querySelectorAll(`[data-columns] ${selector}`)].filter((element) => {
+          [...document.querySelectorAll(`[data-blocks] ${selector}`)].filter((element) => {
             const box = element.getBoundingClientRect()
             const drawn = getComputedStyle(element).opacity === '1'
             return drawn && box.width > 0 && box.bottom > 0 && box.top < window.innerHeight
           }).length
-        return { words: count('[data-name], [data-columns] [data-total]'), rolled: count('.column-over') }
+        return { words: count('[data-name], [data-blocks] [data-total]'), rolled: count('.over') }
       })
     // Two players: two names and two totals, and nothing left lying over them.
     await expect.poll(inSight).toEqual({ words: 4, rolled: 0 })
