@@ -25,9 +25,9 @@ export const shownName = (player: { name: string }, index: number): string =>
 
 const emptyScores = (count: number): null[] => Array<null>(count).fill(null)
 
-const newPlayer = (id: string, rounds: number): Player => ({
+const newPlayer = (id: string, rounds: number, name = ''): Player => ({
   id,
-  name: '',
+  name: fit(name, LIMITS.playerName),
   scores: emptyScores(rounds),
 })
 
@@ -47,9 +47,9 @@ export function setWinRule(match: Match, winRule: WinRule): Match {
   return ended(match) || winRule === match.winRule ? match : { ...match, winRule }
 }
 
-export function addPlayer(match: Match, id: string): Match {
+export function addPlayer(match: Match, id: string, name = ''): Match {
   if (ended(match) || match.players.length >= LIMITS.players) return match
-  return { ...match, players: [...match.players, newPlayer(id, match.roundCount)] }
+  return { ...match, players: [...match.players, newPlayer(id, match.roundCount, name)] }
 }
 
 function changePlayer(match: Match, id: string, change: (player: Player) => Player): Match {
@@ -122,6 +122,25 @@ export function parseScore(text: string): ParsedScore {
   // `|| 0` turns -0 into 0.
   const score = Number(typed) || 0
   return isScore(score) ? { ok: true, score } : { ok: false }
+}
+
+/** Whether every player has a score in `round`, which counts from 1. */
+export const isRoundComplete = (match: Match, round: number): boolean =>
+  match.players.every((player) => player.scores[round - 1] !== null)
+
+export const hasScoreAfter = (match: Match, round: number): boolean =>
+  match.players.some((player) => player.scores.slice(round).some((score) => score !== null))
+
+/**
+ * The round whose turn it is: the newest one with a score while a player is missing in it, or else
+ * the one after it. Null after the last round, and once the match has ended.
+ */
+export function roundToFill(match: Match): number | null {
+  if (ended(match)) return null
+  let newest = match.roundCount
+  while (newest > 0 && match.players.every((player) => player.scores[newest - 1] === null)) newest--
+  if (newest > 0 && !isRoundComplete(match, newest)) return newest
+  return newest < match.roundCount ? newest + 1 : null
 }
 
 /** Whether a match can be ended: a score of 0 counts, an empty one does not. */

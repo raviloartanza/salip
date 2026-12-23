@@ -10,7 +10,14 @@ import {
   setWinRule,
 } from './match'
 import type { Match } from './model'
-import { describeFinal, describeStandings, sameSnapshot, takeSnapshot } from './standings'
+import {
+  bestScores,
+  describeFinal,
+  describeStandings,
+  distanceOf,
+  sameSnapshot,
+  takeSnapshot,
+} from './standings'
 
 /** A match of the named players, with the given scores from round 1 on. */
 function match(rows: Record<string, (number | null)[]>): Match {
@@ -151,5 +158,58 @@ describe('the sentence that announces the end', () => {
 
   it('says nothing without a score', () => {
     expect(sentence(createMatch(['a', 'b']))).toBe('')
+  })
+})
+
+describe('the distance to the leader', () => {
+  const distances = (subject: Match) => {
+    const { standings } = takeSnapshot(subject)
+    return standings.map((row) => [row.name, distanceOf(row, standings)])
+  }
+
+  it('is the difference of the totals, and 0 for every leader', () => {
+    expect(distances(match({ a: [30], b: [45], c: [45], d: [-5] }))).toEqual([
+      ['b', 0],
+      ['c', 0],
+      ['a', 15],
+      ['d', 50],
+    ])
+  })
+
+  it('counts upwards where the lowest wins', () => {
+    const lowest = setWinRule(match({ a: [30], b: [45] }), 'lowest')
+
+    expect(distances(lowest)).toEqual([
+      ['a', 0],
+      ['b', 15],
+    ])
+  })
+
+  it('is nothing before the first score', () => {
+    expect(distances(match({ a: [], b: [] }))).toEqual([
+      ['a', null],
+      ['b', null],
+    ])
+  })
+})
+
+describe('the best score of a round', () => {
+  const best = (subject: Match, round: number) => [...bestScores(subject, round)].sort()
+
+  it('is that of every player who reached it, under the win rule', () => {
+    const subject = match({ a: [30, 5], b: [45, 2], c: [45, 2] })
+
+    expect(best(subject, 1)).toEqual(['b', 'c'])
+    expect(best(subject, 2)).toEqual(['a'])
+    expect(best(setWinRule(subject, 'lowest'), 1)).toEqual(['a'])
+  })
+
+  it('is nobody while a player has no score in the round', () => {
+    expect(best(match({ a: [30], b: [null] }), 1)).toEqual([])
+    expect(best(match({ a: [], b: [] }), 1)).toEqual([])
+  })
+
+  it('counts a score of 0, and negative ones', () => {
+    expect(best(match({ a: [0], b: [-4] }), 1)).toEqual(['a'])
   })
 })

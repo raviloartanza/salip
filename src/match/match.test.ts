@@ -5,6 +5,9 @@ import {
   createMatch,
   endMatch,
   hasScore,
+  hasScoreAfter,
+  isRoundComplete,
+  roundToFill,
   newMatch,
   parseScore,
   reopenMatch,
@@ -252,5 +255,56 @@ describe('the match that follows', () => {
         { id: 'n3', name: 'Dina', scores: Array(10).fill(null) },
       ],
     })
+  })
+})
+
+describe('where a match stands in its rounds', () => {
+  const scored = (...rows: (number | null)[][]) =>
+    rows.reduce(
+      (built, scores, player) =>
+        scores.reduce<Match>(
+          (now, score, round) => setScore(now, ['a', 'b'][player], round + 1, score),
+          built,
+        ),
+      setRoundCount(match(), 3),
+    )
+
+  it('says a round is complete once every player has a score in it', () => {
+    const subject = scored([1, 2], [3, null])
+
+    expect([1, 2, 3].map((round) => isRoundComplete(subject, round))).toEqual([true, false, false])
+  })
+
+  it('says whether a later round holds a score', () => {
+    const subject = scored([1, null], [null, 0])
+
+    expect([1, 2, 3].map((round) => hasScoreAfter(subject, round))).toEqual([true, false, false])
+  })
+
+  it('has its first round to fill before the first score', () => {
+    expect(roundToFill(scored())).toBe(1)
+  })
+
+  it('has the newest round with a score to fill while a player is missing in it', () => {
+    expect(roundToFill(scored([1, 2], [3]))).toBe(2)
+    // One left open further back, as for a player who came later, is not asked for again.
+    expect(roundToFill(scored([1, 2], [null, 4]))).toBe(3)
+  })
+
+  it('goes on to the next round once the newest is complete', () => {
+    expect(roundToFill(scored([1], [3]))).toBe(2)
+  })
+
+  it('has no round to fill after the last one, or once the match has ended', () => {
+    expect(roundToFill(scored([1, 2, 3], [4, 5, 6]))).toBeNull()
+    expect(roundToFill(endMatch(scored([1], [2])))).toBeNull()
+  })
+})
+
+describe('a player who is added with a name', () => {
+  it('has it from the start, cleaned and cut as a rename would', () => {
+    const added = addPlayer(match(), 'c', `Bi\u202Emo${'o'.repeat(30)}`)
+
+    expect(added.players[2].name).toBe(`Bimo${'o'.repeat(20)}`)
   })
 })
