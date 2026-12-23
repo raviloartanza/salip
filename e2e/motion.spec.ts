@@ -8,6 +8,7 @@ import {
   isTouch,
   leaveScores,
   openTable,
+  pad,
   risen,
   seed,
   standings,
@@ -55,6 +56,100 @@ const THREE: [string, ...number[]][] = [
   ['Dina', 20],
   ['Bimo', 10],
 ]
+
+/** Holds everything that moves half way: CSS and browser animations, and GSAP's with the clock. */
+const holdMidway = (page: Page) =>
+  page.evaluate(() =>
+    document.getAnimations().forEach((animation) => {
+      animation.pause()
+      animation.currentTime = Number(animation.effect!.getComputedTiming().activeDuration) / 2
+    }),
+  )
+
+const stopClock = async (page: Page) =>
+  page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100)
+
+/** To a match with scores on the Table, with the clock in the test's hands. */
+async function table(page: Page) {
+  await seed(page, THREE)
+  await page.clock.install()
+  await openTable(page)
+  // The motion arrives when the browser is idle.
+  await page.waitForLoadState('networkidle')
+}
+
+test('takes a score at once while the frame travels, the rows settle, and a round comes in', async ({
+  page,
+}) => {
+  test.skip(isTouch(), 'the pad writes there')
+  const errors = errorsOf(page)
+  await table(page)
+  const grid = page.locator('.table-scroll')
+  await cell(page, 'Raka', 1).click()
+
+  // The frame travels.
+  await cell(page, 'Bimo', 2).click()
+  await holdMidway(page)
+  await page.keyboard.type('50')
+  await expect(cell(page, 'Bimo', 2)).toHaveValue('50')
+
+  // The next round settles this one, and Bimo's row climbs past the others.
+  await stopClock(page)
+  await cell(page, 'Raka', 3).click({ force: true })
+  await expect(grid).toHaveAttribute('data-motion')
+  await page.keyboard.type('7')
+  await expect(cell(page, 'Raka', 3)).toHaveValue('7')
+
+  // A settle while one is running sends it to its end.
+  await cell(page, 'Dina', 2).click({ force: true })
+  await page.keyboard.type('90')
+  await expect(cell(page, 'Dina', 2)).toHaveValue('90')
+  await page.clock.runFor(1000)
+  await expect(grid).not.toHaveAttribute('data-motion')
+
+  // A round's column comes in under its cover, which takes no press.
+  await stopClock(page)
+  await button(page, 'More rounds').click()
+  await expect(page.locator('.open-cover').first()).toBeVisible()
+  await cell(page, 'Raka', 6).click({ force: true })
+  await page.keyboard.type('4')
+  await expect(cell(page, 'Raka', 6)).toHaveValue('4')
+  await page.clock.runFor(1000)
+
+  await expect(page.locator('[data-motion], .open-cover, .row-ghost')).toHaveCount(0)
+  await expect(cell(page, 'Raka', 6)).toHaveValue('4')
+  expect(errors).toEqual([])
+})
+
+test('takes a score from the pad at once while it rises, and while the rows settle', async ({
+  page,
+}) => {
+  test.skip(!isTouch(), 'a laptop types')
+  const errors = errorsOf(page)
+  await table(page)
+  const key = (name: string) => pad(page).getByRole('button', { name, exact: true })
+
+  // The pad rises.
+  await cell(page, 'Bimo', 2).tap()
+  await holdMidway(page)
+  await key('5').tap({ force: true })
+  await key('0').tap({ force: true })
+  await expect(cell(page, 'Bimo', 2)).toHaveValue('50')
+  await page.clock.runFor(1000)
+
+  // Another round settles this one: the frame travels back while Bimo's row climbs.
+  await stopClock(page)
+  await cell(page, 'Raka', 1).tap({ force: true })
+  await expect(page.locator('.table-scroll')).toHaveAttribute('data-motion')
+  await holdMidway(page)
+  await key('7').tap({ force: true })
+  await expect(cell(page, 'Raka', 1)).toHaveValue('7')
+  await page.clock.runFor(1000)
+
+  await expect(page.locator('[data-motion]')).toHaveCount(0)
+  await expect(cell(page, 'Raka', 1)).toHaveValue('7')
+  expect(errors).toEqual([])
+})
 
 test('a player is removed without the table scrolling or cutting off its rows', async ({ page }) => {
   await seed(page, THREE)
