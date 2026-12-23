@@ -55,6 +55,14 @@ function size(fields: HTMLInputElement[]): number | null {
 
 export function fitNames(board: Element) {
   const fields = [...board.querySelectorAll<HTMLInputElement>('input[data-name]')]
+  // A browser gives both widths in whole pixels, and cuts a name that is over its field by a part
+  // of one: with a pixel less room while the names are measured, that one is found too.
+  for (const field of fields) field.style.borderInlineEndWidth = '1px'
+  fit(fields)
+  for (const field of fields) field.style.borderInlineEndWidth = ''
+}
+
+function fit(fields: HTMLInputElement[]) {
   for (const field of fields) field.style.fontSize = ''
   const shared = size(fields)
   // Said on the table, for the stylesheet: a rank on a phone is no larger than the names.

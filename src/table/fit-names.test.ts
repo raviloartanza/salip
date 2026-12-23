@@ -13,8 +13,9 @@ function board(...names: string[]) {
   fields.forEach((field, i) => {
     field.value = names[i]
     Object.defineProperties(field, {
-      clientWidth: { get: () => 160 },
+      clientWidth: { get: () => 160, configurable: true },
       scrollWidth: {
+        configurable: true,
         get: () => {
           const stretch = parseFloat(field.style.fontStretch || '100')
           const spaces = field.value.split(' ').length - 1
@@ -69,6 +70,24 @@ describe('the names on the board', () => {
     expect(parseFloat(narrowed)).toBeGreaterThan(0)
     expect(parseFloat(narrowed)).toBeLessThan(parseFloat(narrowest))
     expect(fields[1].scrollWidth).toBe(fields[1].clientWidth)
+  })
+
+  // A browser gives both widths in whole pixels, and cuts a name for a part of one.
+  it('are narrowed where the letters are over their field by less than a pixel', () => {
+    const { table, fields } = board('Raka')
+    const [field] = fields
+    const room = () => 160 - (parseFloat(field.style.borderInlineEndWidth) || 0)
+    const letters = () => (160.3 * parseFloat(field.style.fontStretch || '100')) / 100
+    Object.defineProperties(field, {
+      clientWidth: { get: room, configurable: true },
+      scrollWidth: { get: () => Math.max(room(), Math.round(letters())), configurable: true },
+    })
+
+    fitNames(table)
+
+    expect(letters()).toBeLessThanOrEqual(160)
+    // What the measure was taken with is gone.
+    expect(field.style.borderInlineEndWidth).toBe('')
   })
 
   it('take their width back when they get shorter', () => {

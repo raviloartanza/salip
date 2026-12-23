@@ -362,6 +362,13 @@
     }
   }
 
+  /* At 320 px a name of 12 letters needs the last pixels beside it. */
+  @media (width < 22.5rem) {
+    .board-table .name-field > input {
+      padding-inline: 0.125rem;
+    }
+  }
+
   .board-table tr[data-add] .name {
     @variant md {
       font-size: min(var(--large), 1.75rem);

@@ -602,7 +602,7 @@
     }
 
     .card {
-      max-height: calc(100dvh - 4rem);
+      max-height: calc(100dvh - 5rem);
     }
   }
 }
