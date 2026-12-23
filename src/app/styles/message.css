@@ -32,6 +32,12 @@
       color: var(--color-accent-text);
     }
 
+    /* It stands clear of the line under the board that names the next step, which the same press
+       may just have brought. */
+    body:has(.window:not([inert]) .board-status .hint) & {
+      margin-bottom: 1.75rem;
+    }
+
     /* The score pad is at the foot: the message stands under the bar then. */
     body:has(.score-pad) & {
       inset: calc(5rem + env(safe-area-inset-top)) auto auto 1rem;

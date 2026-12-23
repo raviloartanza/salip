@@ -34,6 +34,7 @@ import { IconButton } from '@/ui/button'
 import type { Said } from '@/ui/message'
 import { AddRow } from './add-row'
 import { type Cell, tabStop } from './cells'
+import { useFittedNames } from './fit-names'
 import { type Entry, press, type PadKey } from './pad'
 import { type CellHandlers, PlayerRow } from './player-row'
 import { ScorePad } from './score-pad'
@@ -169,6 +170,8 @@ export function Board({
   // With no score being written, the round whose turn it is stays in view, or once none is left, the
   // last one that holds a score. It is brought there as the turn moves on, and not as the cursor
   // leaves a score.
+  useFittedNames(scroller, match.players.map((player) => player.name).join('\n'))
+
   useLayoutEffect(() => {
     if (shown && !active) showRound(scroller.current!, filled ?? lastScoredRound(match))
     // eslint-disable-next-line react-hooks/exhaustive-deps

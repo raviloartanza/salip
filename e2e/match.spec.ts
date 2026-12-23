@@ -7,6 +7,7 @@ import {
   enter,
   errorsOf,
   inCard,
+  isPhone,
   isTouch,
   leaveScores,
   message,
@@ -157,6 +158,86 @@ test('keeps the active score in view, above the score pad and between the fixed 
     await page.keyboard.press('ArrowLeft')
     expect(await seen()).toBe(true)
   }
+})
+
+test('rests a round flush beside the names, however it was scrolled', async ({ page }) => {
+  // Where a phone's columns leave a round the least room.
+  if (isPhone()) await page.setViewportSize({ width: 320, height: 640 })
+  await seed(page, [['Dina'], ['Raka']], { roundCount: 20 })
+  await openTable(page)
+  const board = page.locator('.board-scroll')
+
+  await board.evaluate((element) => (element.scrollLeft = 30))
+
+  await expect
+    .poll(() =>
+      board.evaluate((element) => {
+        const names = element.querySelector('thead [data-part="name"]')!.getBoundingClientRect().right
+        const heads = [...element.querySelectorAll('thead [data-col]')]
+        return Math.min(...heads.map((head) => Math.abs(head.getBoundingClientRect().left - names)))
+      }),
+    )
+    .toBeLessThanOrEqual(1)
+})
+
+test('shows names of 8 letters whole on the board, where the rows are tall', async ({ page }) => {
+  if (isPhone()) await page.setViewportSize({ width: 320, height: 640 })
+  await seed(page, [
+    ['Muhammad', 2],
+    ['Wulandar', 1],
+  ])
+  await openTable(page)
+
+  await expect
+    .poll(() =>
+      page
+        .locator('.board-table input[data-name]')
+        .evaluateAll((fields) =>
+          (fields as HTMLInputElement[])
+            .filter((field) => field.scrollWidth > field.clientWidth)
+            .map((field) => field.value),
+        ),
+    )
+    .toEqual([])
+})
+
+test('keeps a message clear of the line that names the next step', async ({ page }) => {
+  await seed(page, [
+    ['Dina', 2],
+    ['Raka', 1],
+  ])
+  await openTable(page)
+  await inCard(page, 'Match', 'button', 'Empty')
+  const hint = page.getByText('Name your players, then enter round 1.')
+  await expect(hint).toBeVisible()
+
+  // Once it has slid in.
+  await expect
+    .poll(async () => {
+      const [over, under] = [await message(page).boundingBox(), await hint.boundingBox()]
+      return over!.x >= 0 && over!.y + over!.height <= under!.y
+    })
+    .toBe(true)
+})
+
+test('shows the largest total and distance whole in their column', async ({ page }) => {
+  await seed(page, [['Dina', 1000], ['Bimo', ...Array(10).fill(-99999)]], { roundCount: 10 })
+  await openTable(page)
+  const total = page.locator('.board-table tbody tr[data-player] [data-part="total"]').last()
+  await expect(total).toContainText('1000990 behind')
+
+  const spill = () =>
+    total.evaluate((cell) => {
+      const room = cell.getBoundingClientRect()
+      return [...cell.querySelectorAll('.total-figure, .distance')].filter((text) => {
+        const range = document.createRange()
+        range.selectNodeContents(text)
+        const box = range.getBoundingClientRect()
+        return box.left < room.left - 0.5 || box.right > room.right + 0.5
+      }).length
+    })
+
+  await expect.poll(spill).toBe(0)
 })
 
 test('follows what another tab does', async ({ page, context }) => {

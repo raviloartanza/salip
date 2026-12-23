@@ -69,6 +69,12 @@
     scrollbar-color: var(--color-field) transparent;
     scrollbar-width: thin;
     container-type: size;
+
+    /* A phone's name column is what the others leave. Percentages are of the scroller itself here,
+       where `100cqw` would be of what holds it. */
+    @media (width < 48rem) {
+      scroll-padding-left: calc(100% - var(--total) - var(--round));
+    }
   }
 
   .board-table {
@@ -304,7 +310,9 @@
     font-weight: 700;
     white-space: nowrap;
 
+    /* −999990 keeps inside its column, however tall the row. */
     &[data-long] {
+      font-size: min(var(--large), var(--total) * 0.28);
       font-stretch: 62%;
     }
 
@@ -318,43 +326,34 @@
   .distance {
     font-size: var(--text-sm);
     white-space: nowrap;
+
+    &[data-long] {
+      font-stretch: 62%;
+    }
   }
 
-  /* A phone's columns leave a name little room: it is set narrower there, and on the narrowest
-     screens narrower still. */
   @media (width < 48rem) {
-    .board-table .name {
-      font-stretch: 85%;
-
-      &[data-mid] {
-        font-stretch: 72%;
-      }
-
-      &[data-long] {
-        font-stretch: 62%;
-      }
-    }
-
     .board-table .name-field {
       margin-inline: 0.125rem;
 
       & > input {
         padding-inline: 0.25rem;
       }
+
+      /* Nothing typed yet: "Player 8" has a narrow column to stand in whole. */
+      & > input:placeholder-shown {
+        font-stretch: 62%;
+      }
+    }
+
+    /* A tall row would make the letters too large for a phone's name column: no larger than
+       leaves a name of 8 letters whole, at its narrowest. */
+    .board-table .name {
+      font-size: min(var(--large), var(--name) * 0.21);
     }
 
     .board-table tr[data-add] .name {
       font-size: var(--text-base);
-    }
-  }
-
-  @media (width < 22.5rem) {
-    .board-table .name {
-      font-stretch: 70%;
-
-      &[data-mid] {
-        font-stretch: 62%;
-      }
     }
   }
 
@@ -371,21 +370,6 @@
     align-items: center;
     font-size: var(--large);
     font-weight: 700;
-
-    &[data-mid] {
-      font-stretch: 80%;
-    }
-
-    &[data-long] {
-      font-stretch: 65%;
-    }
-  }
-
-  /* On the laptop a name has room for a few letters more. */
-  .board-table .name[data-mid] {
-    @variant lg {
-      font-stretch: 100%;
-    }
   }
 
   /* The name itself; being typed, it stands on a flap in the field's colour, which opens from the

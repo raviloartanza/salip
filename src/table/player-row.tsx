@@ -79,12 +79,7 @@ export function PlayerRow({
         )}
       </td>
       <th scope="row" data-part="name">
-        {/* A longer name is set narrower before any of it is cut. */}
-        <div
-          className="name"
-          data-long={player.name.length > 12 || undefined}
-          data-mid={(player.name.length > 8 && player.name.length <= 12) || undefined}
-        >
+        <div className="name">
           <NameField
             data-name
             aria-label={`Name of player ${number}`}
@@ -138,7 +133,11 @@ export function PlayerRow({
         <div data-total className="total-figure" data-long={shownTotal.length > 5 || undefined}>
           <Flap value={shownTotal} set="end" />
         </div>
-        <div data-distance className="distance">
+        <div
+          data-distance
+          className="distance"
+          data-long={(!leader && distance !== null && formatScore(distance).length > 5) || undefined}
+        >
           {distance !== null &&
             (leader ? (
               ended ? (
