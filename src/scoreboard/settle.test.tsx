@@ -106,6 +106,24 @@ describe('a settle on the Scoreboard', () => {
     expect(pictured()).toEqual(['Dina', 'Raka'])
   })
 
+  it('plays a rename that arrives during a settle from the standings the settle was for', () => {
+    const view = render(<Scoreboard snapshot={before} />)
+    view.rerender(<Scoreboard snapshot={after} />)
+    // The same match and the same scores, with one name changed.
+    const renamed = {
+      ...after,
+      standings: after.standings.map((row) =>
+        row.name === 'Dina' ? { ...row, name: 'Dinda' } : row,
+      ),
+    }
+
+    view.rerender(<Scoreboard snapshot={renamed} />)
+
+    expect(playing).toBe(1)
+    expect([played!.from, played!.to]).toEqual([after, renamed])
+    expect(standings()).toEqual(['Dinda', 'Raka'])
+  })
+
   it('plays what settled while the view was away, after the time it is given', () => {
     const memory = createMemory()
     memory.set(before)
