@@ -131,6 +131,13 @@ export const isRoundComplete = (match: Match, round: number): boolean =>
 export const hasScoreAfter = (match: Match, round: number): boolean =>
   match.players.some((player) => player.scores.slice(round).some((score) => score !== null))
 
+/** The last round that holds a score: 1 where there is none. */
+export function lastScoredRound(match: Match): number {
+  let round = match.roundCount
+  while (round > 1 && !hasScoreAfter(match, round - 1)) round--
+  return round
+}
+
 /**
  * The round whose turn it is: the newest one with a score while a player is missing in it, or else
  * the one after it. Null after the last round, and once the match has ended.

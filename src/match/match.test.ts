@@ -7,6 +7,7 @@ import {
   hasScore,
   hasScoreAfter,
   isRoundComplete,
+  lastScoredRound,
   roundToFill,
   newMatch,
   parseScore,
@@ -279,6 +280,11 @@ describe('where a match stands in its rounds', () => {
     const subject = scored([1, null], [null, 0])
 
     expect([1, 2, 3].map((round) => hasScoreAfter(subject, round))).toEqual([true, false, false])
+  })
+
+  it('knows the last round that holds a score, the first where none does', () => {
+    expect(lastScoredRound(scored())).toBe(1)
+    expect(lastScoredRound(scored([1, null, 3], [2]))).toBe(3)
   })
 
   it('has its first round to fill before the first score', () => {

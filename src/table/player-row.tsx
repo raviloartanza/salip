@@ -79,7 +79,12 @@ export function PlayerRow({
         )}
       </td>
       <th scope="row" data-part="name">
-        <div className="name" data-long={player.name.length > 12 || undefined}>
+        {/* A longer name is set narrower before any of it is cut. */}
+        <div
+          className="name"
+          data-long={player.name.length > 12 || undefined}
+          data-mid={(player.name.length > 8 && player.name.length <= 12) || undefined}
+        >
           <NameField
             data-name
             aria-label={`Name of player ${number}`}

@@ -68,6 +68,11 @@
       --name: 17.5rem;
       --total: 10.5rem;
     }
+
+    /* A phone on its side has little height for the rows. */
+    @media (orientation: landscape) and (height <= 30rem) {
+      --head: 2rem;
+    }
   }
 
   .board-table {
@@ -313,6 +318,10 @@
     .board-table .name {
       font-stretch: 85%;
 
+      &[data-mid] {
+        font-stretch: 72%;
+      }
+
       &[data-long] {
         font-stretch: 62%;
       }
@@ -334,6 +343,10 @@
   @media (width < 22.5rem) {
     .board-table .name {
       font-stretch: 70%;
+
+      &[data-mid] {
+        font-stretch: 62%;
+      }
     }
   }
 
@@ -351,8 +364,19 @@
     font-size: var(--large);
     font-weight: 700;
 
+    &[data-mid] {
+      font-stretch: 80%;
+    }
+
     &[data-long] {
-      font-stretch: 70%;
+      font-stretch: 65%;
+    }
+  }
+
+  /* On the laptop a name has room for a few letters more. */
+  .board-table .name[data-mid] {
+    @variant lg {
+      font-stretch: 100%;
     }
   }
 
@@ -442,8 +466,10 @@
     line-height: 1.1;
     --flap-ground: var(--ground);
 
+    /* The longest scores, as −99999, fit the narrowest column. */
     &[data-long] {
-      font-stretch: 70%;
+      font-size: min(var(--figure), 1.125rem);
+      font-stretch: 62%;
     }
 
     & > input {

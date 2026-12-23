@@ -17,6 +17,7 @@ import {
   countPlayerScores,
   hasScoreAfter,
   isRoundComplete,
+  lastScoredRound,
   parseScore,
   removePlayer,
   renamePlayer,
@@ -165,10 +166,11 @@ export function Board({
     if (field) reveal(scroller.current!, field)
   }, [padOpen, active, snapshot])
 
-  // With no score being written, the round whose turn it is stays in view. It is brought there as
-  // the turn moves on, and not as the cursor leaves a score.
+  // With no score being written, the round whose turn it is stays in view, or once none is left, the
+  // last one that holds a score. It is brought there as the turn moves on, and not as the cursor
+  // leaves a score.
   useLayoutEffect(() => {
-    if (shown && !active && filled !== null) showRound(scroller.current!, filled)
+    if (shown && !active) showRound(scroller.current!, filled ?? lastScoredRound(match))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, filled, match.roundCount])
 
