@@ -7,19 +7,22 @@ import { setStretch } from '@/ui/stretch'
 
 const NARROWEST = 62
 const STEP = 4
-/** The most a name was before the rows grew past it: what was whole at that size is whole still. */
-const WHOLE = 40
+/** How small the names go before one is cut, on a laptop or tablet and on a phone, in px. */
+const SMALLEST = 28
+const SMALLEST_ON_PHONE = 20
 /** What the button at the end of a row takes of its name's field, under a pointer that hovers. */
 const BUTTON = '2.75rem'
 
 const cut = (field: HTMLElement) => field.scrollWidth > field.clientWidth
 
 /**
- * Where a name is too long at its narrowest, the names go a size smaller, down to the size up to
- * which it was whole before. The size does not change as a pointer brings a row's button to its end.
+ * Where a name is too long at its narrowest, all names go a size smaller, down to the smallest there
+ * is. The size does not change as a pointer brings a row's button to its end. Returns the size they
+ * came to, or null where they keep their row's.
  */
-function size(fields: HTMLInputElement[]) {
+function size(fields: HTMLInputElement[]): number | null {
   const hovers = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
+  const smallest = window.matchMedia?.('(width < 48rem)').matches ? SMALLEST_ON_PHONE : SMALLEST
   for (const field of fields) {
     setStretch(field, NARROWEST)
     const button = field.closest('.name')?.querySelector<HTMLElement>('.remove')
@@ -30,7 +33,7 @@ function size(fields: HTMLInputElement[]) {
     const style = getComputedStyle(field)
     const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
     const given = parseFloat(style.fontSize)
-    const least = Math.min(given, WHOLE)
+    const least = Math.min(given, smallest)
     const room = (field.clientWidth - padding) / (field.scrollWidth - padding)
     return { field, least, size: Math.max(least, Math.floor(given * room)) }
   })
@@ -47,12 +50,17 @@ function size(fields: HTMLInputElement[]) {
     if (long.length) field.style.fontSize = `${shared}px`
     field.style.width = ''
   }
+  return long.length ? shared : null
 }
 
 export function fitNames(board: Element) {
   const fields = [...board.querySelectorAll<HTMLInputElement>('input[data-name]')]
   for (const field of fields) field.style.fontSize = ''
-  size(fields)
+  const shared = size(fields)
+  // Said on the table, for the stylesheet: a rank on a phone is no larger than the names.
+  const table = fields[0]?.closest('table')
+  if (shared === null) table?.style.removeProperty('--names')
+  else table?.style.setProperty('--names', `${shared}px`)
   for (const field of fields) setStretch(field, null)
   let long = fields
   for (let stretch = 100; stretch > NARROWEST; ) {

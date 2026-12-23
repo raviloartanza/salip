@@ -111,9 +111,11 @@ function rows(size: number, ...names: string[]) {
 const sizes = (fields: HTMLInputElement[]) => fields.map((field) => field.style.fontSize)
 
 describe('a name in a row grown large', () => {
-  const pointer = (hovers: boolean) =>
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: hovers && query.includes('hover') }))
-  beforeEach(() => pointer(false))
+  const screen = ({ hovers = false, phone = false } = {}) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: (hovers && query.includes('hover')) || (phone && query.includes('width')),
+    }))
+  beforeEach(() => screen())
   afterEach(() => {
     vi.unstubAllGlobals()
     document.body.innerHTML = ''
@@ -142,25 +144,59 @@ describe('a name in a row grown large', () => {
     expect(whole()).toEqual([true, true])
   })
 
-  it('is set no smaller than 40 px, and is cut from there on', () => {
-    const { table, fields } = rows(56, 'Christopher Alexander')
+  it('is set no smaller than 28 px, and is cut from there on', () => {
+    const { table, fields } = rows(56, 'Christopher Alexander the Great')
 
     fitNames(table)
 
-    expect(sizes(fields)).toEqual(['40px'])
+    expect(sizes(fields)).toEqual(['28px'])
     expect(stretches(fields)).toEqual(['62%'])
   })
 
-  it('takes no size under the one its row gives it, where that is under 40 px', () => {
-    const { table, fields } = rows(32, 'Christopher Alexander')
+  // 40 px would cut it, and a phone's or a tablet's column has no room for more.
+  it('goes under 40 px before it is cut', () => {
+    const { table, fields, whole } = rows(56, 'Christopher Alex')
 
     fitNames(table)
 
-    expect(parseFloat(sizes(fields)[0] || '32')).toBe(32)
+    expect(parseFloat(sizes(fields)[0])).toBeLessThan(40)
+    expect(whole()).toEqual([true])
+  })
+
+  it('is set no smaller than 20 px on a phone', () => {
+    screen({ phone: true })
+    const { table, fields } = rows(32, 'Christopher Alexander the Great of Macedon')
+
+    fitNames(table)
+
+    expect(sizes(fields)).toEqual(['20px'])
+  })
+
+  it('takes no size under the one its row gives it, where that is under 28 px', () => {
+    const { table, fields } = rows(24, 'Christopher Alexander the Great')
+
+    fitNames(table)
+
+    expect(parseFloat(sizes(fields)[0] || '24')).toBe(24)
+  })
+
+  // A rank on a phone is no larger than the names (DESIGN.md, Typography).
+  it('says the size the names have come to, which a rank on a phone keeps to', () => {
+    screen({ phone: true })
+    const { table, fields } = rows(32, 'Raka', 'Christopher Alexander')
+
+    fitNames(table)
+
+    expect(table.style.getPropertyValue('--names')).toBe(sizes(fields)[0])
+
+    fields[1].value = 'Dina'
+    fitNames(table)
+
+    expect(table.style.getPropertyValue('--names')).toBe('')
   })
 
   it('leaves room for the button that a hovering pointer brings to its row', () => {
-    pointer(true)
+    screen({ hovers: true })
     const { table, fields } = rows(56, 'Maharani')
 
     fitNames(table)
