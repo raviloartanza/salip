@@ -18,12 +18,16 @@ const morph = vi.hoisted(() => ({
   whenDone: (done: () => void) => void (morph.done = done),
 }))
 const built = vi.hoisted(() => vi.fn())
+const finished = vi.hoisted(() => vi.fn())
 const pictured = vi.hoisted(() => ({ players: 2 }))
 
 vi.mock('./morph', () => ({
-  buildMorph: (options: unknown) => {
+  drawMorph: (options: unknown) => {
     built(options)
-    return morph
+    return () => {
+      finished()
+      return morph
+    }
   },
 }))
 vi.mock('./pictures', () => ({
@@ -34,7 +38,7 @@ vi.mock('./tokens', () => ({ tokens: () => ({}) }))
 
 beforeEach(() => {
   vi.useFakeTimers({
-    toFake: ['requestAnimationFrame', 'setTimeout', 'clearTimeout'],
+    toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'],
   })
   morph.at = 0
   pictured.players = 2
@@ -76,6 +80,33 @@ describe('a change of window', () => {
     expect(morph.play).toHaveBeenCalledWith(true)
   })
 
+  // Drawing the stage and setting it in motion are each about what a frame of a slow phone holds.
+  it('draws the stage in one frame, and sets it going in the next', () => {
+    const { root } = change()
+    const frame = () => act(() => void vi.advanceTimersByTime(17))
+
+    frame()
+
+    expect(built).toHaveBeenCalled()
+    expect(finished).not.toHaveBeenCalled()
+    expect(root.dataset.morph).toBe('preparing')
+
+    frame()
+
+    expect(root.dataset.morph).toBe('playing')
+  })
+
+  it('takes away a stage that was drawn and never set going', () => {
+    const { root, view } = change()
+    act(() => void vi.advanceTimersByTime(17))
+
+    view.unmount()
+    next()
+
+    expect(root.querySelector('.morph')).toBeNull()
+    expect(finished).not.toHaveBeenCalled()
+  })
+
   // After a round the board under the stage already shows what has settled.
   it('stands over a board that was redrawn before anything of it is painted', async () => {
     const root = document.body.appendChild(document.createElement('div'))
@@ -94,6 +125,7 @@ describe('a change of window', () => {
     await act(async () => {})
 
     expect(built).toHaveBeenCalledWith(expect.objectContaining({ board: drawn }))
+    expect(root.dataset.morph).toBe('playing')
   })
 
   it('stands the rows up towards the Scoreboard', () => {

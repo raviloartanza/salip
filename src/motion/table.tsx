@@ -309,7 +309,7 @@ export function TableMotion({
         end.current?.()
         // A board that is not seen to change costs frames and nothing else.
         const unseen =
-          !board || board.dataset.still !== undefined || board.closest('[inert]') !== null
+          !board || board.dataset.still !== undefined || board.closest('[data-behind]') !== null
         if (!unseen) before.current = shoot(board, next, was)
         settled = scoresOf(next.match)
       })

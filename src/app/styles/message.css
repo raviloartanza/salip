@@ -34,7 +34,7 @@
 
     /* It stands clear of the line under the board that names the next step, which the same press
        may just have brought. */
-    body:has(.window:not([inert]) .board-status .hint) & {
+    body:has(.window:not([inert], [data-behind]) .board-status .hint) & {
       margin-bottom: 1.75rem;
     }
 
@@ -45,7 +45,7 @@
 
     /* A phone's Table has Undo and the main button under the board, which it keeps clear of. */
     @media (width < 48rem) {
-      body:has(.window:not([inert]) .station):not(:has(.score-pad)) & {
+      body:has(.window:not([inert], [data-behind]) .station):not(:has(.score-pad)) & {
         inset: auto auto calc(7.5rem + env(safe-area-inset-bottom)) 1rem;
       }
     }

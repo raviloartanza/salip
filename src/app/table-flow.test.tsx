@@ -79,7 +79,7 @@ const under = (player: number) =>
   document.querySelectorAll('tbody tr[data-player] [data-distance]')[player].textContent
 /** Which window the operator has in view. */
 const inView = () =>
-  document.querySelector('.window:not([inert]) main')!.getAttribute('aria-label')
+  document.querySelector('.window:not([inert], [data-behind]) main')!.getAttribute('aria-label')
 
 describe('the bar', () => {
   it('has three parts, each with its present value', async () => {

@@ -4,7 +4,7 @@
 // rows, and on the way back the rows stand up (morph.ts). Here is when it is built, what sets its
 // time, and when it is over.
 import { type RefObject, useLayoutEffect, useRef } from 'react'
-import { buildMorph, type Morph } from './morph'
+import { drawMorph, type Morph } from './morph'
 import { type Board, boardOf, standingsOf } from './pictures'
 import { tokens } from './tokens'
 
@@ -46,6 +46,13 @@ export function WindowMotion({
     // The window that comes is laid out, and is not seen until the stage stands over both.
     root.dataset.morph = 'preparing'
     let morph: Morph | null = null
+    let stage: HTMLElement | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let frame = 0
+    let live = true
+    /** Once what has been asked of the page is on the screen, or laid out to go there. */
+    const later = (task: () => void) =>
+      void (frame = requestAnimationFrame(() => (timer = setTimeout(task))))
     const end = () => done.current()
 
     apply.current = () => {
@@ -62,11 +69,11 @@ export function WindowMotion({
       const standings = standingsOf(root)
       const lying = first.current.board ?? boardOf(root)
       if (!standings?.sides.size || !lying) return end()
-      const stage = root.appendChild(document.createElement('div'))
+      stage = root.appendChild(document.createElement('div'))
       stage.className = 'morph'
       stage.setAttribute('aria-hidden', 'true')
       stage.inert = true
-      morph = buildMorph({
+      const finish = drawMorph({
         stage,
         windows: root,
         standings,
@@ -74,18 +81,20 @@ export function WindowMotion({
         lying: first.current.to === 'table',
         tokens: tokens(),
       })
-      morph.whenDone(end)
-      root.dataset.morph = 'playing'
-      apply.current()
+      const start = () => {
+        morph = finish()
+        morph.whenDone(end)
+        root.dataset.morph = 'playing'
+        apply.current()
+      }
+      if (first.current.board) start()
+      else later(start)
     }
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let frame = 0
-    let live = true
     // A board that was redrawn as this began is covered before it is painted: by the end of this
     // turn the Scoreboard has drawn what it stands over it with. Otherwise it is once the press has
     // been answered on the screen, and all that comes with it is laid out.
     if (first.current.board) queueMicrotask(() => live && build())
-    else frame = requestAnimationFrame(() => (timer = setTimeout(build)))
+    else later(build)
 
     // Drawn for this size and this tab, and for what is on it: a press or a key that is not the
     // toggle's takes it to its end.
@@ -107,6 +116,7 @@ export function WindowMotion({
       document.removeEventListener('visibilitychange', hidden)
       delete holding.moved
       morph?.remove()
+      stage?.remove()
       delete root.dataset.morph
     }
   }, [windowsRef, handRef])

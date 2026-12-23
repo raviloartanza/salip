@@ -230,7 +230,9 @@ export function Application() {
             className="window"
             data-arriving={change?.to === 'table' || undefined}
             data-away={(inView !== 'table' && !change) || undefined}
-            inert={inView !== 'table'}
+            // Never `inert`, which styles everything in it anew: 100 ms of a slow phone's time,
+            // in the first frame of the change (src/app/styles/windows.css).
+            data-behind={inView !== 'table' || undefined}
           >
             <TableWindow
               store={store}

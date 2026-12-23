@@ -22,8 +22,22 @@
     flex-direction: column;
     background-color: var(--color-field);
 
+    /* Behind the Scoreboard and on the screen only while the windows change: a press on it lands
+       on this sheet, and on nothing in it. */
+    &[data-behind]::after {
+      content: "";
+      position: absolute;
+      z-index: 29;
+      inset: 0;
+    }
+
+    /*
+     * Away, what is in it is not rendered, takes no focus, and no screen reader finds it, and the
+     * Scoreboard lies over its ground. Not `visibility`, which is inherited: every element of the
+     * Table would be styled anew as it comes back.
+     */
     &[data-away] {
-      visibility: hidden;
+      z-index: -1;
       content-visibility: hidden;
     }
   }
@@ -47,6 +61,11 @@
     & > .window .score-pad {
       opacity: 0;
     }
+  }
+
+  /* Drawn a frame before it is set where it starts. */
+  .windows[data-morph="preparing"] > .morph {
+    opacity: 0;
   }
 
   .morph {

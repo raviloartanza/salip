@@ -57,20 +57,20 @@ type Copy = { player: Player; holder: HTMLElement; offset: () => number }
 
 const figure = (rank: number | null) => (rank === null ? '' : String(rank))
 
-/** Plays one settle on `board`. Returns what takes the stage away again. */
-function playSettle(
+/** A settle that stands ready: unseen, then over the board, then in motion. */
+type Staged = { show(): void; play(): void; remove(): void }
+
+/** Draws the stage of one settle on `board`, unseen. None where there is nothing to draw it on. */
+function stageSettle(
   board: HTMLElement,
   from: Snapshot,
   to: Snapshot,
   done: () => void,
-): () => void {
+): Staged | null {
   const before = board.querySelector<HTMLElement>(':scope > .before > .blocks')
   const after = board.querySelector<HTMLElement>(':scope > .blocks')
   // Zoomed in past what fits, the blocks scroll, and nothing is drawn over them.
-  if (!before || !after || after.scrollWidth > after.clientWidth + 1) {
-    done()
-    return () => {}
-  }
+  if (!before || !after || after.scrollWidth > after.clientWidth + 1) return null
   const tokens = motionTokens()
   const { quick, step, travel } = tokens
   const origin = board.getBoundingClientRect()
@@ -88,6 +88,9 @@ function playSettle(
   stage.className = 'stage'
   stage.setAttribute('aria-hidden', 'true')
   stage.inert = true
+  // Unseen while it is drawn: laid out in this frame, and painted in one of its own. Not by
+  // `visibility`, which is inherited: all of it would be styled anew as it shows.
+  stage.style.opacity = '0'
 
   const players = new Map<string, Player>()
   const copies: Copy[] = []
@@ -206,7 +209,7 @@ function playSettle(
 
   // GSAP drives numbers only, and everything on the stage is written from them here: asked to move
   // an element itself, it first reads its styles, which lays the page out again between two writes.
-  const timeline = gsap.timeline({ onUpdate: render, onComplete: done })
+  const timeline = gsap.timeline({ paused: true, onUpdate: render, onComplete: done })
   const writes: (() => void)[] = []
   /** `write` gets the way from 0 to 1, at every frame on which it has moved. */
   const drive = (at: number, duration: number, ease: string, write: (way: number) => void) => {
@@ -365,11 +368,17 @@ function playSettle(
   // As long as the plan says, also where all that remains is to hold still.
   timeline.set({}, {}, plan.duration)
   render()
-  board.dataset.staged = ''
-  return () => {
-    timeline.kill()
-    stage.remove()
-    delete board.dataset.staged
+  return {
+    show() {
+      stage.style.opacity = ''
+      board.dataset.staged = ''
+    },
+    play: () => void timeline.play(),
+    remove() {
+      timeline.kill()
+      stage.remove()
+      delete board.dataset.staged
+    },
   }
 }
 
@@ -396,14 +405,21 @@ export function SettleMotion({
   useGSAP(
     () => {
       if (held) return
-      let remove: (() => void) | null = null
-      // A turn later: what it starts from and ends at has been fitted by then.
-      const wait = gsap.delayedCall(0, () => {
-        remove = playSettle(board.current!, from, to, () => done.current())
+      let staged: Staged | null = null
+      // A frame each to draw the stage, to paint it, and to set it going: together they are a tenth
+      // of a second of a slow phone, which a settle in motion does not get over. The first is also
+      // a turn later, by when what it starts from and ends at has been fitted.
+      let frame = requestAnimationFrame(() => {
+        staged = stageSettle(board.current!, from, to, () => done.current())
+        if (!staged) return done.current()
+        frame = requestAnimationFrame(() => {
+          staged!.show()
+          frame = requestAnimationFrame(() => staged!.play())
+        })
       })
       return () => {
-        wait.kill()
-        remove?.()
+        cancelAnimationFrame(frame)
+        staged?.remove()
       }
     },
     { dependencies: [held], revertOnUpdate: true },

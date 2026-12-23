@@ -81,10 +81,12 @@ type Options = {
 }
 
 /**
- * Draws the stage of one change on `windows` and returns what runs it, at its start: from the
- * Scoreboard to the Table where `lying`, and the other way round where not.
+ * Draws the stage of one change on `windows`: from the Scoreboard to the Table where `lying`, and
+ * the other way round where not. Returns what measures it and returns what runs it, at its start.
+ * The two are each about what a slow phone does in a frame, and a frame between them has the stage
+ * laid out before it is measured.
  */
-export function buildMorph({ stage, windows, standings, board, lying, tokens }: Options): Morph {
+export function drawMorph({ stage, windows, standings, board, lying, tokens }: Options) {
   const travel = tokens.travel * 1000
   const step = tokens.step * 1000
   const quick = tokens.quick * 1000
@@ -104,15 +106,16 @@ export function buildMorph({ stage, windows, standings, board, lying, tokens }: 
   ) => {
     const delay = Math.max(0, Math.min(at, duration - 1))
     const run = Math.max(1, Math.min(length, duration - delay))
-    all.push(
-      target.animate(keyframes, {
-        delay,
-        duration: run,
-        endDelay: duration - delay - run,
-        easing,
-        fill: 'both',
-      }),
-    )
+    const animation = target.animate(keyframes, {
+      delay,
+      duration: run,
+      endDelay: duration - delay - run,
+      easing,
+      fill: 'both',
+    })
+    // Nothing runs until it is told to.
+    animation.pause()
+    all.push(animation)
   }
   /** Between the two ends, in the direction of the change. */
   const turn = <T>(standing: T, row: T): [T, T] => (lying ? [standing, row] : [row, standing])
@@ -246,131 +249,132 @@ export function buildMorph({ stage, windows, standings, board, lying, tokens }: 
     board.rest.style.clipPath = cut
   }
 
-  // All copies are drawn: the names to measure are read at once, and then everything is set.
-  const unmeasured = pending.flatMap(({ parts }) =>
-    parts.flatMap(({ from, to }) => [from, to].filter((drawn) => drawn?.words.room !== undefined)),
-  ) as Drawn[]
-  for (const drawn of unmeasured) drawn.words = measured(drawn)
+  return (): Morph => {
+    // All copies are drawn: the names to measure are read at once, and then everything is set.
+    const unmeasured = pending.flatMap(({ parts }) =>
+      parts.flatMap(({ from, to }) => [from, to].filter((drawn) => drawn?.words.room !== undefined)),
+    ) as Drawn[]
+    for (const drawn of unmeasured) drawn.words = measured(drawn)
 
-  for (const { parts, a, b, delay } of pending) {
-    for (const { mover, from, to } of parts) {
-      // One that only one end has keeps its place on its line.
-      const atA = from && onLine(a, from.words.center)
-      const atB = to && onLine(b, to.words.center)
-      const [start, end] = [atA ?? atB!, atB ?? atA!]
-      const placed = (line: Line, held: { along: number; beside: number }) =>
-        `translate(${line.x}px,${line.y}px) rotate(${line.angle}deg) translate(${held.along}px,${held.beside}px)`
-      animate(
-        mover,
-        [{ transform: placed(a, start) }, { transform: placed(b, end) }],
-        delay,
-        travel,
-        tokens.curves.travel,
-      )
-      /** The size of one end as the other draws it. */
-      const as = (other: Words | undefined, own: Words) =>
-        other
-          ? `scale(${other.length! / (own.length || 1)},${other.size / own.size})`
-          : 'scale(1,1)'
-      for (const [drawn, other, coming] of [
-        [from, to, false],
-        [to, from, true],
-      ] as const) {
-        if (!drawn) continue
-        const own = `scale(1,1) translate(-50%,-50%)`
-        const theirs = `${as(other?.words, drawn.words)} translate(-50%,-50%)`
+    for (const { parts, a, b, delay } of pending) {
+      for (const { mover, from, to } of parts) {
+        // One that only one end has keeps its place on its line.
+        const atA = from && onLine(a, from.words.center)
+        const atB = to && onLine(b, to.words.center)
+        const [start, end] = [atA ?? atB!, atB ?? atA!]
+        const placed = (line: Line, held: { along: number; beside: number }) =>
+          `translate(${line.x}px,${line.y}px) rotate(${line.angle}deg) translate(${held.along}px,${held.beside}px)`
         animate(
-          drawn.span,
-          [{ transform: coming ? theirs : own }, { transform: coming ? own : theirs }],
+          mover,
+          [{ transform: placed(a, start) }, { transform: placed(b, end) }],
           delay,
           travel,
           tokens.curves.travel,
         )
-        // Letters narrow while they fly, and widen as they stop.
-        animate(
-          drawn.span,
-          [{ scale: '1 1' }, { scale: `${NARROWED} 1`, offset: FASTEST }, { scale: '1 1' }],
-          delay,
-          travel,
-          'linear',
-        )
-        // The one gives way to the other as the new ground passes under it.
-        const passed = delay + travel * FASTEST - quick / 2
-        animate(
-          drawn.span,
-          [{ opacity: coming ? 0 : 1 }, { opacity: coming ? 1 : 0 }],
-          passed + quick * Math.min(1, Math.max(0, start.along / a.length)),
-          1,
-        )
+        /** The size of one end as the other draws it. */
+        const as = (other: Words | undefined, own: Words) =>
+          other
+            ? `scale(${other.length! / (own.length || 1)},${other.size / own.size})`
+            : 'scale(1,1)'
+        for (const [drawn, other, coming] of [
+          [from, to, false],
+          [to, from, true],
+        ] as const) {
+          if (!drawn) continue
+          const own = `scale(1,1) translate(-50%,-50%)`
+          const theirs = `${as(other?.words, drawn.words)} translate(-50%,-50%)`
+          animate(
+            drawn.span,
+            [{ transform: coming ? theirs : own }, { transform: coming ? own : theirs }],
+            delay,
+            travel,
+            tokens.curves.travel,
+          )
+          // Letters narrow while they fly, and widen as they stop.
+          animate(
+            drawn.span,
+            [{ scale: '1 1' }, { scale: `${NARROWED} 1`, offset: FASTEST }, { scale: '1 1' }],
+            delay,
+            travel,
+            'linear',
+          )
+          // The one gives way to the other as the new ground passes under it.
+          const passed = delay + travel * FASTEST - quick / 2
+          animate(
+            drawn.span,
+            [{ opacity: coming ? 0 : 1 }, { opacity: coming ? 1 : 0 }],
+            passed + quick * Math.min(1, Math.max(0, start.along / a.length)),
+            1,
+          )
+        }
       }
     }
-  }
 
-  // The board itself: its ground unrolls from the top, the bar drops in, and they leave again.
-  const real = (selector: string) => windows.querySelector<HTMLElement>(selector)
-  const view = windows.getBoundingClientRect()
-  const ground = real('.board-block')
-  if (ground) {
-    const rolled = 'inset(0% 0% 100% 0% round 0.75rem)'
-    const whole = 'inset(0% 0% 0% 0% round 0.75rem)'
-    const [from, to] = turn(rolled, whole)
-    animate(
-      ground,
-      [{ clipPath: from }, { clipPath: to }],
-      lying ? travel * 0.15 : travel * 0.3,
-      travel * 0.6,
-      tokens.curves.step,
-    )
-  }
-  for (const each of ['.station > .bar', '.station > .bar-actions']) {
-    const bar = real(each)
-    if (!bar) continue
-    const box = bar.getBoundingClientRect()
-    // A phone's actions stand under the board, and come from below.
-    const under = box.top - view.top > view.height / 2
-    const away = `translateY(${under ? view.bottom - box.top : view.top - box.bottom}px)`
-    const [from, to] = turn(away, 'translateY(0px)')
-    animate(
-      bar,
-      [{ transform: from }, { transform: to }],
-      lying ? travel * 0.3 : 0,
-      step,
-      tokens.curves.step,
-    )
-  }
-  const said = real('.board-status')
-  if (said) {
-    const [from, to] = turn(0, 1)
-    animate(said, [{ opacity: from }, { opacity: to }], lying ? duration - quick : 0, quick)
-  }
+    // The board itself: its ground unrolls from the top, the bar drops in, and they leave again.
+    const real = (selector: string) => windows.querySelector<HTMLElement>(selector)
+    const view = windows.getBoundingClientRect()
+    const ground = real('.board-block')
+    if (ground) {
+      const rolled = 'inset(0% 0% 100% 0% round 0.75rem)'
+      const whole = 'inset(0% 0% 0% 0% round 0.75rem)'
+      const [from, to] = turn(rolled, whole)
+      animate(
+        ground,
+        [{ clipPath: from }, { clipPath: to }],
+        lying ? travel * 0.15 : travel * 0.3,
+        travel * 0.6,
+        tokens.curves.step,
+      )
+    }
+    for (const each of ['.station > .bar', '.station > .bar-actions']) {
+      const bar = real(each)
+      if (!bar) continue
+      const box = bar.getBoundingClientRect()
+      // A phone's actions stand under the board, and come from below.
+      const under = box.top - view.top > view.height / 2
+      const away = `translateY(${under ? view.bottom - box.top : view.top - box.bottom}px)`
+      const [from, to] = turn(away, 'translateY(0px)')
+      animate(
+        bar,
+        [{ transform: from }, { transform: to }],
+        lying ? travel * 0.3 : 0,
+        step,
+        tokens.curves.step,
+      )
+    }
+    const said = real('.board-status')
+    if (said) {
+      const [from, to] = turn(0, 1)
+      animate(said, [{ opacity: from }, { opacity: to }], lying ? duration - quick : 0, quick)
+    }
 
-  // Nothing runs until it is told to.
-  const clock = stage.animate([{}, {}], { duration, fill: 'both' })
-  all.push(clock)
-  for (const animation of all) animation.pause()
+    const clock = stage.animate([{}, {}], { duration, fill: 'both' })
+    clock.pause()
+    all.push(clock)
 
-  return {
-    ...plan,
-    seek(time) {
-      for (const animation of all) {
-        animation.pause()
-        animation.currentTime = time
-      }
-    },
-    play(forwards) {
-      for (const animation of all) {
-        animation.playbackRate = forwards ? 1 : -1
-        animation.play()
-      }
-    },
-    time: () => Number(clock.currentTime ?? 0),
-    whenDone(done) {
-      clock.onfinish = done
-    },
-    remove() {
-      clock.onfinish = null
-      for (const animation of all) animation.cancel()
-      stage.remove()
-    },
+    return {
+      ...plan,
+      seek(time) {
+        for (const animation of all) {
+          animation.pause()
+          animation.currentTime = time
+        }
+      },
+      play(forwards) {
+        for (const animation of all) {
+          animation.playbackRate = forwards ? 1 : -1
+          animation.play()
+        }
+      },
+      time: () => Number(clock.currentTime ?? 0),
+      whenDone(done) {
+        clock.onfinish = done
+      },
+      remove() {
+        clock.onfinish = null
+        for (const animation of all) animation.cancel()
+        stage.remove()
+      },
+    }
   }
 }

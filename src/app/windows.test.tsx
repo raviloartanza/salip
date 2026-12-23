@@ -43,8 +43,9 @@ const type = (input: HTMLInputElement, value: string) =>
     input.focus()
     fireEvent.change(input, { target: { value } })
   })
-/** The Table is there all along, and takes no input while it is away. */
-const tableAway = () => document.querySelector('.station')!.closest('.window')!.hasAttribute('inert')
+/** The Table is there all along, behind the Scoreboard while it is not the window in view. */
+const tableAway = () =>
+  document.querySelector('.station')!.closest('.window')!.hasAttribute('data-behind')
 const together = () => toggle().closest('.dock')!.hasAttribute('data-rest')
 const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
 const current = () =>

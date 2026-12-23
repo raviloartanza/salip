@@ -99,6 +99,18 @@ async function started() {
 }
 
 describe('a change of window', () => {
+  // `inert` styles everything in the window anew, which the Table is too large for: behind, it
+  // takes no press by the stylesheet, and away it is hidden.
+  it('never makes the Table inert', async () => {
+    await started()
+    await goTo('Scoreboard')
+    expect(tableWindow().hasAttribute('inert')).toBe(false)
+
+    await finish()
+
+    expect(tableWindow().hasAttribute('inert')).toBe(false)
+  })
+
   it('keeps the Scoreboard on the screen while it leaves, and takes its input away', async () => {
     await started()
     await goTo('Scoreboard')
@@ -108,7 +120,7 @@ describe('a change of window', () => {
 
     expect(change!.to).toBe('table')
     expect(boardWindow()!.hasAttribute('inert')).toBe(true)
-    expect(tableWindow().hasAttribute('inert')).toBe(false)
+    expect(tableWindow().hasAttribute('data-behind')).toBe(false)
 
     await finish()
 
@@ -121,7 +133,7 @@ describe('a change of window', () => {
     await goTo('Scoreboard')
 
     expect(tableWindow().hasAttribute('data-away')).toBe(false)
-    expect(tableWindow().hasAttribute('inert')).toBe(true)
+    expect(tableWindow().hasAttribute('data-behind')).toBe(true)
     expect(boardWindow()!.hasAttribute('inert')).toBe(false)
 
     await finish()
@@ -136,7 +148,7 @@ describe('a change of window', () => {
     await goTo('Table')
 
     expect(change!.to).toBe('table')
-    expect(tableWindow().hasAttribute('inert')).toBe(false)
+    expect(tableWindow().hasAttribute('data-behind')).toBe(false)
   })
 
   it('plays nothing as the page opens in the window it was left in', async () => {
@@ -168,7 +180,7 @@ describe('a change of window', () => {
     expect(change!.handRef.current.at).toBe(0.25)
     // What is looked into takes no input yet.
     expect(boardWindow()!.hasAttribute('inert')).toBe(true)
-    expect(tableWindow().hasAttribute('inert')).toBe(false)
+    expect(tableWindow().hasAttribute('data-behind')).toBe(false)
   })
 
   it('goes over where the toggle is let go past halfway', async () => {
@@ -192,7 +204,7 @@ describe('a change of window', () => {
     await hand.letGo(262)
 
     expect(change).toMatchObject({ to: 'table', held: false })
-    expect(tableWindow().hasAttribute('inert')).toBe(false)
+    expect(tableWindow().hasAttribute('data-behind')).toBe(false)
 
     await finish()
 
