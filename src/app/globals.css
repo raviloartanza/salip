@@ -2,45 +2,38 @@
 
 /* The design tokens of DESIGN.md. Only these exist: Tailwind's own palette and scales are off. */
 @theme static {
+  /* 60, 30, 10: the field, the ink, and the accent with its flat steps. */
   --color-*: initial;
-  --color-background: light-dark(oklch(0.93 0.012 85), oklch(0.17 0.008 50));
-  --color-text: light-dark(oklch(0.17 0.008 50), oklch(0.93 0.012 85));
-  --color-muted: light-dark(oklch(0.44 0.03 215), oklch(0.74 0.02 215));
-  --color-lane: light-dark(oklch(0.86 0.05 215), oklch(0.38 0.07 215));
-  --color-surface: light-dark(oklch(0.9 0.03 215), oklch(0.27 0.045 215));
-  --color-line: light-dark(oklch(0.58 0.03 215), oklch(0.6 0.03 215));
-  --color-action: oklch(0.7 0.2 45);
-  --color-action-text: light-dark(oklch(0.5 0.15 42), oklch(0.7 0.2 45));
-  --color-leader: oklch(0.88 0.18 98);
-  /* The white under a QR code, in both theme modes. */
-  --color-paper: oklch(0.93 0.012 85);
-  /* The black that stands on orange and yellow in both theme modes. */
-  --color-ink: oklch(0.17 0.008 50);
-  --color-action-hover: oklch(0.74 0.2 45);
-  --color-action-active: oklch(0.66 0.2 45);
+  --color-field: light-dark(oklch(0.93 0.012 85), oklch(0.17 0.008 50));
+  --color-ink: light-dark(oklch(0.17 0.008 50), oklch(0.93 0.012 85));
+  --color-accent: oklch(0.643 0.244 32);
+  --color-accent-press: oklch(0.72 0.17 32);
+  /* For text and icons under 24 px, which the base is too light for on white. */
+  --color-accent-text: light-dark(oklch(0.52 0.198 32), oklch(0.643 0.244 32));
+  /* The two that stay as they are in both theme modes: on the accent, and under a QR code. */
+  --color-black: oklch(0.17 0.008 50);
+  --color-white: oklch(0.93 0.012 85);
 
   --ease-*: initial;
-  --ease-quick: cubic-bezier(0.2, 0, 0, 1);
-  --ease-cut: cubic-bezier(0.7, 0, 0.1, 1);
-  --ease-surge: cubic-bezier(0.6, 0, 0, 1);
-  --transition-duration-quick: 120ms;
-  --transition-duration-cut: 320ms;
-  --transition-duration-surge: 620ms;
+  --ease-quick: cubic-bezier(0.3, 0, 0, 1);
+  --ease-step: cubic-bezier(0.8, 0, 0.1, 1);
+  --ease-travel: cubic-bezier(0.8, 0, 0.1, 1);
+  --transition-duration-quick: 140ms;
+  --transition-duration-step: 300ms;
+  --transition-duration-travel: 600ms;
 
-  /* 12, 14, 16, 20, 28, 40 px */
+  /* 14, 16, 18, 28, 40 px */
   --text-*: initial;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1.4;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.4;
   --text-base: 1rem;
   --text-base--line-height: 1.4;
-  --text-lg: 1.25rem;
+  --text-lg: 1.125rem;
   --text-lg--line-height: 1.4;
   --text-xl: 1.75rem;
-  --text-xl--line-height: 1.4;
+  --text-xl--line-height: 0.9;
   --text-2xl: 2.5rem;
-  --text-2xl--line-height: 1.4;
+  --text-2xl--line-height: 0.9;
 
   /* Corners are square and there are no shadows. */
   --radius-*: initial;
@@ -49,8 +42,8 @@
 
 /* The typefaces come from the root layout, so they are read where they are used. */
 @theme inline {
-  --font-sans: var(--font-saira), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-martian-mono), ui-monospace, monospace;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* The application's name alone. */
   --font-name: var(--font-antonio), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -70,6 +63,9 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    /* The colour of the text around a control, for its focus ring, and of what it lies on. */
+    --ring: var(--color-ink);
+    --under: var(--color-field);
   }
 
   :root[data-theme="light"] {
@@ -81,28 +77,27 @@
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-text);
+    background-color: var(--color-field);
+    color: var(--color-ink);
     font-family: var(--font-sans);
-    font-stretch: 100%;
-    font-weight: 450;
+    font-weight: 400;
     line-height: 1.4;
   }
-}
 
-@layer base {
   :focus-visible {
-    outline: 2px solid var(--color-action-text);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: var(--color-action);
-    color: var(--color-ink);
+    background-color: var(--color-accent);
+    color: var(--color-black);
   }
 
-  input {
-    caret-color: var(--color-action-text);
+  ::placeholder {
+    color: currentColor;
+    font-weight: 300;
+    opacity: 1;
   }
 
   button:not(:disabled) {
@@ -110,225 +105,77 @@
   }
 }
 
-/* Headings and buttons. */
-@utility caps {
-  font-weight: 700;
-  font-stretch: 87%;
-  text-transform: uppercase;
-}
-
-/* Labels and round numbers. */
-@utility label {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  font-stretch: 87%;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-/* A browser that holds a match shows the frame alone until the match is there, and an address that
-   asks for the Scoreboard does not show the Table first (stored-script.ts). */
-:root:is([data-stored], [data-scoreboard]) [data-preview] {
+/* A browser that holds a match, or that was on the Table, shows nothing until the application is
+   there: the server draws a first visit on the Scoreboard (stored-script.ts). */
+:root:is([data-stored], [data-table]) [data-preview] {
   visibility: hidden;
 }
 
+/* The 30: bars, panels, and the score pad. On it, type is the field's colour. */
 @layer components {
-  /* The sizes of DESIGN.md, Layout, The Table: phone, tablet, laptop. */
-  .table-sizes {
-    --rank: 2.5rem;
-    --name: 7.25rem;
-    --round: 3.75rem;
-    --total: 4.25rem;
-    --row: 3.25rem;
-    --head: 2.75rem;
+  .on-ink {
+    --ring: var(--color-field);
+    --under: var(--color-ink);
+    /* The accent's small-text step is the one for the other ground. */
+    --color-accent-text: light-dark(oklch(0.643 0.244 32), oklch(0.52 0.198 32));
+    background-color: var(--color-ink);
+    color: var(--color-field);
+  }
+}
 
-    @variant md {
-      --rank: 2.75rem;
-      --name: 11.25rem;
-      --round: 4.25rem;
-      --total: 6rem;
-    }
+/* Controls (DESIGN.md, Interface Components). */
+@layer components {
+  .title {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
 
     @variant lg {
-      --rank: 3rem;
-      --name: 15rem;
-      --round: 4.5rem;
-      --total: 7rem;
-      --row: 3rem;
+      font-size: var(--text-2xl);
     }
   }
 
-  /* The grid scrolls both ways inside itself; rank, name, total, and the round numbers stay. */
-  .table-scroll {
-    position: relative;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scroll-padding: var(--head) var(--total) 0 calc(var(--rank) + var(--name));
-    scrollbar-color: var(--color-line) transparent;
-    scrollbar-width: thin;
-
-    /* A ring drawn outside would be cut at the edge of the scroll area or lie under a fixed column. */
-    & :focus-visible {
-      outline-offset: -2px;
-    }
-  }
-
-  /* Rows that cross in a settle must not show through one another. */
-  .table-scroll[data-motion] tbody tr {
-    background-color: var(--color-background);
-  }
-
-  /* One box of the grid. Each draws its right and lower rule, so a cell is exactly its width. */
-  .grid-box,
-  .grid-head {
-    height: var(--row);
-    border-right: 1px solid var(--color-line);
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .grid-head {
-    display: flex;
-    height: var(--head);
-    align-items: center;
-    justify-content: center;
-    border-top: 1px solid var(--color-line);
-  }
-
-  .score {
-    display: block;
-    background-color: transparent;
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: var(--text-base);
-    font-weight: 500;
-
-    /* An empty score shows a faint dot. */
-    &:placeholder-shown:not(:focus) {
-      background-image: radial-gradient(circle, var(--color-muted) 0 2px, transparent 2.5px);
-    }
-
-    /* Locked: the match has ended. */
-    &[readonly] {
-      color: var(--color-muted);
-    }
-
-    /* The brackets on the cell are its focus ring. */
-    &:focus-visible {
-      outline: none;
-    }
-
-    &[aria-invalid="true"] {
-      outline: 2px solid var(--color-action-text);
-      outline-offset: -2px;
-    }
-  }
-
-  .score-cell {
-    position: relative;
-  }
-
-  /* Four corner brackets, in the orange that keeps 3:1 on both theme modes. They travel from cell to
-     cell (src/motion/brackets.tsx), under the columns and the row that stay. */
-  .brackets {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 5;
-    pointer-events: none;
-    transition: transform var(--transition-duration-quick) var(--ease-quick);
-
-    & > span {
-      --bracket: linear-gradient(var(--color-action-text) 0 0);
-      position: absolute;
-      inset: 2px 3px 3px 2px;
-      background:
-        var(--bracket) top left / 10px 2px,
-        var(--bracket) top left / 2px 10px,
-        var(--bracket) top right / 10px 2px,
-        var(--bracket) top right / 2px 10px,
-        var(--bracket) bottom left / 10px 2px,
-        var(--bracket) bottom left / 2px 10px,
-        var(--bracket) bottom right / 10px 2px,
-        var(--bracket) bottom right / 2px 10px;
-      background-repeat: no-repeat;
-      transition: transform var(--transition-duration-quick) var(--ease-quick);
-
-      /* They snap on. */
-      @starting-style {
-        transform: scale(1.25);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-
-      & > span {
-        transition: none;
-      }
-    }
-  }
-
-  .leader-slab {
-    background-color: var(--color-leader);
-    color: var(--color-ink);
-    /* Yellow and white are close, so light mode borders the slab in black. */
-    border: 2px solid light-dark(var(--color-text), var(--color-leader));
-  }
-
-  /* Row settle: the slab turns yellow while the rows slide. */
-  [data-rank] {
-    transition: background-color var(--transition-duration-cut) var(--ease-cut);
-  }
-
-  /* Where a removed row leaves from: a copy, scrolled as the grid is. */
-  .row-ghost {
-    position: absolute;
-    z-index: 20;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  /* A filled triangle pointing forward, so the lead never rests on colour alone. */
-  .leader-mark {
-    width: 0.5rem;
-    height: 0.625rem;
-    background-color: currentColor;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-  }
-
-  /* A button with no fill of its own: hover raises the lightness of what it lies on by 0.04, and a
-     press lowers it by 0.04. A bar, a dialog, or a menu says that it is what lies under. */
-  :root {
-    --under: var(--color-background);
-  }
-
-  .on-surface,
-  .dialog,
-  .menu,
-  .message {
-    --under: var(--color-surface);
-  }
-
-  .lifts {
-    transition: background-color var(--transition-duration-quick) var(--ease-quick);
-
-    @media (hover: hover) {
-      &:hover:not(:disabled) {
-        background-color: oklch(from var(--under) calc(l + 0.04) c h);
-      }
-    }
-
-    &:active:not(:disabled) {
-      background-color: oklch(from var(--under) calc(l - 0.04) c h);
-    }
-  }
-
+  /* A 2 px outline in the colour of its text. */
   .plain-button {
     min-height: 2.75rem;
     padding-inline: 1rem;
-    border: 1px solid var(--color-line);
+    border: 2px solid currentColor;
+    font-weight: 500;
+
+    &:active:not(:disabled) {
+      background-color: var(--ring);
+      color: var(--under);
+    }
+
+    &:disabled {
+      font-weight: 300;
+    }
+  }
+
+  /* An accent block, black type, flush left, an arrow at its right end. */
+  .main-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-inline: 1rem;
+    background-color: var(--color-accent);
+    color: var(--color-black);
+    text-align: left;
+    font-weight: 500;
+
+    &:active:not(:disabled) {
+      background-color: var(--color-accent-press);
+    }
+
+    &:disabled {
+      border: 2px solid currentColor;
+      background-color: transparent;
+      color: inherit;
+      font-weight: 300;
+    }
   }
 
   .icon-button {
@@ -339,105 +186,514 @@
     align-items: center;
     justify-content: center;
 
+    &:active:not(:disabled) {
+      background-color: var(--ring);
+      color: var(--under);
+    }
+
+    /* A disabled control is an outline, drawn light. */
     &:disabled {
-      color: var(--color-muted);
-      opacity: 0.6;
+      outline: 2px solid currentColor;
+      outline-offset: -6px;
+
+      & svg {
+        stroke-width: 1;
+      }
     }
   }
 
-  /* The right end is cut at 45 degrees, so the foot runs ahead of the head. The shape is drawn
-     behind the words, so that the focus ring around the button is not cut with it. */
-  .main-button {
-    --cut: 2.75rem;
-    --shape: polygon(0 0, calc(100% - var(--cut)) 0, 100% 100%, 0 100%);
-    position: relative;
-    isolation: isolate;
-    min-height: var(--cut);
-    padding: 0 calc(var(--cut) * 0.75) 0 1rem;
-    color: var(--color-ink);
+  /* Words side by side; the chosen one on the accent. */
+  .choice {
+    display: flex;
+    border: 2px solid currentColor;
 
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-    }
+    & button {
+      min-height: 2.75rem;
+      flex: 1;
+      padding-inline: 0.75rem;
+      font-weight: 500;
 
-    &::before {
-      background-color: var(--color-action);
-      clip-path: var(--shape);
-    }
-
-    /* The slab fill: the cut end slides across and leaves the hover colour behind. */
-    &::after {
-      background-color: var(--color-action-hover);
-      clip-path: polygon(0 0, calc(0% - var(--cut)) 0, 0 100%, 0 100%);
-      transition: clip-path var(--transition-duration-quick) var(--ease-quick);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      &:hover::after {
-        clip-path: var(--shape);
+      &[aria-pressed="true"] {
+        background-color: var(--color-accent);
+        color: var(--color-black);
+        font-weight: 700;
       }
     }
+  }
+}
 
-    &:active::before,
-    &:active::after {
-      background-color: var(--color-action-active);
+/* The windows lie on one another: the Table keeps what was done in it while the Scoreboard is in
+   view. */
+@layer components {
+  .windows {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+  }
+
+  .window {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-field);
+
+    &[data-away] {
+      visibility: hidden;
+      content-visibility: hidden;
     }
+  }
 
-    &:focus-visible {
-      outline-color: var(--color-text);
+  /* The navbar, and the bar of the shared page: one ink block 44 px high, bottom centre. */
+  .bar-dock {
+    --offset: max(0.375rem, env(safe-area-inset-bottom));
+    position: fixed;
+    bottom: var(--offset);
+    left: 50%;
+    z-index: 40;
+    width: max-content;
+    max-width: 100%;
+    translate: -50% 0;
+    transition: translate var(--transition-duration-step) var(--ease-step);
+
+    /* Gone, unless the keyboard is in it. */
+    &[data-away]:not(:has(:focus-visible)) {
+      translate: -50% calc(100% + var(--offset) + 4px);
     }
 
     @media (prefers-reduced-motion: reduce) {
-      &::after {
-        transition: none;
-      }
+      transition: none;
     }
   }
 
-  /* Disabled: the token at half its chroma, as a wash, with muted words that can still be read. */
-  .main-button:disabled {
-    color: var(--color-muted);
+  .bar {
+    display: flex;
+    height: 2.75rem;
+    align-items: stretch;
+    white-space: nowrap;
+    /* The accent of the active word stays apart from an accent column behind it. */
+    outline: 2px solid var(--color-ink);
 
-    &::before {
-      /* Mixed in oklab: across the hues, a mix of orange and petrol turns green. */
-      background-color: color-mix(
-        in oklab,
-        oklch(from var(--color-action) l calc(c / 2) h) 40%,
-        var(--under)
-      );
-    }
-
-    &::after {
-      display: none;
+    & :focus-visible {
+      outline-offset: -5px;
     }
   }
 
-  /* One orange button at a time: while the score pad is out, its Next is the main action, and End
-     match stands by as a plain button. */
-  .app:has([data-score-pad]) .end-control.main-button:not(:disabled) {
+  .bar-word {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-width: 2.75rem;
+    align-items: center;
+    justify-content: center;
     padding-inline: 1rem;
-    border: 1px solid var(--color-line);
-    color: var(--color-text);
+    font-weight: 500;
+    transition:
+      color var(--transition-duration-step) var(--ease-step),
+      font-weight var(--transition-duration-step) var(--ease-step),
+      font-stretch var(--transition-duration-step) var(--ease-step);
+  }
 
-    &::before,
-    &::after {
-      display: none;
+  .bar-logo {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* The two words of the navbar are as wide as each other, and the accent block slides from one to
+     the other. */
+  .bar-windows {
+    --word: 7.25rem;
+    position: relative;
+    display: flex;
+
+    & .bar-word {
+      width: var(--word);
+    }
+
+    & [aria-current] {
+      color: var(--color-black);
+      font-weight: 700;
+      font-stretch: 110%;
+    }
+
+    /* Black on the accent. */
+    & [aria-current]:focus-visible {
+      outline-color: var(--color-black);
     }
   }
 
-  /* The narrowest phones: the switch and the button beside it give up some of their air. */
-  @media (width < 22.5rem) {
-    .app footer .panel-switch button {
+  .bar-mark {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--word);
+    background-color: var(--color-accent);
+    transition: translate var(--transition-duration-step) var(--ease-step);
+
+    [data-window="table"] > & {
+      translate: calc(var(--word) + 2.75rem) 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar-word,
+    .bar-mark {
+      transition: none;
+    }
+  }
+}
+
+/*
+ * The Scoreboard (DESIGN.md, Layout): nothing but standing columns, edge to edge. A column holds the
+ * rank, the name up the column, and the total. The lines are the same in every column, and follow
+ * --cap, the size of the largest total. The sizes written here are for the first paint, before the
+ * text is measured (src/scoreboard/fit.ts): they are those of a first visit.
+ */
+@layer components {
+  .board {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    container-type: size;
+  }
+
+  .columns {
+    --cap: 16cqh;
+    --top: max(1rem, env(safe-area-inset-top));
+    /* The lowest 56 px stay free, for the navbar. A comma may hang a little below the totals. */
+    --foot: calc(3.5rem + env(safe-area-inset-bottom) + var(--cap) * 0.1);
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: auto hidden;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+
+    &:has([data-wide]) {
+      --cap: 20cqh;
+    }
+  }
+
+  .column {
+    display: grid;
+    min-width: 0;
+    grid-template-rows:
+      calc(var(--top) + var(--cap) * 0.36 + 0.5rem)
+      minmax(0, 1fr)
+      calc(var(--cap) * 0.72 + 0.5rem)
+      var(--foot);
+    grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
+    padding-inline: 0.25rem;
+
+    @variant md {
       padding-inline: 0.5rem;
     }
 
-    .app footer .end-control.main-button {
-      padding-left: 0.75rem;
+    & + & {
+      border-left: 2px solid var(--color-ink);
     }
+
+    &[data-lead] {
+      --ring: var(--color-black);
+      background-color: var(--color-accent);
+      color: var(--color-black);
+    }
+  }
+
+  /* The top of the figures stands on one line, whatever their size. */
+  .column-rank {
+    align-self: start;
+    margin-top: calc(var(--top) - 0.11em);
+    font-size: min(calc(var(--cap) * 0.5), 24cqw);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .column-name {
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+    container-type: size;
+    font-weight: 700;
+
+    /* Turned a quarter to the left: it reads from the bottom up, and starts above the total. */
+    & > [data-name] {
+      overflow: hidden;
+      height: 100%;
+      margin-block: -0.06em;
+      padding-block: 0.06em;
+      transform: rotate(180deg);
+      writing-mode: vertical-rl;
+      text-orientation: sideways;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: min(100cqw, 100cqh / 3.6);
+      font-stretch: 62%;
+      line-height: 0.9;
+    }
+  }
+
+  /* The baseline of the figures stands on one line, whatever their size. */
+  .column-total {
+    align-self: end;
+    margin-bottom: -0.166em;
+    font-size: min(var(--cap), 52cqw);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .column[data-lead] :is(.column-rank, .column-name, .column-total) {
+    font-weight: 800;
+  }
+
+  /* The last picture of an ended match: the champion's column, and under it the final standings. */
+  .board[data-status="ended"] {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+
+    & .columns {
+      --foot: 1rem;
+      --cap: 14cqh;
+      border-bottom: 2px solid var(--color-ink);
+    }
+  }
+
+  .final {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-rows: repeat(var(--count), auto);
+    grid-auto-flow: column;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 2rem;
+    padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+
+    /* Where there is room for two, the ranks run down one and then down the other. */
+    @variant md {
+      grid-template-rows: repeat(var(--rows), auto);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & li {
+      display: grid;
+      height: 2rem;
+      grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 2px solid var(--color-ink);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+
+      @variant lg {
+        height: 2.5rem;
+        font-size: var(--text-lg);
+      }
+    }
+
+    & [data-rank] {
+      align-self: stretch;
+      align-content: center;
+      text-align: center;
+    }
+
+    & li[data-lead] [data-rank] {
+      background-color: var(--color-accent);
+      color: var(--color-black);
+    }
+
+    & [data-name] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & [data-total] {
+      font-weight: 800;
+    }
+  }
+
+  /* What the shared page says where there are no standings to show. */
+  .notice {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .notice-brand {
+    display: flex;
+    min-height: 4.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-name);
+    font-size: var(--text-xl);
+    font-weight: 700;
+  }
+
+  .notice-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding-bottom: 4rem;
+
+    & h2 {
+      font-size: clamp(2.5rem, 13vw, 10rem);
+      font-weight: 800;
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+    }
+
+    & p {
+      font-size: var(--text-lg);
+    }
+  }
+}
+
+/* The sides of what has a margin, clear of a notch. */
+@layer components {
+  .edge {
+    --gutter: 1rem;
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
+
+    @variant md {
+      --gutter: 1.5rem;
+    }
+
+    @variant lg {
+      --gutter: 2rem;
+    }
+  }
+}
+
+/* The Table. */
+@layer components {
+  /* The sizes of DESIGN.md, Layout: phone, tablet, laptop. */
+  .table-sizes {
+    --rank: 2.5rem;
+    --name: 7.5rem;
+    --round: 3.75rem;
+    --total: 4.5rem;
+    --row: 3.5rem;
+    --head: 2.75rem;
+
+    @variant md {
+      --rank: 3rem;
+      --name: 11.25rem;
+      --round: 4.5rem;
+      --total: 6rem;
+    }
+
+    @variant lg {
+      --rank: 3.5rem;
+      --name: 15rem;
+      --total: 7rem;
+    }
+  }
+
+  /* The grid scrolls both ways inside itself; rank, name, total, and the round numbers stay. */
+  .table-scroll {
+    position: relative;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding: var(--head) var(--total) 0 calc(var(--rank) + var(--name));
+    scrollbar-color: var(--color-ink) transparent;
+    scrollbar-width: thin;
+
+    /* A ring drawn outside would be cut at the edge of the scroll area or lie under a fixed column. */
+    & :focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  /* Rows that cross in a settle must not show through one another. */
+  .table-scroll[data-motion] tbody tr {
+    background-color: var(--color-field);
+  }
+
+  /* One box of the grid, ruled below. */
+  .grid-box,
+  .grid-head {
+    height: var(--row);
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  .grid-head {
+    display: flex;
+    height: var(--head);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score {
+    display: block;
+    background-color: transparent;
+    text-align: center;
+    font-size: var(--text-lg);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+
+    /* The active cell: an accent frame. */
+    &:focus,
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: -2px;
+    }
+
+    &[aria-invalid="true"] {
+      outline: 2px dashed var(--color-accent-text);
+      outline-offset: -2px;
+    }
+  }
+
+  /* The leader's rank cell. */
+  .rank-cell {
+    transition: background-color var(--transition-duration-step) var(--ease-step);
+
+    &[data-lead] {
+      background-color: var(--color-accent);
+      color: var(--color-black);
+    }
+  }
+
+  /* Where a removed row leaves from: a copy, scrolled as the grid is. */
+  .row-ghost {
+    position: absolute;
+    z-index: 20;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* One main action at a time: while the score pad is out, its Next is the one, and End match stands
+     by as a plain button. */
+  .app:has([data-score-pad]) .end-control.main-button:not(:disabled) {
+    border: 2px solid currentColor;
+    background-color: transparent;
+    color: inherit;
+
+    & svg {
+      display: none;
+    }
+  }
+
+  /* The score pad lies over the navbar. */
+  .score-pad {
+    position: relative;
+    z-index: 45;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 
   .pad-key {
@@ -445,38 +701,30 @@
     height: 3rem;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--color-line);
-    background-color: var(--color-background);
-    font-family: var(--font-mono);
+    border: 2px solid currentColor;
     font-size: var(--text-lg);
     font-weight: 500;
-
-    &.caps {
-      font-family: var(--font-sans);
-      font-size: var(--text-base);
-      font-weight: 700;
-    }
+    font-variant-numeric: tabular-nums;
 
     &:active {
-      background-color: oklch(from var(--color-background) calc(l - 0.04) c h);
+      border-color: var(--color-accent);
+      background-color: var(--color-accent);
+      color: var(--color-black);
     }
   }
+}
 
-  .pad-next {
-    --cut: 3rem;
-  }
-
+/* Dialog and menu. */
+@layer components {
   .dialog {
     /* Room for three answers beside what can be done first. */
     max-width: min(36rem, calc(100% - 2rem));
     margin: auto;
     padding: 1.5rem;
-    border: 1px solid var(--color-line);
-    background-color: var(--color-surface);
-    color: var(--color-text);
+    border: 0;
 
     &::backdrop {
-      background-color: color-mix(in oklch, var(--color-ink) 70%, transparent);
+      background-color: transparent;
     }
   }
 
@@ -489,43 +737,40 @@
     margin: 0;
     padding: 1rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
       max(1rem, env(safe-area-inset-left));
-    border-top: 1px solid var(--color-line);
-    background-color: var(--color-surface);
-    color: var(--color-text);
+    border: 0;
     /* A phone on its side has less height than the menu takes. */
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-color: var(--color-line) transparent;
+    scrollbar-color: var(--color-field) transparent;
     scrollbar-width: thin;
 
     &::backdrop {
-      background-color: color-mix(in oklch, var(--color-ink) 50%, transparent);
+      background-color: transparent;
     }
 
     @variant md {
-      inset: calc(4rem + env(safe-area-inset-top)) max(2rem, env(safe-area-inset-right)) auto auto;
+      inset: calc(4.5rem + env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) auto
+        auto;
       width: 16rem;
       max-height: calc(100dvh - 5rem);
       padding: 1rem;
-      border: 1px solid var(--color-line);
-
-      &::backdrop {
-        background-color: transparent;
-      }
     }
+  }
 
-    @variant lg {
-      inset-inline-end: max(3rem, env(safe-area-inset-right));
+  /* The theme of the shared page opens above its bar. */
+  .menu.menu-above-bar {
+    @variant md {
+      inset: auto 0 calc(3.5rem + env(safe-area-inset-bottom)) 0;
+      margin-inline: auto;
     }
   }
 }
 
-/* Sharing (DESIGN.md, Interface Components). */
+/* Sharing. */
 @layer components {
-  /* An icon on a phone and a tablet, and a plain button with its word on a laptop. While a share
-     runs it says so itself: filled like the chosen half of the panel switch while it is live, and
-     dashed while the server cannot be reached. */
+  /* An icon on a phone and a tablet, and with its word on a laptop. While a share runs it says so
+     itself: filled while it is live, and dashed while the server cannot be reached. */
   .share-control {
     display: inline-flex;
     flex-shrink: 0;
@@ -534,27 +779,21 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border: 1px solid transparent;
-    font-size: var(--text-sm);
-    transition: background-color var(--transition-duration-quick) var(--ease-quick);
+    border: 2px solid transparent;
+    font-weight: 500;
 
     & span {
       display: none;
     }
 
-    @media (hover: hover) {
-      &:hover {
-        background-color: oklch(from var(--under) calc(l + 0.04) c h);
-      }
-    }
-
     &:active {
-      background-color: oklch(from var(--under) calc(l - 0.04) c h);
+      background-color: var(--ring);
+      color: var(--under);
     }
 
     @variant lg {
       padding-inline: 0.875rem;
-      border-color: var(--color-line);
+      border-color: currentColor;
 
       & span {
         display: inline;
@@ -562,30 +801,19 @@
     }
 
     &[data-state="live"] {
-      --under: var(--color-text);
       padding-inline: 0.75rem;
-      border-color: var(--color-text);
-      background-color: var(--color-text);
-      color: var(--color-background);
+      border-color: var(--color-ink);
+      background-color: var(--color-ink);
+      color: var(--color-field);
 
       & span {
         display: inline;
-      }
-
-      @media (hover: hover) {
-        &:hover {
-          background-color: oklch(from var(--under) calc(l + 0.04) c h);
-        }
-      }
-
-      &:active {
-        background-color: oklch(from var(--under) calc(l - 0.04) c h);
       }
     }
 
     &:is([data-state="reconnecting"], [data-state="stopping"]) {
       border-style: dashed;
-      border-color: var(--color-text);
+      border-color: currentColor;
 
       @variant md {
         padding-inline: 0.75rem;
@@ -623,12 +851,11 @@
 
   .share-state {
     padding: 0 0.5rem;
-    border: 1px dashed var(--color-text);
+    border: 2px dashed currentColor;
+    font-weight: 700;
 
     &[data-state="live"] {
       border-style: solid;
-      background-color: var(--color-text);
-      color: var(--color-background);
     }
   }
 
@@ -641,30 +868,27 @@
 
   /* One tap selects the whole link, for who cannot use the button. */
   .share-link {
-    font-family: var(--font-mono);
-    font-size: var(--text-base);
-    font-stretch: 87%;
     font-weight: 500;
-    text-align: center;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
     user-select: all;
   }
+}
 
-  /* A slab at the bottom, above the phone's bottom bar. It wipes in. */
+/* A block at the bottom left, above the navbar. It wipes in. */
+@layer components {
   .message {
     position: fixed;
-    inset: auto 1rem calc(4.5rem + env(safe-area-inset-bottom)) 1rem;
+    inset: auto auto calc(4rem + env(safe-area-inset-bottom)) 1rem;
     width: fit-content;
     max-width: calc(100% - 2rem);
-    margin: 0 auto;
+    margin: 0;
     padding: 0.5rem 1rem;
-    border: 1px solid var(--color-line);
-    background-color: var(--color-surface);
-    color: var(--color-text);
+    border: 0;
     align-items: center;
     gap: 0.75rem;
     clip-path: inset(0);
-    transition: clip-path var(--transition-duration-cut) var(--ease-cut);
+    transition: clip-path var(--transition-duration-step) var(--ease-step);
 
     @starting-style {
       clip-path: inset(0 100% 0 0);
@@ -676,1017 +900,11 @@
     }
 
     &[data-failed] p {
-      color: var(--color-action-text);
-    }
-
-    @variant md {
-      bottom: 1rem;
+      color: var(--color-accent-text);
     }
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
-  }
-}
-
-/* The panels lie on one another, so that the one that leaves stays in view while the Shutter brings
-   the other in. */
-@layer components {
-  .panels {
-    position: relative;
-    min-height: 0;
-    flex: 1;
-  }
-
-  .panel {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    isolation: isolate;
-    background-color: var(--color-background);
-
-    /* It keeps what was written in it, and costs no layout while the other panel plays. */
-    &[data-state="away"] {
-      visibility: hidden;
-      content-visibility: hidden;
-    }
-
-    &[data-state="incoming"] {
-      z-index: 30;
-    }
-  }
-
-  /* One slab of the Shutter. It shows nothing until the motion cuts it open. */
-  .slab {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    clip-path: polygon(0 0, 0 0, 0 0);
-  }
-
-  /* The header of a first visit's Scoreboard, which the server draws, so that an address that asks
-     for it has its text before the application arrives. */
-  .board-preview {
-    display: none;
-  }
-
-  :root[data-scoreboard]:not([data-stored]) .board-preview {
-    display: flex;
-  }
-
-  .panel-switch {
-    display: flex;
-    border: 1px solid var(--color-line);
-
-    & button {
-      min-height: 2.75rem;
-      flex: 1;
-      padding-inline: 1rem;
-      font-size: var(--text-sm);
-
-      &[aria-pressed="true"] {
-        background-color: var(--color-text);
-        color: var(--color-background);
-      }
-    }
-  }
-}
-
-/* The Scoreboard (DESIGN.md, Layout). */
-@layer components {
-  /* Where a screen is narrow, letters also take no more than their share of a lane's width, so that
-     a name stays readable beside its total. On a phone the lanes are lower too, because the cut takes
-     away as much width as a lane is high. */
-  .board {
-    position: relative;
-    isolation: isolate;
-    --gutter: 1rem;
-    /* Wide enough to clear a notch, when a phone is on its side. */
-    --margin: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
-    --shortest: 0.78;
-    /* How much of its lane a total takes. On a phone less, so that the name stays whole. */
-    --total-share: 56cqh;
-    --head: 4.5rem;
-    --lane-max: 5.25rem;
-    --leader-max: 8.5rem;
-    /* The rank slab and what lies between the parts of a lane: a phone has less width to give away,
-       and the name needs it. */
-    --slab-cap: 8cqw;
-    --parts-gap: 0.25rem;
-    --total-cap: 12.5cqw;
-    --name-cap: 8.5cqw;
-    --leader-total-cap: 17cqw;
-    --leader-name-cap: 11cqw;
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-
-    @variant md {
-      --gutter: 2rem;
-      --shortest: 0.62;
-      --total-share: 68cqh;
-      --head: 4rem;
-      --lane-max: 8.75rem;
-      --leader-max: 13.75rem;
-      --slab-cap: 7.5cqw;
-      --parts-gap: 0.5rem;
-      --total-cap: 11cqw;
-      --name-cap: 7cqw;
-      --leader-total-cap: 14cqw;
-      --leader-name-cap: 9cqw;
-    }
-
-    @variant lg {
-      --gutter: 3rem;
-      --shortest: 0.58;
-      --slab-cap: 9cqw;
-      --parts-gap: clamp(0.375rem, 10cqh, 1.25rem);
-      --head: 4.5rem;
-    }
-  }
-
-  /* One line, and two on a phone. */
-  .board-head {
-    display: flex;
-    height: var(--head);
-    flex-shrink: 0;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25rem;
-    padding-inline: var(--margin);
-
-    @variant md {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1.5rem;
-    }
-  }
-
-  .board-name {
-    @apply caps;
-    min-width: 0;
-    overflow: hidden;
-    font-size: var(--text-lg);
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    @variant md {
-      font-size: var(--text-xl);
-    }
-
-    @variant lg {
-      font-size: var(--text-2xl);
-    }
-  }
-
-  .board-facts {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 1rem;
-    color: var(--color-muted);
-    white-space: nowrap;
-
-    @variant lg {
-      gap: 1.5rem;
-      font-size: var(--text-sm);
-    }
-  }
-
-  .board-status {
-    padding: 0 0.5rem;
-    border: 1px solid var(--color-line);
-    color: var(--color-text);
-
-    /* Dashed, as on the Share control: not only the word says that the connection is gone. */
-    &[data-reconnecting] {
-      border-style: dashed;
-      border-color: var(--color-text);
-    }
-  }
-
-  /* The lanes fill the rest of the height. They scroll only when zoomed past what fits. */
-  .lanes {
-    position: relative;
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .lanes-list {
-    position: relative;
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-    justify-content: safe center;
-    gap: 6px;
-    overflow: hidden auto;
-    padding-bottom: max(0.75rem, var(--foot-inset, 0px));
-  }
-
-  [data-motion] .lanes-list {
-    overflow: hidden;
-  }
-
-  [data-waiting] .lanes-list {
-    visibility: hidden;
-  }
-
-  /*
-   * A lane. Its length is a real width of its shape, never a scale: from --shortest for the last
-   * player to the whole width for the leader, by --behind. Everything on it takes its size from the
-   * lane's height, and from its width where the screen is narrow.
-   */
-  .lane {
-    --reach: calc(1 - var(--behind) * (1 - var(--shortest)));
-    --over: 0px;
-    --end: calc(var(--reach) * 100cqw + var(--over));
-    --slab: clamp(1.75rem, 72cqh, min(var(--slab-cap), 6.5rem));
-    --total-size: min(var(--total-share), var(--total-cap));
-    --name-size: min(46cqh, var(--name-cap));
-    position: relative;
-    min-height: 1.25rem;
-    max-height: var(--lane-max);
-    flex: 1 1 0;
-    margin-inline: var(--margin);
-    container-type: size;
-
-    &[data-tall] {
-      max-height: var(--leader-max);
-      flex-grow: 1.6;
-    }
-
-    /* The leader's lane goes past the margins to both edges of the screen. */
-    &[data-wide] {
-      --total-size: min(var(--total-share), var(--leader-total-cap));
-      --name-size: min(46cqh, var(--leader-name-cap));
-      margin-inline: 0;
-
-      /* On a narrow screen the lower half of its cut runs off the edge. */
-      @media (max-width: 47.99rem) {
-        --over: 50cqh;
-      }
-    }
-  }
-
-  /* A screen this low is a zoomed one, or a phone on its side: the lanes keep a height that can be
-     read, and the list scrolls. */
-  @media (max-height: 32rem) {
-    .lane {
-      min-height: 2rem;
-    }
-  }
-
-  /* The shape of a lane: its back edge is upright, its front is cut at 45 degrees and falls to the
-     right. The motion moves it by --top, --h, --back and --foot. */
-  .lane-shape {
-    --tip: calc(var(--margin) + var(--extra, 0px) + var(--foot, var(--end)));
-    --tail: calc(var(--margin) + var(--back, 0px));
-    --band: var(--h, 100cqh);
-    --lid: calc(var(--room, 0px) + var(--top, 0px));
-    position: absolute;
-    inset: calc(-1 * var(--room, 0px)) auto calc(-1 * var(--room, 0px))
-      calc(-1 * var(--margin) - var(--extra, 0px));
-    width: calc(100cqw + 2 * var(--margin) + 50cqh + var(--extra, 0px));
-    background-color: var(--color-lane);
-    clip-path: polygon(
-      var(--tail) var(--lid),
-      calc(var(--tip) - var(--band)) var(--lid),
-      var(--tip) calc(var(--lid) + var(--band)),
-      var(--tail) calc(var(--lid) + var(--band))
-    );
-
-    /* The front edge, drawn only where it has a colour. */
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      clip-path: polygon(
-        calc(var(--tip) - var(--band) - 8px) var(--lid),
-        calc(var(--tip) - var(--band)) var(--lid),
-        var(--tip) calc(var(--lid) + var(--band)),
-        calc(var(--tip) - 8px) calc(var(--lid) + var(--band))
-      );
-    }
-  }
-
-  /* In a settle, a lane that only changes its length slides its whole shape, which costs no
-     repainting. The shape reaches a lane's width further back, and the lane cuts it off. */
-  .lane[data-slides] {
-    clip-path: inset(0 -100cqw 0 0);
-
-    & .lane-shape {
-      --extra: 100cqw;
-      --tail: 0px;
-      will-change: transform;
-    }
-  }
-
-  .lane[data-fill="leader"] .lane-shape {
-    background-color: var(--color-leader);
-
-    /* Yellow and white are close, so light mode gives the leader a black front edge. */
-    &::after {
-      background-color: light-dark(var(--color-ink), transparent);
-    }
-  }
-
-  /* Whoever is cutting across. */
-  .lane[data-climbing] .lane-shape::after {
-    background-color: var(--color-action);
-  }
-
-  /* Black at 6%, at the angle of the cut, in the leader's lane while the match is live. */
-  .lane-stripes {
-    --stripe: 2.5rem;
-    --dark: color-mix(in oklch, var(--color-ink) 6%, transparent);
-    display: none;
-    position: absolute;
-    inset: 0 0 0 calc(-1 * var(--stripe));
-    background-image: linear-gradient(
-      45deg,
-      var(--dark) 25%,
-      transparent 25% 50%,
-      var(--dark) 50% 75%,
-      transparent 75%
-    );
-    background-size: var(--stripe) var(--stripe);
-  }
-
-  .board[data-status="live"] .lane[data-fill="leader"] .lane-stripes {
-    display: block;
-  }
-
-  /* The yellow that cuts a new leader's lane open, and drains from the old one. Its front stands at
-     --wipe, with an orange edge. */
-  .lane-wipe {
-    --front: calc(var(--margin) + var(--wipe, 0px));
-    display: none;
-    position: absolute;
-    inset: 0;
-    background-color: var(--color-leader);
-    clip-path: polygon(
-      0 0,
-      calc(var(--front) - var(--band)) 0,
-      calc(var(--front) - var(--band)) var(--lid),
-      var(--front) calc(var(--lid) + var(--band)),
-      var(--front) 100%,
-      0 100%
-    );
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-color: var(--color-action);
-      clip-path: polygon(
-        calc(var(--front) - var(--band) - 12px) var(--lid),
-        calc(var(--front) - var(--band)) var(--lid),
-        var(--front) calc(var(--lid) + var(--band)),
-        calc(var(--front) - 12px) calc(var(--lid) + var(--band))
-      );
-    }
-  }
-
-  .lane[data-wiping] .lane-wipe {
-    display: block;
-  }
-
-  .lane[data-wiping] [data-on="leader"] {
-    color: var(--color-ink);
-  }
-
-  .lane[data-wiping] [data-on="plain"] {
-    color: var(--color-text);
-  }
-
-  /* What a lane holds: the rank on its slab, the name, and at its front, clear of the cut, the total.
-     The cut takes away as much as the top of the digits is above the foot of the lane. */
-  .lane-content {
-    position: absolute;
-    inset: 0 auto 0 0;
-    display: flex;
-    width: var(--end);
-    align-items: center;
-    gap: var(--parts-gap);
-    padding-right: calc((100cqh + 0.72 * var(--total-size)) / 2 + 0.25rem);
-    white-space: nowrap;
-  }
-
-  .lane[data-wide] .lane-content {
-    padding-left: var(--margin);
-    /* Its front is at the edge of the screen, where a notch may be. */
-    padding-right: calc(
-      (100cqh + 0.72 * var(--total-size)) / 2 + 0.25rem + env(safe-area-inset-right)
-    );
-  }
-
-  .lane[data-ink="leader"] .lane-content {
-    color: var(--color-ink);
-  }
-
-  .lane-slab {
-    display: flex;
-    position: relative;
-    isolation: isolate;
-    width: var(--slab);
-    flex-shrink: 0;
-    align-self: stretch;
-    align-items: center;
-    justify-content: center;
-    gap: 0.15em;
-    color: var(--color-text);
-    font-size: calc(var(--slab) * 0.48);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-right: 3px solid var(--color-background);
-      background-color: var(--color-surface);
-      transform: scaleY(var(--grow, 1));
-    }
-
-    .leader-mark {
-      width: 0.36em;
-      height: 0.46em;
-    }
-  }
-
-  /* The triangle goes with the look, which a new leader takes at the takeover. */
-  .lane:not([data-wide]) .lane-slab .leader-mark {
-    display: none;
-  }
-
-  /* Black slab in light mode, yellow in dark. */
-  .lane[data-wide] .lane-slab {
-    color: light-dark(var(--color-leader), var(--color-ink));
-
-    &::before {
-      background-color: light-dark(var(--color-ink), var(--color-leader));
-    }
-  }
-
-  .lane-name {
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-    font-size: var(--name-size);
-    font-stretch: 75%;
-    font-weight: 700;
-    line-height: 1.15;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    transform-origin: left center;
-  }
-
-  .lane[data-wide] .lane-name {
-    font-stretch: 125%;
-    font-weight: 800;
-  }
-
-  .lane-score {
-    display: flex;
-    position: relative;
-    flex-shrink: 0;
-    line-height: 1;
-    transform-origin: right center;
-  }
-
-  .lane-total {
-    font-size: var(--total-size);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* What a settle added, in the notch that the cut leaves at the front of the lane, where it covers
-     neither the name nor the total. It stays on the screen beside a lane that runs past it. */
-  .lane-change {
-    position: absolute;
-    top: 6%;
-    right: max(4px, var(--end) - 100cqw + 4px);
-    padding: 0.2em 0.35em;
-    background-color: var(--color-text);
-    color: var(--color-background);
-    font-family: var(--font-mono);
-    font-size: clamp(0.75rem, min(26cqh, 5cqw), 2.5rem);
-    font-stretch: 87%;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    transform-origin: top right;
-
-    &:empty {
-      display: none;
-    }
-  }
-
-  /* NFR-07: with 8 players or fewer on a laptop, the totals are 56 px at least. */
-  @media (min-width: 64rem) and (min-height: 50rem) {
-    .board[data-few] .lane {
-      --total-size: max(68cqh, min(3.5rem, 84cqh));
-    }
-  }
-
-  .lane-ghost {
-    position: absolute;
-    margin: 0;
-  }
-
-  /* The header and the lanes. The last picture of an ended match lies over them. */
-  .board-live {
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  /* The board takes the focus for the finale, so that a key that skips it presses nothing. It is no
-     control, so it draws no ring. */
-  .board:focus {
-    outline: none;
-  }
-
-  /* Reopened: the lanes come back over the last picture, behind the slabs of the Shutter. */
-  .board[data-reopening] .board-live {
-    position: relative;
-    z-index: 30;
-    background-color: var(--color-background);
-  }
-
-  /* The finale's cut: an orange bar at 45 degrees, falling to the right, as long as the lane is
-     high. */
-  .lane-strike {
-    --blade: clamp(0.5rem, 20cqh, 2rem);
-    display: none;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: calc(100cqh + var(--blade));
-    height: 100%;
-    background-color: var(--color-action);
-    clip-path: polygon(0 0, var(--blade) 0, 100% 100%, calc(100% - var(--blade)) 100%);
-    pointer-events: none;
-  }
-
-  .lane[data-struck] .lane-strike {
-    display: block;
-  }
-
-  /* The last picture (DESIGN.md, Effects: Finale): the champion's yellow over the whole Scoreboard,
-     and the final standings on a slab along the bottom. It scrolls where a screen is too low. */
-  .final {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    background-color: var(--color-leader);
-    color: var(--color-ink);
-
-    & .board-facts,
-    & .board-status {
-      color: var(--color-ink);
-    }
-
-    & .board-status {
-      border-color: var(--color-ink);
-    }
-  }
-
-  /* Joint champions share the yellow in equal bands, parted as lanes are. */
-  .final-champions {
-    display: grid;
-    min-height: 9rem;
-    flex: 1 1 0;
-    grid-auto-rows: minmax(0, 1fr);
-    grid-template-columns: repeat(var(--columns-phone), minmax(0, 1fr));
-    gap: 6px;
-    background-color: var(--color-background);
-
-    @variant md {
-      grid-template-columns: repeat(var(--columns-tablet), minmax(0, 1fr));
-    }
-
-    @variant lg {
-      grid-template-columns: repeat(var(--columns-laptop), minmax(0, 1fr));
-    }
-  }
-
-  /* One champion's own band, the whole of the yellow, has no parting at all. */
-  .final[data-champions="1"] .final-champions {
-    background-color: transparent;
-  }
-
-  .final-band {
-    container-type: size;
-    min-width: 0;
-    background-color: var(--color-leader);
-  }
-
-  .final-band-in {
-    display: flex;
-    height: 100%;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.25rem var(--margin) 0.5rem;
-  }
-
-  .final-label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: var(--text-sm);
-  }
-
-  .final-name {
-    display: flex;
-    min-width: 0;
-    font-weight: 800;
-    line-height: 0.9;
-    text-transform: uppercase;
-
-    /* Sized to its box by the Scoreboard (src/scoreboard/fit.ts). Until then, and without a
-       browser to measure in, it is as large as a heading. */
-    & > span {
-      display: inline-block;
-      max-width: none;
-      flex-shrink: 0;
-      overflow-wrap: anywhere;
-      text-wrap: balance;
-      font-size: var(--text-2xl);
-      font-stretch: 125%;
-    }
-  }
-
-  .final-total {
-    align-self: flex-start;
-    font-size: clamp(2rem, min(30cqh, 26cqw), 16rem);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    line-height: 0.9;
-  }
-
-  /* A band too low to stack them holds the name and the total side by side, and the triangle. */
-  @container (max-height: 9rem) or (min-aspect-ratio: 3/1) {
-    .final-band-in {
-      flex-direction: row;
-      align-items: center;
-      gap: 1rem;
-      padding-block: 0.25rem;
-    }
-
-    .final-name {
-      flex: 1;
-    }
-
-    .final-label {
-      & > :last-child {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
-    }
-
-    .final-total {
-      align-self: center;
-      flex-shrink: 0;
-      font-size: clamp(1.25rem, min(52cqh, 11cqw), 9rem);
-    }
-  }
-
-  .final-foot {
-    display: flex;
-    flex-shrink: 0;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 0.75rem var(--margin) max(0.75rem, var(--foot-inset, 0px));
-    /* Yellow and white are close, so light mode parts the slab from them in black. */
-    border-top: 4px solid light-dark(var(--color-ink), var(--color-background));
-    background-color: var(--color-background);
-    color: var(--color-text);
-
-    /* The lower half of a phone is the standings'. */
-    @media (max-width: 47.99rem) {
-      flex-basis: 50%;
-    }
-  }
-
-  .final[data-everyone] .final-foot {
-    flex-basis: auto;
-
-    /* Nothing is left to show on the slab but the offer. */
-    &:not(:has(.final-offer)) {
-      padding: 0;
-      border: 0;
-    }
-  }
-
-  .final[data-everyone] .final-standings {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  /* Ranks run down a column, and then down the next. */
-  .final-standings {
-    display: grid;
-    grid-auto-flow: column;
-    grid-template-rows: repeat(var(--rows-phone), auto);
-    grid-template-columns: repeat(var(--columns-phone), minmax(0, 1fr));
-    gap: 0.25rem 1rem;
-
-    @variant md {
-      grid-template-rows: repeat(var(--rows-tablet), auto);
-      grid-template-columns: repeat(var(--columns-tablet), minmax(0, 1fr));
-      column-gap: 2rem;
-    }
-
-    @variant lg {
-      grid-template-rows: repeat(var(--rows-laptop), auto);
-      grid-template-columns: repeat(var(--columns-laptop), minmax(0, 1fr));
-    }
-  }
-
-  .final-row {
-    display: flex;
-    height: 2rem;
-    min-width: 0;
-    align-items: center;
-    gap: 0.375rem;
-    border-bottom: 1px solid var(--color-line);
-
-    @variant lg {
-      height: 2.5rem;
-      font-size: var(--text-lg);
-    }
-  }
-
-  .final-rank {
-    display: flex;
-    width: 1.75rem;
-    height: 100%;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2em;
-    background-color: var(--color-surface);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-
-    &.leader-slab {
-      background-color: var(--color-leader);
-    }
-
-    & .leader-mark {
-      width: 0.36em;
-      height: 0.46em;
-    }
-
-    @variant md {
-      width: 2.25rem;
-    }
-  }
-
-  .final-row-name {
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-    font-weight: 700;
-    font-stretch: 75%;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .final-row-total {
-    flex-shrink: 0;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .final-offer {
-    display: flex;
-    justify-content: flex-end;
-
-    @media (max-width: 47.99rem) {
-      & > * {
-        flex: 1;
-      }
-    }
-  }
-
-  /* What the shared page says where there are no standings to show, with the Scoreboard's margins. */
-  .notice {
-    --gutter: 1rem;
-    --margin: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-    overflow-y: auto;
-
-    @variant md {
-      --gutter: 2rem;
-    }
-
-    @variant lg {
-      --gutter: 3rem;
-    }
-  }
-
-  .notice-brand {
-    display: flex;
-    min-height: 4.5rem;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 0.75rem;
-    padding-inline: var(--margin);
-    font-family: var(--font-name);
-    font-size: var(--text-lg);
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  .notice-body {
-    display: flex;
-    width: 100%;
-    max-width: 40rem;
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1rem;
-    margin-inline: auto;
-    /* As much below as the header takes above, so that the words stand in the middle. */
-    padding: 1rem var(--margin) 4.5rem;
-  }
-}
-
-/* The application opened from the home screen, or a full screen, on a device with a notch and a home
-   bar (PRD, FR-23 and FR-25). The bars keep their colour into those areas and hold their controls
-   clear of them; where there is no bar, what lies at the foot does it itself. */
-@layer components {
-  .edge {
-    --gutter: 1rem;
-    padding-left: max(var(--gutter), env(safe-area-inset-left));
-    padding-right: max(var(--gutter), env(safe-area-inset-right));
-
-    @variant md {
-      --gutter: 2rem;
-    }
-
-    @variant lg {
-      --gutter: 3rem;
-    }
-  }
-
-  /* Under 48rem the application has a bar at its foot, which does it. */
-  @variant md {
-    .app {
-      --foot-inset: env(safe-area-inset-bottom);
-    }
-  }
-
-  .app[data-full] {
-    --foot-inset: env(safe-area-inset-bottom);
-    padding-top: env(safe-area-inset-top);
-  }
-
-  .shared {
-    --foot-inset: env(safe-area-inset-bottom);
-  }
-
-  .score-pad {
-    padding-bottom: max(0.5rem, var(--foot-inset, 0px));
-  }
-
-  .table-foot {
-    padding-bottom: max(0.75rem, var(--foot-inset, 0px));
-  }
-}
-
-/* The way out of fullscreen and of the clean view: there at a tap or a moving pointer, and always
-   for the keyboard that is on it. */
-@layer components {
-  .exit-control {
-    position: fixed;
-    top: max(0.5rem, env(safe-area-inset-top));
-    right: max(0.5rem, env(safe-area-inset-right));
-    z-index: 40;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--transition-duration-quick) var(--ease-quick);
-    --under: var(--color-surface);
-
-    &[data-shown],
-    &:focus-visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-}
-
-/* The controls of the shared Scoreboard, at the two ends of its header. They lie over it and over
-   the last picture, which has a header of its own, and each header makes room for them. */
-@layer components {
-  .shared {
-    --gutter: 1rem;
-    --margin: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
-
-    @variant md {
-      --gutter: 2rem;
-    }
-
-    @variant lg {
-      --gutter: 3rem;
-    }
-  }
-
-  /* An icon of 20 px in a target of 44 px: 12 px of the target reach into the margin. */
-  .shared-controls,
-  .shared-back {
-    position: absolute;
-    /* Level with the name, clear of the line of facts under it. */
-    top: 0.25rem;
-    z-index: 40;
-
-    @variant md {
-      top: 0.625rem;
-    }
-
-    @variant lg {
-      top: 0.875rem;
-    }
-  }
-
-  .shared-controls {
-    display: flex;
-    right: calc(var(--margin) - 0.75rem);
-  }
-
-  .shared-back {
-    left: calc(var(--margin) - 0.75rem);
-  }
-
-  .shared[data-controls] .board-name {
-    padding-right: 5.25rem;
-
-    @variant md {
-      padding-right: 0;
-    }
-  }
-
-  .shared[data-back] .board-name {
-    padding-left: 2.25rem;
-  }
-
-  @variant md {
-    .shared[data-controls] .board-head {
-      padding-right: calc(var(--margin) + 5.75rem);
-    }
-
-    .shared[data-back] .board-head {
-      padding-left: calc(var(--margin) + 2.25rem);
-    }
-
-    .shared[data-back] .board-name {
-      padding-left: 0;
-    }
-  }
-
-  /* On the yellow of an ended match they take its ink. */
-  .shared:has(.board[data-status="ended"]) :is(.shared-controls, .shared-back) {
-    color: var(--color-ink);
-    --under: var(--color-leader);
-  }
-
-  /* A finale moves under them; any tap skips it. */
-  .shared:has(.board[data-motion="finale"]) :is(.shared-controls, .shared-back) {
-    visibility: hidden;
   }
 }

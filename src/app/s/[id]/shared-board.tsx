@@ -1,14 +1,12 @@
 'use client'
 
-import { ArrowLeft, Maximize, SunMoon } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
-import { useMotion } from '@/motion/use-motion'
+import { useEffect, useState } from 'react'
 import { Scoreboard } from '@/scoreboard/scoreboard'
 import { type ViewerState, watchShare } from '@/share/viewer'
-import { IconButton } from '@/ui/button'
-import { ExitControl } from '../../exit-control'
+import { Bar, BarLogo } from '@/ui/bar'
 import { useStandalone } from '../../standalone'
 import { ThemeChoice, useTheme } from '../../theme-choice'
 import { useFullscreen } from '../../use-fullscreen'
@@ -32,10 +30,7 @@ export function SharedBoard({ id }: { id: string }) {
   // Also where there is no control for it, so that another tab's choice still reaches this one.
   useTheme()
   const full = useFullscreen()
-  const motion = useMotion()
   const standalone = useStandalone()
-  const root = useRef<HTMLDivElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const viewer = watchShare(id)
@@ -47,27 +42,33 @@ export function SharedBoard({ id }: { id: string }) {
   }, [id])
 
   const notice = status === 'live' || status === 'reconnecting' ? null : NOTICES[status]
+  const reconnecting = status === 'reconnecting'
   // What became of the connection, said once. The standings announce themselves.
   let said = ''
-  if (status === 'reconnecting') said = 'Reconnecting.'
+  if (reconnecting) said = 'Reconnecting.'
   else if (notice && status !== 'connecting') said = `${notice[0]}. ${notice[1]}`
 
-  const entering = full.entering && !!motion
+  // One button, so that the focus stays on it. A notice has it only as the way out.
+  const fullscreen = (full.on || (!notice && !reconnecting)) && (
+    <button
+      type="button"
+      className="bar-word"
+      aria-label={full.on ? 'Exit fullscreen' : undefined}
+      onClick={(event) => (full.on ? full.exit() : full.enter(event.detail === 0))}
+    >
+      {full.on ? 'Exit' : 'Fullscreen'}
+    </button>
+  )
 
   return (
-    <div
-      ref={root}
-      className="shared flex h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-      data-back={(standalone && !full.on) || undefined}
-      data-controls={!full.on || undefined}
-    >
+    <div className="shared flex h-dvh flex-col">
       <h1 className="sr-only">Shared Scoreboard</h1>
       <p data-testid="connection" role="status" className="sr-only">
         {said}
       </p>
       {notice ? (
-        <main className="notice">
-          {/* Where the Scoreboard has its header. */}
+        <main className="notice edge pt-[env(safe-area-inset-top)]">
+          {/* The one place with the name of the application in letters. */}
           <p className="notice-brand">
             <Image src="/logo/salip_black.svg" alt="" width={28} height={28} className="dark:hidden" />
             <Image
@@ -80,10 +81,10 @@ export function SharedBoard({ id }: { id: string }) {
             Salip
           </p>
           <div className="notice-body">
-            <h2 className="caps text-2xl">{notice[0]}</h2>
-            <p className="text-lg text-muted">{notice[1]}</p>
+            <h2>{notice[0]}</h2>
+            <p>{notice[1]}</p>
             {standalone && (
-              <Link href="/" className="plain-button lifts caps flex items-center gap-2 self-start">
+              <Link href="/" className="plain-button flex items-center gap-2">
                 <ArrowLeft aria-hidden size={20} />
                 Back to Salip
               </Link>
@@ -91,45 +92,39 @@ export function SharedBoard({ id }: { id: string }) {
           </div>
         </main>
       ) : (
-        snapshot && (
-          <div className="panels">
-            <div ref={panel} className="panel" data-state={entering ? 'incoming' : 'shown'}>
-              <Scoreboard snapshot={snapshot} reconnecting={status === 'reconnecting'} />
-              {/* Over the header, and over the last picture's copy of it. */}
-              {!full.on && (
-                <>
-                  {standalone && (
-                    <Link
-                      href="/"
-                      aria-label="Back to Salip"
-                      title="Back to Salip"
-                      className="shared-back icon-button"
-                    >
-                      <ArrowLeft aria-hidden size={20} />
-                    </Link>
-                  )}
-                  <div className="shared-controls">
-                    <IconButton
-                      label="Fullscreen"
-                      onClick={(event) => full.enter(event.detail === 0)}
-                    >
-                      <Maximize aria-hidden size={20} />
-                    </IconButton>
-                    <IconButton label="Theme" popoverTarget="theme">
-                      <SunMoon aria-hidden size={20} />
-                    </IconButton>
-                  </div>
-                </>
-              )}
-            </div>
-            {entering && <motion.Shutter incoming={panel} onDone={full.entered} />}
-          </div>
-        )
+        snapshot && <Scoreboard snapshot={snapshot} />
       )}
-      <div id="theme" popover="auto" role="dialog" aria-label="Theme" className="menu">
+      {(!notice || full.on) && (
+        // While the connection is down its word stands in the bar's place, and stays.
+        <Bar leaves={!reconnecting}>
+          {reconnecting && (
+            <p aria-hidden className="bar-word">
+              Reconnecting
+            </p>
+          )}
+          {fullscreen}
+          {!reconnecting && <BarLogo />}
+          {!notice && !reconnecting && (
+            <button type="button" className="bar-word" popoverTarget="theme">
+              Theme
+            </button>
+          )}
+          {standalone && !notice && (
+            <Link href="/" aria-label="Back to Salip" className="bar-word">
+              Back
+            </Link>
+          )}
+        </Bar>
+      )}
+      <div
+        id="theme"
+        popover="auto"
+        role="dialog"
+        aria-label="Theme"
+        className="menu menu-above-bar on-ink"
+      >
         <ThemeChoice />
       </div>
-      {full.on && <ExitControl root={root} onExit={full.exit} takeFocus={full.byKeyboard} />}
     </div>
   )
 }

@@ -5,11 +5,12 @@ import { Application } from './application'
 describe('the page before any JavaScript has run', () => {
   const html = renderToStaticMarkup(<Application />)
 
-  // Its largest text is the next step: it must not wait for the application to load.
-  it('already shows a first visit', () => {
-    expect(html).toContain('Name your players, then enter round 1.')
-    expect(html).toContain('placeholder="Player 1"')
-    expect(html).toContain('placeholder="Player 2"')
+  // Its largest text is the two names: it must not wait for the application to load.
+  it('already shows a first visit, on the Scoreboard', () => {
+    expect(html).toContain('aria-label="Scoreboard"')
+    expect(html).toContain('>Player 1<')
+    expect(html).toContain('>Player 2<')
+    expect(html).toContain('Enter scores')
   })
 
   it('takes no input, so that nothing typed is lost', () => {

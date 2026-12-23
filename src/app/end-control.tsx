@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowRight } from 'lucide-react'
 import { hasScore, reopenMatch } from '@/match/match'
 import type { MatchStore } from '@/store/store'
 import { useStoreState } from '@/store/use-store'
@@ -26,9 +27,17 @@ export function EndControl({
       type="button"
       disabled={!ended && !hasScore(match)}
       onClick={ended ? () => afterPaint(() => store.change(reopenMatch)) : onEnd}
-      className={`end-control caps ${ended ? 'plain-button lifts' : 'main-button'} ${className}`}
+      className={`end-control ${ended ? 'plain-button' : 'main-button'} ${className}`}
     >
-      {ended ? 'Reopen' : 'End match'}
+      {ended ? (
+        'Reopen'
+      ) : (
+        <>
+          <span>End match</span>
+          {/* The header of a phone has no room for it beside a running share. */}
+          <ArrowRight aria-hidden size={20} className="max-md:hidden" />
+        </>
+      )}
     </button>
   )
 }

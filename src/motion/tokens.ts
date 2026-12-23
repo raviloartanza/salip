@@ -1,5 +1,5 @@
-// The motion tokens of DESIGN.md, as the stylesheet defines them, and the two things about the
-// visitor that change an effect.
+// The motion tokens of DESIGN.md, as the stylesheet defines them, and what about the visitor changes
+// an effect.
 import { secondsOf } from './timing'
 
 export function tokens() {
@@ -8,17 +8,10 @@ export function tokens() {
     secondsOf(styles.getPropertyValue(`--transition-duration-${name}`))
   const curve = (name: string) => styles.getPropertyValue(`--ease-${name}`).trim()
   return {
-    quick: duration('quick'),
-    cut: duration('cut'),
-    surge: duration('surge'),
-    curves: { quick: curve('quick'), cut: curve('cut'), surge: curve('surge') },
+    step: duration('step'),
+    curves: { step: curve('step') },
   }
 }
 
-export const STILL = '(prefers-reduced-motion: reduce)'
-/** Below Tailwind's `md`. */
-export const PHONE = '(max-width: 47.99rem)'
-
 /** Asked at every effect, so that a preference changed while the page is open counts at once. */
-export const reducedMotion = () => window.matchMedia(STILL).matches
-export const onPhone = () => window.matchMedia(PHONE).matches
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches

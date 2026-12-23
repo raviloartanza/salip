@@ -56,26 +56,26 @@ describe('the shared Scoreboard', () => {
     arrive()
 
     expect(lanes()).toHaveLength(2)
-    expect(screen.getByText('Live')).toBeTruthy()
     expect(document.title).toBe('Scoreboard | Salip')
     expect(announced()).toBe('')
   })
 
-  it('keeps the last standings while it is reconnecting, and says so in the header', () => {
+  it('keeps the last standings while it is reconnecting, and says so in the bar’s place', () => {
     open()
     arrive()
 
     act(() => streams.drop())
 
     expect(lanes()).toHaveLength(2)
-    expect(document.querySelector('.board-head')!.textContent).toContain('Reconnecting')
-    expect(screen.queryByText('Live')).toBeNull()
+    expect(document.querySelector('.bar')!.textContent).toBe('Reconnecting')
     expect(announced()).toBe('Reconnecting.')
-
     act(() => vi.advanceTimersByTime(1000))
+    // It stays for as long as the connection is down.
+    expect(document.querySelector('[data-away]')).toBeNull()
+
     arrive()
 
-    expect(screen.getByText('Live')).toBeTruthy()
+    expect(buttons()).toEqual(['Fullscreen', 'Theme'])
     expect(announced()).toBe('')
   })
 
@@ -138,7 +138,7 @@ describe('the shared Scoreboard', () => {
     // jsdom has no Fullscreen API: the clean view.
     fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
 
-    expect(buttons()).toEqual(['Exit fullscreen'])
+    expect(buttons()).toEqual(['Exit fullscreen', 'Theme'])
     expect(lanes()).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
     expect(buttons()).toEqual(['Fullscreen', 'Theme'])

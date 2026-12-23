@@ -26,7 +26,7 @@ export function SharePanel({ state, onStart, onStop, onCopy }: Actions & { state
       return (
         <>
           {state.status === 'refused' ? (
-            <p role="alert" className="text-action-text">
+            <p role="alert" className="text-accent-text">
               {REFUSED[state.reason]}
             </p>
           ) : (
@@ -72,7 +72,7 @@ function Running({
   return (
     <>
       <div className="flex flex-col items-start gap-2">
-        <p className="share-state label" data-state={status}>
+        <p className="share-state text-sm" data-state={status}>
           {live ? 'Live' : 'Reconnecting'}
         </p>
         <p>
@@ -94,9 +94,9 @@ function Running({
           Copy link
         </span>
       </MainButton>
-      <div className="flex flex-col items-start gap-2 border-t border-line pt-4">
+      <div className="flex flex-col items-start gap-2 border-t-2 pt-4">
         <Button onClick={onStop}>Stop sharing</Button>
-        <p className="text-sm text-muted">Stopping ends this link for good.</p>
+        <p className="text-sm">Stopping ends this link for good.</p>
       </div>
     </>
   )

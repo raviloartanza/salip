@@ -13,20 +13,19 @@ const MODES: [ThemeMode, string][] = [
   ['system', 'System'],
 ]
 
-/** Three parts, and the chosen one is filled, as on the panel switch. */
+/** Three words side by side, the chosen one on the accent. */
 export function ThemeChoice() {
   const mode = useTheme()
   return (
     <div role="group" aria-label="Theme">
-      <p className="label mb-2 text-muted">Theme</p>
-      <div className="panel-switch">
+      <p className="mb-2 font-bold">Theme</p>
+      <div className="choice">
         {MODES.map(([value, name]) => (
           <button
             key={value}
             type="button"
             aria-pressed={mode === value}
             onClick={() => chooseTheme(value)}
-            className={`caps ${mode === value ? '' : 'lifts'}`}
           >
             {name}
           </button>

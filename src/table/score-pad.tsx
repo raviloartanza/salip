@@ -29,7 +29,7 @@ export function ScorePad({
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
       onBlur={onBlur}
-      className="score-pad shrink-0 touch-manipulation border-t border-line bg-surface px-2 pt-2 select-none"
+      className="score-pad on-ink shrink-0 touch-manipulation px-2 pt-2 select-none"
     >
       <div className="mx-auto grid max-w-xl grid-cols-[repeat(3,1fr)_1.5fr] gap-1.5">
         {key('1')}
@@ -43,11 +43,11 @@ export function ScorePad({
         {key('7')}
         {key('8')}
         {key('9')}
-        <button type="button" className="pad-key caps" onClick={onDone}>
+        <button type="button" className="pad-key" onClick={onDone}>
           Done
         </button>
         {key('0', '0', undefined, 'col-span-3')}
-        <MainButton className="pad-next" onClick={onNext}>
+        <MainButton onClick={onNext}>
           Next
         </MainButton>
       </div>

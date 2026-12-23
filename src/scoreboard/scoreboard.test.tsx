@@ -1,62 +1,78 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Snapshot } from '@/match/model'
+import { createMemory } from './memory'
 import { Scoreboard } from './scoreboard'
 import { snapshotOf } from './testing'
 
 afterEach(cleanup)
 
-const lanes = () => within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem')
+const columns = () =>
+  within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem')
 
-/** Each lane as it is read: rank, name, total. */
-const drawn = () =>
-  lanes().map((lane) =>
+/** Each column as it is read: rank, name, total. */
+const read = (items: HTMLElement[]) =>
+  items.map((column) =>
     ['[data-rank]', '[data-name]', '[data-total]']
-      .map((part) => lane.querySelector(part)!.textContent)
+      .map((part) => column.querySelector(part)!.textContent)
       .join(' '),
   )
+const drawn = () => read(columns())
+
+/** Which columns are in the accent, and which of them are wider than the rest. */
+const marked = () => columns().map((column) => column.hasAttribute('data-lead'))
+const wide = () => columns().map((column) => column.hasAttribute('data-wide'))
 
 const show = (snapshot: Snapshot) => render(<Scoreboard snapshot={snapshot} />)
+const said = () => screen.getByTestId('board-announcement').textContent
+/** The end is said a frame after the view has it. */
+const frame = () => act(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
 
 describe('the Scoreboard', () => {
-  it('draws the standings in rank order, with a shared rank for a tie', () => {
+  it('draws one column per player in rank order, with a shared rank for a tie', () => {
     show(snapshotOf({ Raka: [20], Dina: [-5], Bimo: [20] }))
 
     expect(drawn()).toEqual(['1Leader Raka 20', '1Leader Bimo 20', '3 Dina −5'])
-    expect(lanes().map((lane) => lane.hasAttribute('data-wide'))).toEqual([true, true, false])
+    expect(marked()).toEqual([true, true, false])
+    expect(wide()).toEqual([true, true, false])
   })
 
   it('ranks and highlights nobody before the match holds a score', () => {
     show(snapshotOf({ Raka: [], Dina: [] }))
 
-    expect(drawn()).toEqual(['–No rank Raka 0', '–No rank Dina 0'])
+    expect(drawn()).toEqual(['No rank Raka 0', 'No rank Dina 0'])
     expect(screen.queryByText('Leader')).toBeNull()
-    expect(lanes().some((lane) => lane.hasAttribute('data-wide'))).toBe(false)
+    expect(marked()).toEqual([false, false])
+    expect(wide()).toEqual([false, false])
   })
 
-  it('says in its header that it is reconnecting, instead of that it is live', () => {
-    render(<Scoreboard snapshot={snapshotOf({ Raka: [1], Dina: [3] })} reconnecting />)
+  it.each([
+    ['everybody is level', { Raka: [7], Dina: [7], Bimo: [7] }],
+    ['there is one player', { Raka: [7] }],
+  ])('gives everyone the accent and the same width when %s', (_, rows) => {
+    show(snapshotOf(rows))
 
-    expect(screen.getByText('Reconnecting')).toBeTruthy()
-    expect(screen.queryByText('Live')).toBeNull()
+    expect(marked().every(Boolean)).toBe(true)
+    expect(wide().some(Boolean)).toBe(false)
   })
 
-  it('offers nothing to edit or press', () => {
+  it('shows the standings and nothing else', () => {
     show(snapshotOf({ Raka: [1], Dina: [3] }))
 
+    expect(screen.queryAllByRole('heading')).toEqual([])
+    expect(screen.getByRole('main', { name: 'Scoreboard' }).textContent).toBe(
+      '1LeaderDina32Raka1',
+    )
     expect(screen.queryAllByRole('textbox')).toEqual([])
     expect(screen.queryAllByRole('button')).toEqual([])
   })
 
   it('draws the newest snapshot, and announces a settle once', () => {
-    const before = snapshotOf({ Raka: [], Dina: [] })
-    const after = snapshotOf({ Raka: [1], Dina: [3] })
-    const said = () => screen.getByTestId('board-announcement').textContent
-    const view = show(before)
+    const view = show(snapshotOf({ Raka: [], Dina: [] }))
     expect(said()).toBe('')
 
-    view.rerender(<Scoreboard snapshot={after} />)
+    view.rerender(<Scoreboard snapshot={snapshotOf({ Raka: [1], Dina: [3] })} />)
 
     expect(drawn()).toEqual(['1Leader Dina 3', '2 Raka 1'])
     expect(said()).toBe('Dina leads with 3. Raka 1.')
@@ -64,24 +80,32 @@ describe('the Scoreboard', () => {
     view.rerender(<Scoreboard snapshot={snapshotOf({ Raka: [1], Dina: [3] })} />)
     expect(said()).toBe('Dina leads with 3. Raka 1.')
   })
+
+  // The operator's page draws a first visit until it has the match: that is no settle.
+  it('says nothing when another memory comes with another snapshot', () => {
+    const view = show(snapshotOf({ Raka: [], Dina: [] }))
+
+    view.rerender(
+      <Scoreboard snapshot={snapshotOf({ Raka: [1], Dina: [3] })} memory={createMemory()} />,
+    )
+
+    expect(said()).toBe('')
+  })
 })
 
 describe('an ended match', () => {
   const rows = { Raka: [130], Dina: [145], Bimo: [98] }
   const champions = (name = 'Champion') =>
-    within(screen.getByRole('list', { name }))
-      .getAllByRole('listitem')
-      .map((band) => band.textContent)
+    read(within(screen.getByRole('list', { name })).getAllByRole('listitem'))
   const final = () =>
     within(screen.getByRole('list', { name: 'Final standings' }))
       .getAllByRole('listitem')
       .map((row) => [...row.children].map((part) => part.textContent).join(' '))
-  const said = () => screen.getByTestId('board-announcement').textContent
 
-  it('is drawn as its last picture, with the champion and the full standings', () => {
+  it('is drawn as its last picture: the champion over the full standings', () => {
     show(snapshotOf(rows, { status: 'ended' }))
 
-    expect(champions()).toEqual(['ChampionDina145'])
+    expect(champions()).toEqual(['1Champion Dina 145'])
     expect(final()).toEqual(['1 Dina 145', '2 Raka 130', '3 Bimo 98'])
     expect(screen.queryByRole('list', { name: 'Standings' })).toBeNull()
     // It was not seen to end, so nothing is announced.
@@ -91,37 +115,38 @@ describe('an ended match', () => {
   it('shows every joint champion', () => {
     show(snapshotOf({ Raka: [145], Dina: [145], Bimo: [98] }, { status: 'ended' }))
 
-    expect(champions('Champions')).toEqual(['ChampionRaka145', 'ChampionDina145'])
+    expect(champions('Champions')).toEqual(['1Champion Raka 145', '1Champion Dina 145'])
     expect(final()).toEqual(['1 Raka 145', '1 Dina 145', '3 Bimo 98'])
   })
 
-  it('shows all 8 players', () => {
-    const eight = Object.fromEntries(
-      Array.from({ length: 8 }, (_, i) => [`Team ${i + 1}`, [80 - i * 10]]),
-    )
-    show(snapshotOf(eight, { status: 'ended' }))
+  it('is announced once when the view sees the match end', async () => {
+    const view = show(snapshotOf(rows))
 
-    expect(final()).toHaveLength(8)
-    expect(final().at(-1)).toBe('8 Team 8 10')
-  })
-
-  it('is announced once when the view sees the match end', () => {
-    const live = snapshotOf(rows)
-    const ended = snapshotOf(rows, { status: 'ended' })
-    const view = show(live)
-
-    view.rerender(<Scoreboard snapshot={ended} />)
+    view.rerender(<Scoreboard snapshot={snapshotOf(rows, { status: 'ended' })} />)
+    await frame()
 
     expect(said()).toBe('Final. Dina wins with 145. Raka 130. Bimo 98.')
     view.rerender(<Scoreboard snapshot={snapshotOf(rows, { status: 'ended' })} />)
+    await frame()
     expect(said()).toBe('Final. Dina wins with 145. Raka 130. Bimo 98.')
   })
 
-  it('goes back to the lanes when it is reopened, and says the end again the next time', () => {
-    const live = snapshotOf(rows)
-    const ended = snapshotOf(rows, { status: 'ended' })
-    const view = show(live)
-    view.rerender(<Scoreboard snapshot={ended} />)
+  it('is announced by a view that was away when the match ended', async () => {
+    const memory = createMemory()
+    memory.set(snapshotOf(rows))
+
+    render(<Scoreboard snapshot={snapshotOf(rows, { status: 'ended' })} memory={memory} />)
+    // The region is there, empty, before it is filled: a screen reader says what changes.
+    expect(said()).toBe('')
+    await frame()
+
+    expect(said()).toBe('Final. Dina wins with 145. Raka 130. Bimo 98.')
+  })
+
+  it('goes back to the columns when it is reopened, and says the end again the next time', async () => {
+    const view = show(snapshotOf(rows))
+    view.rerender(<Scoreboard snapshot={snapshotOf(rows, { status: 'ended' })} />)
+    await frame()
 
     view.rerender(<Scoreboard snapshot={snapshotOf(rows)} />)
 
@@ -129,18 +154,8 @@ describe('an ended match', () => {
     expect(screen.queryByRole('list', { name: 'Champion' })).toBeNull()
     expect(said()).toBe('')
 
-    view.rerender(<Scoreboard snapshot={ended} />)
+    view.rerender(<Scoreboard snapshot={snapshotOf(rows, { status: 'ended' })} />)
+    await frame()
     expect(said()).toBe('Final. Dina wins with 145. Raka 130. Bimo 98.')
-  })
-
-  it('makes its offer only while the match is ended', () => {
-    const live = snapshotOf(rows)
-    const offer = <button type="button">New match</button>
-    const view = render(<Scoreboard snapshot={live} offer={offer} />)
-    expect(screen.queryByRole('button')).toBeNull()
-
-    view.rerender(<Scoreboard snapshot={snapshotOf(rows, { status: 'ended' })} offer={offer} />)
-
-    expect(screen.getByRole('button', { name: 'New match' })).toBeTruthy()
   })
 })

@@ -28,13 +28,13 @@ afterEach(() => {
  * The application as it loads: the one share of the page is made anew, as after a reload. `name` is
  * the first player's, by which the server's log knows what it was sent.
  */
-async function open({ preview = false, name = 'Friday' } = {}) {
+async function open(name = 'Friday') {
   vi.resetModules()
   const { ShareControl } = await import('./share-control')
   let made = 0
   const store = createStore({ storage: memoryStorage(), channel: null, newId: () => `id${made++}` })
   store.change((match) => renamePlayer(match, 'id0', name))
-  const view = render(<ShareControl store={store} preview={preview} />)
+  const view = render(<ShareControl store={store} />)
   return { store, view }
 }
 
@@ -79,22 +79,10 @@ describe('the Share control', () => {
     await control('Share: live')
     first.view.unmount()
 
-    await open({ name: 'Friday' })
+    await open()
 
     await control('Share: live')
     expect(server.requests.at(-1)!.key).toBe(server.requests[0].key)
-  })
-
-  it('sends nothing of the first visit that stands in until the match is there', async () => {
-    const first = await open()
-    press('Start sharing')
-    await control('Share: live')
-    first.view.unmount()
-
-    await open({ preview: true, name: '' })
-    await control('Share: live')
-
-    expect(server.log().every((request) => request === 'PUT Friday')).toBe(true)
   })
 
   it('stops the share at once', async () => {

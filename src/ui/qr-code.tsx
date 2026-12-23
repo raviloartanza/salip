@@ -15,8 +15,8 @@ export function QrCode({ text, label }: { text: string; label: string }) {
       shapeRendering="crispEdges"
       className="qr-code"
     >
-      <rect width={size} height={size} className="fill-paper" />
-      <path d={dark.join('')} className="fill-ink" />
+      <rect width={size} height={size} className="fill-white" />
+      <path d={dark.join('')} className="fill-black" />
     </svg>
   )
 }

@@ -15,18 +15,23 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 
 beforeEach(() => {
   localStorage.clear()
-  history.replaceState(null, '', '/')
+  sessionStorage.clear()
   // One store to a page, and a page to a test.
   vi.resetModules()
 })
 afterEach(cleanup)
 
+/** Opens the application, and goes on to the Table. */
 async function open() {
   const { Application } = await import('./application')
   await act(async () => void render(<Application />))
+  await click(screen.getByRole('button', { name: 'Enter scores' }))
 }
 
-/** The control stands in the top bar and, for a phone, in the bottom bar. */
+const goTo = (name: 'Scoreboard' | 'Table') =>
+  click(within(screen.getByRole('navigation', { name: 'Windows' })).getByRole('button', { name }))
+const inView = () => (screen.queryByRole('main', { name: 'Scoreboard' }) ? 'Scoreboard' : 'Table')
+/** A control of the Table window. */
 const control = (name: string) =>
   within(document.querySelector('header')!).getByRole<HTMLButtonElement>('button', { name })
 const click = (element: HTMLElement) =>
@@ -80,13 +85,14 @@ describe('ending a match', () => {
     expect(document.activeElement?.textContent).toBe('Keep playing')
     await answer('Keep playing')
     expect(stored().status).toBe('live')
-    expect(location.hash).toBe('')
+    expect(inView()).toBe('Table')
 
     await press(control('End match'))
     await answer('End match')
 
     expect(stored().status).toBe('ended')
-    expect(location.hash).toBe('#scoreboard')
+    expect(inView()).toBe('Scoreboard')
+    await painted()
     expect(screen.getByTestId('board-announcement').textContent).toBe(
       'Final. Player 2 wins with 9. Player 1 0.',
     )
@@ -112,10 +118,13 @@ describe('ending a match', () => {
     await press(control('End match'))
     await answer('End match')
 
+    await goTo('Table')
+
     await press(control('Reopen'))
 
     expect(stored().status).toBe('live')
     expect(control('End match').disabled).toBe(false)
+    await goTo('Scoreboard')
     expect(lanes()).toEqual(['Player 1 4', 'Player 2 0'])
   })
 })
@@ -131,19 +140,21 @@ describe('a new match', () => {
     await type(score('Dina', 1), '9')
     await press(control('End match'))
     await answer('End match')
+    await goTo('Table')
   }
 
   it('keeps the players in the order in which they stood, without their scores', async () => {
     await ended()
 
-    // Offered on the last picture, and in the menu.
-    await press(within(screen.getByRole('main', { name: 'Scoreboard' })).getByRole('button', { name: 'New match' }))
+    // Offered under the locked scores, and in the menu.
+    await press(within(screen.getByRole('main')).getByRole('button', { name: 'New match' }))
     expect(dialog().textContent).toContain('Start a new match? The scores of this one are lost.')
     expect(document.activeElement?.textContent).toBe('Keep')
     await answer('Same players')
 
     expect(stored()).toMatchObject({ status: 'live', roundCount: 20 })
     expect(stored().players.map((player: { name: string }) => player.name)).toEqual(['Dina', ''])
+    await goTo('Scoreboard')
     expect(lanes()).toEqual(['Dina 0', 'Player 2 0'])
   })
 
@@ -153,6 +164,7 @@ describe('a new match', () => {
     await press(menu('button', 'New match'))
     await answer('Empty match')
 
+    await goTo('Scoreboard')
     expect(lanes()).toEqual(['Player 1 0', 'Player 2 0'])
   })
 
@@ -170,6 +182,7 @@ describe('a new match', () => {
     await type(score('Player 1', 1), '1')
     await press(control('End match'))
     await answer('End match')
+    await goTo('Table')
 
     expect(menu('radio', 'Highest wins').matches(':disabled')).toBe(true)
     await press(menu('button', 'New match'))

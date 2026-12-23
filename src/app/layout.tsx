@@ -1,16 +1,17 @@
 import type { Metadata, Viewport } from 'next'
-import { Antonio, Martian_Mono, Saira } from 'next/font/google'
+import { Antonio, Archivo } from 'next/font/google'
 import { BACKGROUND, themeScript } from './theme'
 import './globals.css'
 import { storedScript } from './stored-script'
 
-const saira = Saira({ subsets: ['latin'], axes: ['wdth'], variable: '--font-saira' })
-const martianMono = Martian_Mono({
+const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' })
+// The application's name alone, which few pages show: it is fetched when one does.
+const antonio = Antonio({
   subsets: ['latin'],
-  axes: ['wdth'],
-  variable: '--font-martian-mono',
+  weight: '700',
+  variable: '--font-antonio',
+  preload: false,
 })
-const antonio = Antonio({ subsets: ['latin'], weight: '700', variable: '--font-antonio' })
 
 /** The one markup written as a string (docs/SECURITY.md): constants, run before the first paint. */
 const headScript = `${themeScript};${storedScript}`
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://salip.piloo.site'),
   title: { default: 'Salip | Live Scoreboard', template: '%s | Salip' },
   description:
-    'Keep the score of any match played for points, round by round, and watch the standings like a live broadcast.',
+    'Keep the score of any match played for points, round by round, and watch the standings move as a poster.',
 }
 
 export const viewport: Viewport = {
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     // The scripts in the head set attributes here before React reads the page.
     <html
       lang="en"
-      className={`${saira.variable} ${martianMono.variable} ${antonio.variable} antialiased`}
+      className={`${archivo.variable} ${antonio.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>

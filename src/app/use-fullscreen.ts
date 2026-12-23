@@ -27,9 +27,6 @@ export function useFullscreen() {
   const real = useSyncExternalStore(subscribe, native, () => false)
   const [clean, setClean] = useState(false)
   const on = real || clean
-  // The Shutter plays once, when the panel fills the screen.
-  const [shown, setShown] = useState({ on, entering: false })
-  if (shown.on !== on) setShown({ on, entering: on })
 
   /** The control that asked for it, and whether a key pressed it. */
   const opener = useRef<HTMLElement | null>(null)
@@ -53,8 +50,6 @@ export function useFullscreen() {
     void leave?.call(document)
   }, [])
 
-  const entered = useCallback(() => setShown((now) => ({ ...now, entering: false })), [])
-
   // Exit has gone, and the focus with it: back to where it was asked for.
   useEffect(() => {
     if (on) return
@@ -74,5 +69,5 @@ export function useFullscreen() {
     return () => window.removeEventListener('keydown', onKey)
   }, [clean])
 
-  return { on, entering: on && shown.entering, byKeyboard, enter, exit, entered }
+  return { on, byKeyboard, enter, exit }
 }

@@ -48,7 +48,7 @@ export function ConfirmDialog({
   const { other } = question
 
   return (
-    <dialog ref={dialog} className="dialog" onCancel={onClose} aria-labelledby="question">
+    <dialog ref={dialog} className="dialog on-ink" onCancel={onClose} aria-labelledby="question">
       <p id="question" className="text-lg">
         {question.sentence}
       </p>

@@ -22,7 +22,6 @@ import {
 } from '@/match/match'
 import { LIMITS, type Player } from '@/match/model'
 import { describeStandings } from '@/match/standings'
-import { Brackets } from '@/motion/brackets'
 import { useMotion } from '@/motion/use-motion'
 import { type MatchStore, newId } from '@/store/store'
 import { IconButton, MainButton } from '@/ui/button'
@@ -265,25 +264,26 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <div className="edge flex min-h-0 flex-1 flex-col pt-4 lg:pt-6">
+      <div className="edge flex min-h-0 flex-1 flex-col">
         <div ref={grid} className="table-scroll">
           <table className="border-separate border-spacing-0">
             <caption className="sr-only">Scores by player and round</caption>
-            <thead className="label on-surface text-muted">
+            <thead className="text-sm">
               <tr>
-                <th scope="col" className="sticky top-0 left-0 z-30 bg-surface">
-                  <div className="grid-head w-(--rank) border-l">
+                <th scope="col" className="sticky top-0 left-0 z-30 bg-field">
+                  <div className="grid-head w-(--rank)">
                     <span className="sr-only">Rank</span>
                   </div>
                 </th>
-                <th scope="col" className="sticky top-0 left-(--rank) z-30 bg-surface text-left">
+                <th scope="col" className="sticky top-0 left-(--rank) z-30 bg-field text-left">
                   <div className="grid-head w-(--name) justify-start px-2">Player</div>
                 </th>
                 {rounds.map((round) => (
                   <th
                     key={round}
                     scope="col"
-                    className={`sticky top-0 z-20 ${round === active?.round ? 'bg-lane text-text' : 'bg-surface'}`}
+                    // The round being written.
+                    className={`sticky top-0 z-20 ${round === active?.round ? 'bg-ink text-field' : 'bg-field'}`}
                   >
                     <div className="grid-head w-(--round)">
                       <span className="sr-only">Round </span>
@@ -292,7 +292,7 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
                   </th>
                 ))}
                 {addColumn && (
-                  <td className="sticky top-0 z-20 bg-surface">
+                  <td className="sticky top-0 z-20 bg-field">
                     <div className="grid-head w-11">
                       <IconButton label="Add round" onClick={() => changeRounds(match.roundCount + 1)}>
                         <Plus aria-hidden size={20} />
@@ -300,8 +300,8 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
                     </div>
                   </td>
                 )}
-                <th scope="col" className="sticky top-0 right-0 z-30 bg-surface">
-                  <div className="grid-head min-w-(--total) justify-end border-l px-2">Total</div>
+                <th scope="col" className="sticky top-0 right-0 z-30 bg-field">
+                  <div className="grid-head min-w-(--total) justify-end px-2">Total</div>
                 </th>
               </tr>
             </thead>
@@ -317,7 +317,6 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
                     number={match.players.indexOf(player) + 1}
                     standing={standing}
                     texts={rounds.map((round) => textOf(player, round))}
-                    activeRound={active?.round ?? null}
                     cursorRound={mine ? active.round : null}
                     tabRound={stop.playerId === player.id ? stop.round : null}
                     refused={mine && active.refused}
@@ -337,12 +336,12 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
               })}
               {!locked && match.players.length < LIMITS.players && (
                 <tr>
-                  <td colSpan={2} className="sticky left-0 z-10 bg-background">
+                  <td colSpan={2} className="sticky left-0 z-10 bg-field">
                     <button
                       ref={addPlayerButton}
                       type="button"
                       onClick={() => store.change((now) => addPlayer(now, newId()))}
-                      className="grid-box lifts caps flex w-full items-center gap-2 border-l px-3 text-sm"
+                      className="grid-box flex w-full items-center gap-2 px-3 font-medium active:bg-ink active:text-field"
                     >
                       <Plus aria-hidden size={20} />
                       Add player
@@ -352,15 +351,15 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
               )}
             </tbody>
           </table>
-          <Brackets />
         </div>
 
+        {/* Clear of the navbar, which the score pad lies over. */}
         <div
-          className={`flex shrink-0 flex-col-reverse gap-3 md:flex-row-reverse md:items-center md:justify-between md:gap-6 ${padOpen ? 'pt-3 pb-3 max-md:py-2' : 'table-foot pt-3'}`}
+          className={`flex shrink-0 flex-col-reverse gap-3 md:flex-row-reverse md:items-center md:justify-between md:gap-6 ${padOpen ? 'py-3 max-md:py-2' : 'pt-3 pb-[calc(3.5rem+env(safe-area-inset-bottom))]'}`}
         >
           <div className={padOpen ? 'max-md:hidden' : ''}>
             {locked ? (
-              // One orange button: what comes after an ended match.
+              // The one main action of an ended match: what comes after it.
               <MainButton onClick={onNewMatch} className="max-md:w-full">
                 New match
               </MainButton>
@@ -370,17 +369,17 @@ export function TablePanel({ store, onNewMatch }: { store: MatchStore; onNewMatc
           </div>
           <div className="flex flex-col gap-1 text-sm">
             {!saved && (
-              <p role="alert" className="text-action-text">
+              <p role="alert" className="text-accent-text">
                 This browser is not saving the match. Keep the page open.
               </p>
             )}
             {active?.refused && (
-              <p role="alert" id="refused" className="text-action-text">
+              <p role="alert" id="refused" className="text-accent-text">
                 A score is a whole number from −99,999 to 99,999. The old score is kept.
               </p>
             )}
-            {hint && <p className={`text-muted ${padOpen ? 'max-md:hidden' : ''}`}>{hint}</p>}
-            {locked && <p className="text-muted">The match has ended. Scores are locked.</p>}
+            {hint && <p className={padOpen ? 'max-md:hidden' : ''}>{hint}</p>}
+            {locked && <p>The match has ended. Scores are locked.</p>}
           </div>
         </div>
       </div>

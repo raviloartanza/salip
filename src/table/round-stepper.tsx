@@ -22,10 +22,10 @@ export function RoundStepper({
 
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden className="label text-muted">
+      <span aria-hidden className="font-bold">
         Rounds
       </span>
-      <div className="flex border border-line">
+      <div className="flex border-2">
         <IconButton label="Fewer rounds" disabled={count <= 1} onClick={() => onCount(count - 1)}>
           <Minus aria-hidden size={20} />
         </IconButton>
@@ -44,7 +44,7 @@ export function RoundStepper({
             if (event.key === 'Enter') commit()
             if (event.key === 'Escape') setTyped(null)
           }}
-          className="w-14 border-x border-line bg-transparent text-center font-mono text-base font-medium font-stretch-[87%] focus-visible:-outline-offset-2"
+          className="w-14 border-x-2 bg-transparent text-center text-lg font-medium tabular-nums focus-visible:-outline-offset-3"
         />
         <IconButton
           label="More rounds"

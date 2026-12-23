@@ -51,10 +51,13 @@ export function createStore({
   storage,
   channel,
   newId,
+  firstIds,
 }: {
   storage: Storage
   channel: Channel | null
   newId: () => string
+  /** The two players of a first match, where they must be known before the store is there. */
+  firstIds?: [string, string]
 }): MatchStore {
   const listeners = new Set<() => void>()
   let setAside = false
@@ -62,7 +65,7 @@ export function createStore({
 
   function load(): StoreState {
     const stored = read()
-    const match = stored ?? createMatch([newId(), newId()])
+    const match = stored ?? createMatch(firstIds ?? [newId(), newId()])
     return {
       match,
       snapshot: takeSnapshot(match),

@@ -55,16 +55,13 @@ describe('where the browser offers fullscreen', () => {
     expect(request.mock.contexts[0]).toBe(document.documentElement)
     expect(full.current.on).toBe(false)
     reach(true)
-    expect(full.current).toMatchObject({ on: true, entering: true })
-
-    act(() => full.current.entered())
-    expect(full.current).toMatchObject({ on: true, entering: false })
+    expect(full.current.on).toBe(true)
 
     act(() => full.current.exit())
     expect(exit).toHaveBeenCalledOnce()
     // Left by the browser's own control, or by Escape.
     reach(false)
-    expect(full.current).toMatchObject({ on: false, entering: false })
+    expect(full.current.on).toBe(false)
   })
 
   it('opens the clean view when the request is turned down', async () => {
@@ -76,7 +73,7 @@ describe('where the browser offers fullscreen', () => {
 
     await act(async () => full.current.enter())
 
-    expect(full.current).toMatchObject({ on: true, entering: true })
+    expect(full.current.on).toBe(true)
   })
 
   it('takes the prefixed API of an older iPad', async () => {
@@ -106,9 +103,9 @@ describe('where it offers none', () => {
 
     act(() => full.current.enter())
 
-    expect(full.current).toMatchObject({ on: true, entering: true })
+    expect(full.current.on).toBe(true)
     act(() => full.current.exit())
-    expect(full.current).toMatchObject({ on: false, entering: false })
+    expect(full.current.on).toBe(false)
   })
 
   it('leaves the clean view on Escape', () => {

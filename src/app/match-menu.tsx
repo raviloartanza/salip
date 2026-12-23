@@ -16,23 +16,23 @@ function WinRuleChoice({ store }: { store: MatchStore }) {
   const locked = match.status === 'ended'
   return (
     <fieldset disabled={locked}>
-      <legend className="label mb-2 text-muted">Win rule</legend>
+      <legend className="mb-2 font-bold">Win rule</legend>
       {(Object.entries(WIN_RULE_NAMES) as [WinRule, string][]).map(([rule, name]) => (
         <label
           key={rule}
-          className={`flex min-h-11 items-center gap-3 px-1 ${locked ? 'text-muted' : 'cursor-pointer'}`}
+          className={`flex min-h-11 items-center gap-3 px-1 ${locked ? 'font-light' : 'cursor-pointer'}`}
         >
           <input
             type="radio"
             name="win-rule"
             checked={match.winRule === rule}
             onChange={() => store.change((now) => setWinRule(now, rule))}
-            className="size-5 accent-action-text"
+            className="size-5 accent-accent"
           />
           {name}
         </label>
       ))}
-      {locked && <p className="text-sm text-muted">Locked: the match has ended.</p>}
+      {locked && <p className="text-sm">Locked: the match has ended.</p>}
     </fieldset>
   )
 }
@@ -44,7 +44,7 @@ function WinRuleChoice({ store }: { store: MatchStore }) {
 function SafariNote() {
   if (!navigator.vendor.startsWith('Apple') || isStandalone()) return null
   return (
-    <p id="export-note" className="mt-2 text-sm text-muted">
+    <p id="export-note" className="mt-2 text-sm">
       Safari may delete the match after 7 days of use without a visit. An export keeps it.
     </p>
   )
@@ -80,15 +80,22 @@ export function MatchMenu({
         popoverTarget="menu"
         aria-label="Menu"
         title="Menu"
-        className="icon-button lifts"
+        className="icon-button"
       >
         <Menu aria-hidden size={20} />
       </button>
-      <div ref={menu} id="menu" popover="auto" role="dialog" aria-label="Menu" className="menu">
+      <div
+        ref={menu}
+        id="menu"
+        popover="auto"
+        role="dialog"
+        aria-label="Menu"
+        className="menu on-ink"
+      >
         {store && (
           <>
             <WinRuleChoice store={store} />
-            <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
+            <div className="mt-3 flex flex-col gap-3 border-t-2 pt-3">
               <Button onClick={then(onNewMatch)}>New match</Button>
               <div>
                 <Button onClick={then(onExport)} className="w-full">
@@ -100,11 +107,11 @@ export function MatchMenu({
             </div>
           </>
         )}
-        <div className="mt-3 border-t border-line pt-3">
+        <div className="mt-3 border-t-2 pt-3">
           <ThemeChoice />
         </div>
         {/* The top bar has no room for it on a phone. */}
-        <div className="mt-3 border-t border-line pt-3 md:hidden">
+        <div className="mt-3 border-t-2 pt-3 md:hidden">
           <Button
             onClick={(event) => then(() => onFullscreen(event.detail === 0))()}
             className="flex w-full items-center justify-center gap-2"

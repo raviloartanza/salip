@@ -18,7 +18,7 @@ let saved: { name: string; blob: Blob }[]
 
 beforeEach(() => {
   localStorage.clear()
-  history.replaceState(null, '', '/')
+  sessionStorage.clear()
   delete document.documentElement.dataset.theme
   vi.resetModules()
   saved = []
@@ -40,9 +40,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** Opens the application, and goes on to the Table. */
 async function open() {
   const { Application } = await import('./application')
   await act(async () => void render(<Application />))
+  await click(screen.getByRole('button', { name: /^(Enter scores|Table)$/ }))
 }
 
 const header = () => within(document.querySelector('header')!)
@@ -148,7 +150,7 @@ describe('Import CSV', () => {
     await press(inDialog('Replace match'))
 
     expect(stored().status).toBe('ended')
-    await press(header().getByRole('button', { name: 'Scoreboard' }))
+    await press(screen.getByRole('button', { name: 'Scoreboard' }))
 
     expect(screen.getByRole('list', { name: 'Champion' }).textContent).toContain('Sari')
     expect(screen.getByTestId('board-announcement').textContent).toBe('')
@@ -288,20 +290,31 @@ describe('the theme control in the menu', () => {
 })
 
 describe('fullscreen', () => {
-  const bars = () => [document.querySelector('header')!, document.querySelector('footer')!]
-  const hidden = () => bars().map((bar) => bar.classList.contains('hidden'))
+  const exit = () => screen.queryByRole('button', { name: 'Exit fullscreen' })
 
-  it('takes the bars away, from the top bar and from the menu, and Exit brings them back', async () => {
+  it('adds Exit to the navbar, from the Table and from the menu', async () => {
     await open()
+    expect(exit()).toBeNull()
 
     // jsdom has no Fullscreen API, as an iPhone has none: the clean view.
-    await click(header().getByRole('button', { name: 'Fullscreen', hidden: false }))
-    expect(hidden()).toEqual([true, true])
-    await click(screen.getByRole('button', { name: 'Exit fullscreen' }))
-    expect(hidden()).toEqual([false, false])
+    await click(header().getByRole('button', { name: 'Fullscreen' }))
+    expect(exit()).not.toBeNull()
+    await click(exit()!)
+    expect(exit()).toBeNull()
 
     await click(inMenu('Fullscreen'))
-    expect(hidden()).toEqual([true, true])
+    expect(exit()).not.toBeNull()
+  })
+
+  // The navbar is where the way out is, so a match without a score has the navbar too.
+  it('shows the navbar on the Scoreboard of a match that has no score yet', async () => {
+    await open()
+    await click(header().getByRole('button', { name: 'Fullscreen' }))
+
+    await click(screen.getByRole('button', { name: 'Scoreboard' }))
+
+    expect(exit()).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Enter scores' })).toBeNull()
   })
 
   it('takes the focus to Exit and gives it back, when it was opened by keyboard', async () => {
@@ -309,29 +322,9 @@ describe('fullscreen', () => {
     const button = header().getByRole('button', { name: 'Fullscreen' })
 
     await click(button, 0)
-    const exit = screen.getByRole('button', { name: 'Exit fullscreen' })
-    expect(document.activeElement).toBe(exit)
+    expect(document.activeElement).toBe(exit())
 
-    await click(exit, 0)
+    await click(exit()!, 0)
     expect(document.activeElement).toBe(button)
-  })
-
-  it('shows Exit for 3 seconds, and again at a tap or a moving pointer', async () => {
-    await open()
-    vi.useFakeTimers()
-    await click(header().getByRole('button', { name: 'Fullscreen' }))
-    const exit = screen.getByRole('button', { name: 'Exit fullscreen' })
-    const shown = () => exit.hasAttribute('data-shown')
-
-    expect(shown()).toBe(true)
-    await act(async () => void vi.advanceTimersByTime(3000))
-    expect(shown()).toBe(false)
-
-    await act(async () => void fireEvent.click(document.querySelector('.panels')!))
-    expect(shown()).toBe(true)
-    await act(async () => void vi.advanceTimersByTime(3000))
-    await act(async () => void fireEvent.pointerMove(document.querySelector('.panels')!))
-    expect(shown()).toBe(true)
-    vi.useRealTimers()
   })
 })

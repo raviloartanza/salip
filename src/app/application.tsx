@@ -1,28 +1,22 @@
 'use client'
 
-import { Maximize } from 'lucide-react'
-import Image from 'next/image'
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useMotion } from '@/motion/use-motion'
-import { createMemory, type Memory } from '@/scoreboard/memory'
-import { BoardHead, Scoreboard } from '@/scoreboard/scoreboard'
+import { flushSync } from 'react-dom'
+import { describeErrors } from '@/csv/csv'
+import { hasScore } from '@/match/match'
+import { createMemory } from '@/scoreboard/memory'
+import { Scoreboard } from '@/scoreboard/scoreboard'
 import type { MatchStore } from '@/store/store'
 import { useStore, useStoreState } from '@/store/use-store'
-import { TablePanel } from '@/table/table-panel'
-import { Button, IconButton, MainButton } from '@/ui/button'
+import { Button, MainButton } from '@/ui/button'
 import { ConfirmDialog } from '@/ui/confirm-dialog'
 import { Message, type Said } from '@/ui/message'
-import { PanelSwitch } from '@/ui/panel-switch'
-import { describeErrors } from '@/csv/csv'
-import { EndControl } from './end-control'
-import { ExitControl } from './exit-control'
 import { readMatchFile, saveMatchFile } from './match-file'
-import { MatchMenu } from './match-menu'
-import type { Panel } from './panel'
-import { ShareControl } from './share-control'
+import { Navbar } from './navbar'
+import { TableWindow } from './table-window'
+import { useAppWindow } from './use-app-window'
 import { useFullscreen } from './use-fullscreen'
 import { useMatchEnd } from './use-match-end'
-import { usePanel } from './use-panel'
 
 const SET_ASIDE: Said = {
   text: 'Your last match could not be read, so a new one was started.',
@@ -46,37 +40,16 @@ function useNews(store: MatchStore) {
   return { message, say, dismiss }
 }
 
-/** The operator's Scoreboard: the shared component, given the snapshot of this browser's match. */
-function Board({
-  store,
-  memory,
-  hold,
-  onNewMatch,
-}: {
-  store: MatchStore
-  memory: Memory
-  hold: boolean
-  onNewMatch: () => void
-}) {
-  const { snapshot } = useStoreState(store)
-  return (
-    <Scoreboard
-      snapshot={snapshot}
-      memory={memory}
-      hold={hold}
-      offer={<MainButton onClick={onNewMatch}>New match</MainButton>}
-    />
-  )
-}
-
 /**
- * The bars and the panel. The match lives in this browser, so the server draws a first visit, which
- * takes no input until the match of this browser has taken its place.
+ * The two windows and the navbar. The match lives in this browser, so the server draws a first
+ * visit, which takes no input until the match of this browser has taken its place.
  */
 export function Application() {
   const { store, preview } = useStore()
-  const [panel, choose] = usePanel()
-  const motion = useMotion()
+  const { match, snapshot } = useStoreState(store)
+  const [chosen, choose] = useAppWindow()
+  // The server draws the Scoreboard, and so does the browser until it has the match.
+  const inView = preview ? 'scoreboard' : chosen
   const [memory] = useState(createMemory)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
   const table = useRef<HTMLDivElement>(null)
@@ -92,22 +65,22 @@ export function Application() {
   )
   const { message, say, dismiss } = useNews(store)
   const full = useFullscreen()
-  const app = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const [shown, setShown] = useState(panel)
-  // The panel that is still in view while the Shutter brings the other one in.
-  const [leaving, setLeaving] = useState<Panel | null>(null)
-  if (shown !== panel) {
-    setShown(panel)
-    setLeaving(motion && !preview ? shown : null)
-  }
-  const board = useRef<HTMLDivElement>(null)
+  // Until the match holds a score there is nothing to watch: the one thing to do stands where the
+  // navbar will. In a full screen the navbar is there, for the way out.
+  const firstVisit = inView === 'scoreboard' && !hasScore(match) && !full.on
 
   // Leaving the Table is leaving the scores, however it was left: they settle.
   useLayoutEffect(() => {
     const focused = document.activeElement
-    if (panel !== 'table' && table.current!.contains(focused)) (focused as HTMLElement).blur()
-  }, [panel])
+    if (inView !== 'table' && table.current?.contains(focused)) (focused as HTMLElement).blur()
+  }, [inView])
+
+  const enterScores = (byKeyboard: boolean) => {
+    // Drawn at once: a field in a window that is away takes no focus.
+    flushSync(() => choose('table'))
+    if (byKeyboard) focusName()
+  }
 
   const exportMatch = () => saveMatchFile(store.getState().match)
 
@@ -123,103 +96,44 @@ export function Application() {
     askToImport(result.match)
   }
 
-  // The panel that has just filled the screen comes in by the Shutter, as one switched to does.
-  const entering = full.entering && !!motion && !leaving
-  const stateOf = (name: Panel) => {
-    if (name === panel) return leaving || entering ? 'incoming' : 'shown'
-    return name === leaving ? 'leaving' : 'away'
-  }
-  const panelProps = (name: Panel) => ({
-    'data-state': stateOf(name),
-    inert: name !== panel,
-    className: 'panel',
-  })
-
-  const barClass = full.on ? 'hidden' : 'flex'
-
   return (
-    <div ref={app} className="app table-sizes flex h-dvh flex-col" data-full={full.on || undefined}>
-      <header
-        className={`on-surface edge ${barClass} h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-line bg-surface pt-[env(safe-area-inset-top)] md:h-[calc(4rem+env(safe-area-inset-top))] md:gap-4`}
-      >
-        {/* The phone's bar has no logo (DESIGN.md), and its name is for screen readers alone. */}
-        <h1 className="sr-only md:not-sr-only md:flex md:shrink-0 md:items-center md:gap-3">
-          <Image
-            src="/logo/salip_black.svg"
-            alt=""
-            width={28}
-            height={28}
-            loading="eager"
-            className="max-md:hidden dark:hidden"
-          />
-          <Image
-            src="/logo/salip_white.svg"
-            alt=""
-            width={28}
-            height={28}
-            loading="eager"
-            className="hidden md:dark:block"
-          />
-          <span className="font-name text-lg font-bold uppercase md:sr-only lg:not-sr-only">
-            Salip
-          </span>
-        </h1>
-        <div className="min-w-0 flex-1" />
-        <PanelSwitch panel={panel} onChoose={choose} className="max-md:hidden" />
-        <ShareControl store={store} preview={preview} />
-        <MatchMenu
-          store={preview ? null : store}
-          onNewMatch={askForNew}
-          onExport={exportMatch}
-          onImport={() => fileInput.current!.click()}
-          onFullscreen={full.enter}
-        />
-        <IconButton
-          label="Fullscreen"
-          onClick={(event) => full.enter(event.detail === 0)}
-          className="max-md:hidden"
-        >
-          <Maximize aria-hidden size={20} />
-        </IconButton>
-        <EndControl store={store} onEnd={askToEnd} className="shrink-0 max-md:hidden" />
-      </header>
-      <div className="panels">
-        <div ref={table} {...panelProps('table')}>
+    <div className="app table-sizes flex h-dvh flex-col">
+      <h1 className="sr-only">Salip</h1>
+      <div className="windows" data-preview={preview || undefined} inert={preview}>
+        {inView === 'scoreboard' && (
+          <div className="window">
+            <Scoreboard snapshot={snapshot} memory={preview ? undefined : memory} />
+          </div>
+        )}
+        {!preview && (
           <div
-            className="flex min-h-0 flex-1 flex-col"
-            data-preview={preview || undefined}
-            inert={preview}
+            ref={table}
+            className="window"
+            data-away={inView !== 'table' || undefined}
+            inert={inView !== 'table'}
           >
-            <TablePanel store={store} onNewMatch={askForNew} />
-          </div>
-        </div>
-        {preview && (
-          <div aria-hidden className="panel board-preview">
-            <div className="board">
-              <BoardHead snapshot={store.getState().snapshot} />
-            </div>
-          </div>
-        )}
-        {!preview && (panel === 'scoreboard' || leaving === 'scoreboard') && (
-          <div ref={board} {...panelProps('scoreboard')}>
-            <Board store={store} memory={memory} hold={leaving !== null} onNewMatch={askForNew} />
+            <TableWindow
+              store={store}
+              onNewMatch={askForNew}
+              onEnd={askToEnd}
+              onExport={exportMatch}
+              onImport={() => fileInput.current!.click()}
+              onFullscreen={full.enter}
+            />
           </div>
         )}
-        {motion && (leaving || entering) && (
-          <motion.Shutter
-            key={leaving ? panel : 'full'}
-            incoming={panel === 'table' ? table : board}
-            onDone={leaving ? () => setLeaving(null) : full.entered}
+        {firstVisit ? (
+          <div className="bar-dock">
+            <MainButton onClick={(event) => enterScores(event.detail === 0)}>Enter scores</MainButton>
+          </div>
+        ) : (
+          <Navbar
+            inView={inView}
+            onChoose={choose}
+            exit={full.on ? { onExit: full.exit, takeFocus: full.byKeyboard } : undefined}
           />
         )}
       </div>
-      <footer
-        className={`on-surface edge ${barClass} shrink-0 items-center gap-2 border-t border-line bg-surface pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden`}
-      >
-        <PanelSwitch panel={panel} onChoose={choose} className="min-w-0 flex-1" />
-        <EndControl store={store} onEnd={askToEnd} className="shrink-0" />
-      </footer>
-      {full.on && <ExitControl root={app} onExit={full.exit} takeFocus={full.byKeyboard} />}
       <input
         ref={fileInput}
         type="file"

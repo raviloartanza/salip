@@ -26,9 +26,9 @@ const ANNOUNCED: Partial<Record<ShareState['status'], string>> = {
   stopping: 'Sharing is stopping.',
 }
 
-/** The Share control of the top bar, its panel, and what is said after a copy. */
-export function ShareControl({ store, preview }: { store: MatchStore; preview: boolean }) {
-  const { state, start, stop } = useShare(store, preview)
+/** The Share control of the Table window, its panel, and what is said after a copy. */
+export function ShareControl({ store }: { store: MatchStore }) {
+  const { state, start, stop } = useShare(store)
   const [said, setSaid] = useState<Said | null>(null)
   const dismiss = useCallback(() => setSaid(null), [])
   const [spoken, setSpoken] = useState({ status: state.status, words: '' })
@@ -56,7 +56,7 @@ export function ShareControl({ store, preview }: { store: MatchStore; preview: b
         popoverTarget="share"
         aria-label={name}
         title={name}
-        className="share-control caps"
+        className="share-control"
         data-state={state.status}
       >
         <Icon aria-hidden size={20} />
@@ -65,16 +65,20 @@ export function ShareControl({ store, preview }: { store: MatchStore; preview: b
       <p data-testid="share-announcement" role="status" className="sr-only">
         {spoken.words}
       </p>
-      <div id="share" popover="auto" role="dialog" aria-label="Share" className="menu share-sheet">
+      <div
+        id="share"
+        popover="auto"
+        role="dialog"
+        aria-label="Share"
+        className="menu share-sheet on-ink"
+      >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="caps text-lg">Share</h2>
+          <h2 className="text-lg font-bold">Share</h2>
           <IconButton label="Close" popoverTarget="share" popoverTargetAction="hide">
             <X aria-hidden size={20} />
           </IconButton>
         </div>
-        {!preview && (
-          <SharePanel state={state} onStart={start} onStop={stop} onCopy={copy} />
-        )}
+        <SharePanel state={state} onStart={start} onStop={stop} onCopy={copy} />
         {/* Inside the panel, so that dismissing what it says does not close the panel. */}
         <Message message={said} onDismiss={dismiss} />
       </div>

@@ -9,15 +9,15 @@ export type Said = { text: string; failed?: boolean }
 const SHOWN_MS = 5000
 
 /**
- * A slab at the bottom: what succeeded leaves by itself, what failed stays until it is dismissed. It
+ * A block at the bottom left: what succeeded leaves by itself, what failed stays until it is dismissed. It
  * is a popover, so that it lies above an open panel too.
  */
 export function Message({ message, onDismiss }: { message: Said | null; onDismiss: () => void }) {
-  const slab = useRef<HTMLDivElement>(null)
+  const block = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!message) return
-    const element = slab.current!
+    const element = block.current!
     // A browser without popovers shows it where it stands.
     if (element.showPopover && !element.matches(':popover-open')) element.showPopover()
     if (message.failed) return
@@ -30,7 +30,7 @@ export function Message({ message, onDismiss }: { message: Said | null; onDismis
     // the flow, so that it takes no room where it stands.
     <div role="status" className="absolute">
       {message && (
-        <div ref={slab} popover="manual" className="message" data-failed={message.failed}>
+        <div ref={block} popover="manual" className="message on-ink" data-failed={message.failed}>
           <p>{message.text}</p>
           {message.failed && (
             <IconButton label="Dismiss" onClick={onDismiss}>

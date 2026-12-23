@@ -15,7 +15,7 @@ function load() {
       engine = arrived
       listeners.forEach((listener) => listener())
     },
-    // Without it the panels change without motion, and the next view asks again.
+    // Without it the Table changes without motion, and the next view asks again.
     () => void (loading = null),
   )
 }
@@ -25,22 +25,18 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener)
 }
 
-/**
- * The motion, or null until it has arrived. It is fetched when the browser is idle, or at once when
- * a view asks for it (`now`).
- */
-export function useMotion(now = false): Engine | null {
+/** The motion, or null until it has arrived. It is fetched when the browser is idle. */
+export function useMotion(): Engine | null {
   useEffect(() => {
     // A browser without media queries has no motion to play either.
     if (engine || !window.matchMedia) return
-    if (now) return load()
     if (window.requestIdleCallback) {
       const idle = window.requestIdleCallback(load, { timeout: 3000 })
       return () => window.cancelIdleCallback(idle)
     }
     const later = setTimeout(load, 1000)
     return () => clearTimeout(later)
-  }, [now])
+  }, [])
   return useSyncExternalStore(
     subscribe,
     () => engine,

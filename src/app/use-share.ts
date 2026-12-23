@@ -17,13 +17,14 @@ const off = () => OFF
 const subscribe = (listener: () => void) => theShare().subscribe(listener)
 const getState = () => share?.getState() ?? OFF
 
-/** The share of the match in `store`, which every snapshot of the store reaches. */
-export function useShare(store: MatchStore, preview: boolean) {
+/**
+ * The share of the match in `store`, which every snapshot of the store reaches. `store` is the
+ * browser's own: the first visit that stands in for it would be sent as an empty match.
+ */
+export function useShare(store: MatchStore) {
   const state = useSyncExternalStore(subscribe, getState, off)
 
   useEffect(() => {
-    // The first visit that stands in for the match would be sent as an empty one.
-    if (preview) return
     let sent: Snapshot | undefined
     const send = () => {
       const { snapshot } = store.getState()
@@ -31,7 +32,7 @@ export function useShare(store: MatchStore, preview: boolean) {
     }
     send()
     return store.subscribe(send)
-  }, [store, preview])
+  }, [store])
 
   return {
     state,

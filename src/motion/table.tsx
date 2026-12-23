@@ -39,7 +39,7 @@ type Shot = { state: Flip.FlipState; order: string[]; gone: HTMLElement[] }
 
 /** Slide from the captured order to the one on the screen. Returns what takes it to its end. */
 function slide(grid: HTMLElement, shot: Shot, done: () => void): () => void {
-  const { cut } = motionTokens()
+  const { step } = motionTokens()
   const rows = rowsOf(grid)
   const written = document.activeElement?.closest('tr')
   const others = rows.filter((row) => row !== written)
@@ -58,7 +58,7 @@ function slide(grid: HTMLElement, shot: Shot, done: () => void): () => void {
     if (written) gsap.set(written, { position: 'relative', zIndex: 15 })
     const kept = others.filter((row) => was(row) >= 0)
     const joined = others.filter((row) => was(row) < 0)
-    const timing = { duration: cut, ease: 'salip-cut' }
+    const timing = { duration: step, ease: 'salip-step' }
     timeline.add(Flip.from(shot.state, { targets: kept, simple: true, ...timing }), 0)
     if (joined.length) timeline.from(joined, { x: -grid.clientWidth, ...timing }, 0)
     for (const ghost of shot.gone) {
@@ -82,7 +82,7 @@ function slide(grid: HTMLElement, shot: Shot, done: () => void): () => void {
 }
 
 /**
- * Row settle, and a lane in or out on the Table: rows slide to their new order. The row of the cell
+ * Row settle, and a row in or out: rows step to their new order. The row of the cell
  * being written does not move: it is in its new place at once.
  */
 export function TableMotion({

@@ -16,7 +16,6 @@ export function PlayerRow({
   number,
   standing: { name, rank, total },
   texts,
-  activeRound,
   cursorRound,
   tabRound,
   refused,
@@ -33,9 +32,7 @@ export function PlayerRow({
   standing: Standing
   /** What each score field shows. */
   texts: string[]
-  /** The round being written, whose column is marked. */
-  activeRound: number | null
-  /** The same, when it is being written in this row. */
+  /** The round being written in this row. */
   cursorRound: number | null
   tabRound: number | null
   refused: boolean
@@ -51,30 +48,24 @@ export function PlayerRow({
   const leader = rank === 1
   return (
     <tr data-player={player.id} className="group/row">
-      <td className="sticky left-0 z-10 bg-background">
+      <td className="sticky left-0 z-10 bg-field">
         <div
           data-rank
-          className={`grid-box flex w-(--rank) items-center justify-center gap-1 border-l font-extrabold tabular-nums ${leader ? 'leader-slab' : ''}`}
+          data-lead={leader || undefined}
+          className="rank-cell grid-box flex w-(--rank) items-center justify-center text-lg font-extrabold tabular-nums"
         >
           {rank === null ? (
             <>
-              <span aria-hidden className="text-muted">
-                –
-              </span>
+              <span aria-hidden>–</span>
               <span className="sr-only">No rank</span>
             </>
           ) : (
             rank
           )}
-          {leader && (
-            <>
-              <span aria-hidden className="leader-mark" />
-              <span className="sr-only">Leader</span>
-            </>
-          )}
+          {leader && <span className="sr-only">Leader</span>}
         </div>
       </td>
-      <th scope="row" className="sticky left-(--rank) z-10 bg-background text-left font-[450]">
+      <th scope="row" className="sticky left-(--rank) z-10 bg-field text-left font-normal">
         <div className="group/name grid-box relative w-(--name)">
           <NameField
             data-name
@@ -84,7 +75,7 @@ export function PlayerRow({
             value={player.name}
             onRename={onRename}
             readOnly={locked}
-            className={`size-full min-w-0 truncate bg-transparent px-2 text-base placeholder:text-muted ${onRemove ? 'group-focus-within/name:pr-11 pointer-fine:group-hover/row:pr-11' : ''}`}
+            className={`size-full min-w-0 truncate bg-transparent px-2 text-base ${onRemove ? 'group-focus-within/name:pr-11 pointer-fine:group-hover/row:pr-11' : ''}`}
           />
           {onRemove && (
             <IconButton
@@ -92,7 +83,7 @@ export function PlayerRow({
               // On touch the name keeps the focus, so the button does not vanish under the finger.
               onMouseDown={(event) => event.preventDefault()}
               onClick={onRemove}
-              className="invisible absolute top-1/2 right-0 -translate-y-1/2 text-muted group-focus-within/name:visible pointer-fine:group-hover/row:visible"
+              className="invisible absolute top-1/2 right-0 -translate-y-1/2 group-focus-within/name:visible pointer-fine:group-hover/row:visible"
             >
               <X aria-hidden size={20} />
             </IconButton>
@@ -103,11 +94,7 @@ export function PlayerRow({
         const round = index + 1
         const cursor = round === cursorRound
         return (
-          <td
-            key={round}
-            data-active={cursor || undefined}
-            className={`score-cell ${round === activeRound ? 'bg-lane' : ''}`}
-          >
+          <td key={round}>
             <input
               {...handlers}
               data-player={player.id}
@@ -125,7 +112,7 @@ export function PlayerRow({
               value={text}
               // The click that brought the focus would otherwise undo the selection.
               onMouseUp={(event) => event.preventDefault()}
-              className={`grid-box score w-(--round) ${text.length > 4 ? 'font-stretch-[75%]' : 'font-stretch-[87%]'}`}
+              className={`grid-box score w-(--round) ${text.length > 4 ? 'font-stretch-[75%]' : ''}`}
             />
           </td>
         )
@@ -135,10 +122,10 @@ export function PlayerRow({
           <div className="grid-box w-11" />
         </td>
       )}
-      <td className="sticky right-0 z-10 bg-background">
+      <td className="sticky right-0 z-10 bg-field">
         <div
           data-total
-          className="grid-box flex min-w-(--total) items-center justify-end border-l px-2 text-lg font-extrabold tabular-nums"
+          className="grid-box flex min-w-(--total) items-center justify-end px-2 text-lg font-extrabold tabular-nums"
         >
           {formatScore(total)}
         </div>

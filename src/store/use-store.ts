@@ -12,6 +12,12 @@ const blocked = {
   removeItem: () => {},
 } as unknown as Storage
 
+/**
+ * The two players of a first visit. The server draws them and the browser's own store takes them
+ * over under the same identifiers, so their columns stay and nothing is painted a second time.
+ */
+const FIRST_IDS: [string, string] = ['first', 'second']
+
 function open(): MatchStore {
   let storage = blocked
   try {
@@ -20,19 +26,14 @@ function open(): MatchStore {
     // The match then lives as long as the page, and the interface says so.
   }
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CHANNEL_NAME) : null
-  return createStore({ storage, channel, newId })
+  return createStore({ storage, channel, newId, firstIds: FIRST_IDS })
 }
 
-let made = 0
 /**
  * A first visit that keeps nothing: what the server draws, and what the browser draws while it takes
- * the page over. Its identifiers are fixed, so that both draw the same.
+ * the page over.
  */
-const firstVisit = createStore({
-  storage: blocked,
-  channel: null,
-  newId: () => `preview-${++made}`,
-})
+const firstVisit = createStore({ storage: blocked, channel: null, newId, firstIds: FIRST_IDS })
 
 let store: MatchStore | undefined
 

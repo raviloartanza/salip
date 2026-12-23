@@ -27,6 +27,18 @@ describe('a first visit', () => {
     expect({ previous, fresh, saved }).toEqual({ previous: null, fresh: true, saved: true })
     expect(storage.getItem('salip.match')).toBeNull()
   })
+
+  // The page is drawn before there is a store: the same identifiers keep its columns where they are.
+  it('takes the identifiers it is given for those two players', () => {
+    const store = createStore({
+      storage: memoryStorage(),
+      channel: null,
+      newId: () => 'later',
+      firstIds: ['one', 'two'],
+    })
+
+    expect(store.getState().match.players.map((player) => player.id)).toEqual(['one', 'two'])
+  })
 })
 
 describe('the stored match', () => {
