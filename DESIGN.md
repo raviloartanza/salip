@@ -74,14 +74,16 @@ One family: **Archivo**, variable, width 62 to 125, weight 100 to 900. The appli
 | Name on a block | Weight 800, width 100. As typed, no capitals forced. Its size is 1 |
 | Total on a block | Weight 700, tabular figures, 0.72 of the name |
 | Rank on a block | Weight 700, 0.36 of the name, never under 16 px |
-| Name and total on the board | Weight 700, 40% of the row's height, 20 to 40 px |
-| Score on the board | Weight 600, tabular figures, 32% of the row's height, 18 to 32 px |
+| Name and total on the board | Weight 700, 40% of the row's height, 20 to 56 px |
+| Score on the board | Weight 600, tabular figures, 32% of the row's height, 18 to 44 px. A negative one has the minus sign, not a hyphen, like the total |
 | Main button, toggle, names of the bar's parts | Weight 700, 16 px, sentence case |
 | Text, values in the bar | Weight 400, 16 px; 14 px under a total and in the bar on the phone |
 
 Line height is 1.4 for text and 0.9 for large type. Input text is never below 16 px, because Safari on the iPhone zooms into smaller fields. Letters outside Latin fall back to the system's sans serif.
 
 **Sizing the line on a block.** All names share one size, the leader's too, and so do all totals and all ranks. It is the largest at which the letters fill 78% of the block's width while the longest line still fits the height with its name narrowed to width 62, and never less than the size at which the letters fill 45% of the block's width, or an eighth of the height, whichever is smaller. A name takes its own width of the typeface, 100 where it fits and down to 62 where it does not; one that is still too long ends in an ellipsis. A total narrows to width 62 before anything shrinks.
+
+**Names and figures on the board.** A name is narrowed down to width 62 before it is cut. On the phone it is no larger than 0.21 of the name column, so that a name of 8 letters stays whole. A score of five characters or more and a total of six or more are set at width 62, smaller where their column asks. Where letters are narrowed, the space between two words stays wide enough to be seen as one.
 
 ## Layout and Spacing
 
@@ -121,12 +123,12 @@ From the top: the bar, the board, the toggle. Margins are 24 px on the laptop, 1
 | **Share** | "Off", "Live", "Reconnecting" | Sharing, with the link and the QR code (Interface Components, Share) |
 | **Settings** | "Light" or "Dark" | Theme mode, "Show the Scoreboard after each round", and the link "Report a problem" |
 
-At its right end stand Undo, an icon button, and the **main button**, the only accent button of the window. It follows the match: "End match" once there is a score, "Play again" after the end, and none before the first score. On the phone these two stand in a row of their own under the board.
+At its right end stand Undo, an icon button, and the **main button**, the only accent button of the window. It follows the match: "End match" once there is a score, "Play again" after the end, and none before the first score. On the phone these two stand in a row of their own under the board. While the score pad is open on an upright phone, the pad takes their place; "Done" brings them back.
 
-**The board** is one `ink` block and fills the space between the bar and the toggle. The rows share its height, 56 px at least and 112 px at most, and the type grows with them, so few players give large rows. No lines: rows and rounds are held by the type and by the accent's planes.
+**The board** is one `ink` block and fills the space between the bar and the toggle. The rows share its height, 56 px at least and 160 px at most, and the type grows with them, so few players give large rows. No lines: rows and rounds are held by the type and by the accent's planes.
 
 - **A row** holds the rank, the name, the scores, and the total. Under the total stands the distance in weight 400: "15 behind", and for a leader "Leader", after the end "Champion".
-- **A score** is a flap: bold figures in `field`, cut across the middle by a 2 px line in the ground's colour. An empty one shows only that line, 24 px long, in `field`.
+- **A score** is a flap: bold figures in `field`, whole at rest, so that no digit can be taken for another. The hinge crosses them only while they flip. Where the flap has a colour of its own, its hinge shows as a notch at the left and the right edge, 6 px long and 2 px high, in the colour behind it. An empty score is a line, 24 px long and 2 px high, in `field`.
 - **The leader's row** is a full plane of the accent with black type.
 - **The round being filled** is a full plane of the accent from its number down to the last row. The score being typed is a flap in `field` in it, with figures in `ink`, a size larger, and a caret.
 - **The best score of a round** under the win rule stands on a flap in `field` with figures in `ink`, on every row that reached it. A round gets its mark when it settles and every player has a score; while a round is being filled, its mark rests.
@@ -141,7 +143,7 @@ At its right end stand Undo, an icon button, and the **main button**, the only a
 
 Rank, name, and total stay in place while the rounds move. The score pad follows the input, not the width: it appears for a touch and stays away for a keyboard. On a phone held sideways the bar is 44 px high and holds Undo and the main button too, and the score pad stands in two rows.
 
-**After the last score of a round** is confirmed, the Scoreboard comes into view by itself and plays the settle. Back on the Table the next round is in view, with its first empty score ready to be typed. Settings turns this off; then the Table stays, and the settle plays there.
+**After the last score of a round** is confirmed, the Scoreboard comes into view by itself and plays the settle. Confirmed means Enter, the pad's "Next" or "Done", or a move to a score of another round. Back on the Table the next round is in view, with its first empty score ready to be typed. Settings turns this off; then the Table stays, and the settle plays there.
 
 ### The shared page
 
@@ -169,7 +171,7 @@ Every component has a form for each state and one motion between them. Solid blo
 | Remove player | An icon button at the end of the name, shown while the name is being typed and, with a mouse, while the pointer is on the row. The only player has none | The row flips shut and the others move up |
 | Score pad | Digits, `±`, delete, Next (accent), Done, on `ink`, each key a block. `±` works before or after the digits. Next goes to the next player, and after the last player to the next round | It rises from the bottom edge; a pressed key fills with the accent and gives 2 px |
 | Confirmation | Only "End match" asks. A card that opens from the main button: one sentence, "End match", and "Keep playing" | Like a card |
-| Message | An `ink` block at the bottom left for 5 seconds, with "Undo" where something was removed or replaced; errors stay until dismissed | It slides in from the left edge and out again |
+| Message | An `ink` block at the bottom left for 5 seconds, with "Undo" where something was removed or replaced; errors stay until dismissed. It stands above the line under the board that names the next step, and under the bar while the score pad is open | It slides in from the left edge and out again |
 | Share | Before: one sentence and "Start sharing". Starting, with "Cancel". Refused: the reason, and "Start sharing" again. Live: the QR code, black on white in both modes, the link, "Copy link", and "Stop sharing" with "Stopping ends this link for good." Stopping, while the server has not heard of it | The QR code builds up row by row; on stopping it leaves the same way |
 | Shared page without standings | Connecting, sharing ended, not live, full: a heading in the largest type that fits, and one sentence, flush left | The heading rolls from one state to the next |
 
