@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { flushSync } from 'react-dom'
 import { describeErrors } from '@/csv/csv'
 import { hasScore } from '@/match/match'
+import type { Match, Snapshot } from '@/match/model'
 import { canPlay } from '@/motion/can-play'
 import { BEATS } from '@/motion/timing'
 import { tokens } from '@/motion/tokens'
@@ -12,10 +12,7 @@ import { createMemory } from '@/scoreboard/memory'
 import { Scoreboard } from '@/scoreboard/scoreboard'
 import type { MatchStore } from '@/store/store'
 import { useStore, useStoreState } from '@/store/use-store'
-import { Button } from '@/ui/button'
-import { ConfirmDialog } from '@/ui/confirm-dialog'
 import { Message, type Said } from '@/ui/message'
-import type { PanelName } from '@/ui/panel'
 import type { AppWindow } from './app-window'
 import { readMatchFile, saveMatchFile } from './match-file'
 import { TableWindow } from './table-window'
@@ -32,6 +29,9 @@ const SET_ASIDE: Said = {
 const CSV_FILES =
   '.csv,.tsv,.txt,text/csv,text/comma-separated-values,text/tab-separated-values,text/plain'
 
+/** What a message may do about a change holds only while the match is as that change left it. */
+type News = Said & { of?: Match }
+
 /** What the application has to say at the foot of the page, the oldest news last. */
 function useNews(store: MatchStore) {
   const setAside = useSyncExternalStore(
@@ -39,10 +39,21 @@ function useNews(store: MatchStore) {
     () => store.getState().setAside,
     () => false,
   )
+  const { match } = useStoreState(store)
   const [dismissed, setDismissed] = useState(false)
-  const [said, say] = useState<Said | null>(null)
+  const [said, setSaid] = useState<News | null>(null)
+  // So that its Undo never takes back another change.
+  if (said?.of && said.of !== match) setSaid(null)
   const message = said ?? (setAside && !dismissed ? SET_ASIDE : null)
-  const dismiss = useCallback(() => (said ? say(null) : setDismissed(true)), [said])
+  const say = useCallback(
+    (next: Said | null) =>
+      setSaid(next?.action ? { ...next, of: store.getState().match } : next),
+    [store],
+  )
+  const dismiss = useCallback(
+    () => (said ? setSaid(null) : setDismissed(true)),
+    [said],
+  )
   return { message, say, dismiss }
 }
 
@@ -90,22 +101,16 @@ export function Application() {
   const windows = useRef<HTMLDivElement>(null)
   const showScoreboard = useCallback(() => choose('scoreboard'), [choose])
   const table = useRef<HTMLDivElement>(null)
-  // The panel that is open where there are tabs.
-  const [panel, setPanel] = useState<PanelName>('table')
-  // Drawn at once: a field in a panel that is away takes no focus.
-  const showTable = useCallback(() => flushSync(() => setPanel('table')), [])
-  const focusName = useCallback(() => {
-    showTable()
-    table.current?.querySelector<HTMLInputElement>('[data-name]')?.focus()
-  }, [showTable])
-  const { question, close, askToEnd, askForNew, askToImport, reopen } = useMatchEnd(
-    store,
-    memory,
-    showScoreboard,
-    showTable,
-    focusName,
-  )
   const { message, say, dismiss } = useNews(store)
+  const { end, start, replace, reopen } = useMatchEnd(store, memory, showScoreboard, table, say)
+  // After a round the Scoreboard is shown with what it showed before, so that it plays the settle.
+  const showRound = useCallback(
+    (before: Snapshot) => {
+      memory.set(before)
+      showScoreboard()
+    },
+    [memory, showScoreboard],
+  )
   const full = useFullscreen()
   const fileInput = useRef<HTMLInputElement>(null)
   // Leaving the Table is leaving the scores, however it was left: they settle.
@@ -124,12 +129,11 @@ export function Application() {
     if (!file) return
     const result = await readMatchFile(file)
     if (!result.ok) return say({ text: describeErrors(result.errors), failed: true })
-    say(null)
-    askToImport(result.match)
+    replace(result.match)
   }
 
   return (
-    <div className="app table-sizes flex h-dvh flex-col">
+    <div className="app flex h-dvh flex-col">
       <h1 className="sr-only">Salip</h1>
       <div
         ref={windows}
@@ -158,14 +162,13 @@ export function Application() {
           >
             <TableWindow
               store={store}
-              panel={panel}
-              onPanel={setPanel}
-              onNewMatch={askForNew}
-              onEnd={askToEnd}
+              shown={inView === 'table'}
+              onRound={showRound}
+              onNewMatch={start}
+              onEnd={end}
               onReopen={reopen}
               onExport={exportMatch}
               onImport={() => fileInput.current!.click()}
-              onFullscreen={full.enter}
               say={say}
             />
           </div>
@@ -190,11 +193,6 @@ export function Application() {
         onChange={(event) => void importFile(event.currentTarget)}
       />
       <Message message={message} onDismiss={dismiss} />
-      {question && (
-        <ConfirmDialog question={question} onClose={close}>
-          {question.exportFirst && <Button onClick={exportMatch}>Export first</Button>}
-        </ConfirmDialog>
-      )}
     </div>
   )
 }

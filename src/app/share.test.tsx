@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renamePlayer } from '@/match/match'
 import { fakeServer } from '@/share/testing'
@@ -39,18 +39,20 @@ async function open(name = 'Friday') {
   const view = render(
     <TableWindow
       store={store}
-      panel="display"
-      onPanel={nothing}
+      shown
+      onRound={nothing}
       onNewMatch={nothing}
       onEnd={nothing}
       onReopen={nothing}
       onExport={nothing}
       onImport={nothing}
-      onFullscreen={nothing}
       say={say}
     />,
   )
-  return { store, view, say }
+  // A press that takes no focus, so that each test sees where the share itself puts it.
+  const part = () => screen.getByRole('button', { name: /^Share/ })
+  fireEvent.click(part())
+  return { store, view, say, part }
 }
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
@@ -58,11 +60,12 @@ const press = (name: string) => {
   button(name).focus()
   fireEvent.click(button(name))
 }
+const card = () => within(screen.getByRole('dialog', { name: 'Share' }))
 const state = (word: 'Live' | 'Reconnecting') =>
-  vi.waitFor(() => expect(screen.getByText(word)).toBeTruthy())
+  vi.waitFor(() => expect(card().getByText(word)).toBeTruthy())
 const offered = () => vi.waitFor(() => expect(button('Start sharing')).toBeTruthy())
 
-describe('sharing from the Display panel', () => {
+describe('sharing from the Share card', () => {
   it('starts a share, and says there that it is live', async () => {
     await open()
 
@@ -121,7 +124,7 @@ describe('sharing from the Display panel', () => {
     expect(server.log()).toEqual(['PUT Friday', 'DELETE'])
   })
 
-  it('announces what becomes of the share, also with its panel out of view', async () => {
+  it('announces what becomes of the share, also with its card closed', async () => {
     await open()
     const spoken = () => screen.getByTestId('share-announcement').textContent
     await offered()
@@ -141,18 +144,16 @@ describe('sharing from the Display panel', () => {
     expect(spoken()).toBe('Sharing stopped.')
   })
 
-  it('marks the tab of the Display panel while a share runs', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('width') }))
-    await open()
-    const tab = () => screen.getByRole('tab', { name: 'Display' })
-    expect(tab().dataset.note).toBeUndefined()
+  it('says on its part of the bar how it stands', async () => {
+    const { part } = await open()
+    expect(part().textContent).toContain('Off')
 
     press('Start sharing')
     await state('Live')
 
-    expect(tab().dataset.note).toBe('filled')
+    expect(part().textContent).toContain('Live')
     act(() => void window.dispatchEvent(new Event('offline')))
-    expect(tab().dataset.note).toBe('hollow')
+    expect(part().textContent).toContain('Reconnecting')
   })
 
   it('says that the link was copied, or why it was not', async () => {

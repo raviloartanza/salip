@@ -57,7 +57,7 @@ const goTo = (name: string) =>
     fireEvent.click(within(windows).getByRole('button', { name }))
   })
 const boardWindow = () => document.querySelector('.board')?.closest<HTMLElement>('.window')
-const tableWindow = () => document.getElementById('panel-table')!.closest<HTMLElement>('.window')!
+const tableWindow = () => document.querySelector('.station')!.closest<HTMLElement>('.window')!
 const finish = () => act(async () => change!.onDone())
 
 /** A match with a score in it, on the Table. */

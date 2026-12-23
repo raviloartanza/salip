@@ -117,8 +117,8 @@ describe('where it offers none', () => {
     expect(full.current.on).toBe(false)
   })
 
-  it('leaves Escape to a field, which takes its edit back, and to a dialog', () => {
-    document.body.innerHTML = '<input><dialog open><button>Keep</button></dialog>'
+  it('leaves Escape to a field, which takes its edit back, and to a card', () => {
+    document.body.innerHTML = '<input><div role="dialog"><button>Keep</button></div>'
     const full = open()
     act(() => full.current.enter())
 

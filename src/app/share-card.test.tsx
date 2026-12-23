@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { encode } from 'uqr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ShareState } from '@/share/operator'
-import { SharePanel } from './share-panel'
+import { ShareCard } from './share-card'
 
 afterEach(cleanup)
 
 function show(state: ShareState) {
   const on = { start: vi.fn(), stop: vi.fn(), copy: vi.fn() }
-  render(<SharePanel state={state} onStart={on.start} onStop={on.stop} onCopy={on.copy} />)
+  render(<ShareCard state={state} onStart={on.start} onStop={on.stop} onCopy={on.copy} />)
   return on
 }
 
@@ -27,7 +27,7 @@ const drawn = () =>
     .map(([, x, y]) => `${x},${y}`)
     .sort()
 
-describe('the share panel', () => {
+describe('the share card', () => {
   it('offers to start before anything is shared', () => {
     const on = show({ status: 'off' })
 

@@ -2,38 +2,56 @@ import { X } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import type { Player, Standing } from '@/match/model'
 import { formatScore } from '@/match/standings'
-import { Figure } from '@/motion/roll'
+import { Flap } from '@/motion/flap'
 import { IconButton } from '@/ui/button'
 import { NameField } from '@/ui/name-field'
+import { ScoreCell } from './score-cell'
 
 export type CellHandlers = Pick<
   ComponentProps<'input'>,
-  'onFocus' | 'onBlur' | 'onChange' | 'onKeyDown' | 'onPointerDown'
+  'onFocus' | 'onBlur' | 'onChange' | 'onClick' | 'onKeyDown' | 'onPointerDown'
 >
 
-/** The player's rank and name, one score per round, and the total. */
+export type ScoreView = {
+  /** What the score field shows. */
+  text: string
+  /** It stands in the round being filled. */
+  filled: boolean
+  /** It reached the best score of its round. */
+  best: boolean
+}
+
+/** The player's rank and name, one score per round, and the total with what is under it. */
 export function PlayerRow({
   player,
   number,
   standing: { name, rank, total },
-  texts,
+  distance,
+  ended,
+  scores,
   cursorRound,
+  typing,
   tabRound,
   refused,
   inputMode,
   locked,
   handlers,
   onRename,
+  onNamed,
   onRemove,
 }: {
   player: Player
   /** The player's place in the order of adding, from 1. */
   number: number
   standing: Standing
-  /** What each score field shows. */
-  texts: string[]
+  /** How far behind the leader, or null before the first score. */
+  distance: number | null
+  ended: boolean
+  scores: ScoreView[]
   /** The round being written in this row. */
   cursorRound: number | null
+  /** Something has been typed into it that is not confirmed yet. */
+  typing: boolean
   tabRound: number | null
   refused: boolean
   inputMode: 'none' | 'numeric'
@@ -41,31 +59,27 @@ export function PlayerRow({
   locked: boolean
   handlers: CellHandlers
   onRename: (name: string) => void
+  /** The name has been typed to its end. */
+  onNamed: () => void
   /** Absent for the last player of a match, who cannot be removed. */
-  onRemove?: () => void
+  onRemove?: (byKeyboard: boolean) => void
 }) {
   const leader = rank === 1
+  const shownTotal = formatScore(total)
   return (
-    <tr data-player={player.id} className="group/row">
-      <td className="sticky left-0 z-10 bg-field">
-        <div
-          data-rank
-          data-lead={leader || undefined}
-          className="rank-cell grid-box flex w-(--rank) items-center justify-center text-lg font-extrabold tabular-nums"
-        >
-          {rank === null ? (
-            <>
-              <span aria-hidden>–</span>
-              <span className="sr-only">No rank</span>
-            </>
-          ) : (
-            rank
-          )}
-          {leader && <span className="sr-only">Leader</span>}
-        </div>
+    <tr data-player={player.id} data-lead={leader || undefined}>
+      <td data-part="rank" data-rank className="rank">
+        {rank === null ? (
+          <>
+            <span aria-hidden>–</span>
+            <span className="sr-only">No rank</span>
+          </>
+        ) : (
+          <Flap value={String(rank)} />
+        )}
       </td>
-      <th scope="row" className="sticky left-(--rank) z-10 bg-field text-left font-normal">
-        <div className="group/name grid-box relative flex w-(--name)">
+      <th scope="row" data-part="name">
+        <div className="name" data-long={player.name.length > 12 || undefined}>
           <NameField
             data-name
             aria-label={`Name of player ${number}`}
@@ -73,8 +87,8 @@ export function PlayerRow({
             maxLength={24}
             value={player.name}
             onRename={onRename}
+            onBlur={onNamed}
             readOnly={locked}
-            className={`${onRemove ? 'group-focus-within/name:pr-11 pointer-fine:group-hover/row:pr-11' : ''}`}
           />
           {onRemove && (
             <IconButton
@@ -83,48 +97,55 @@ export function PlayerRow({
               nudge="left"
               // On touch the name keeps the focus, so the button does not vanish under the finger.
               onMouseDown={(event) => event.preventDefault()}
-              onClick={onRemove}
-              className="invisible absolute top-1/2 right-0 -translate-y-1/2 group-focus-within/name:visible pointer-fine:group-hover/row:visible"
+              onClick={(event) => onRemove(event.detail === 0)}
+              className="remove"
             >
               <X aria-hidden size={20} />
             </IconButton>
           )}
         </div>
       </th>
-      {texts.map((text, index) => {
+      {scores.map(({ text, filled, best }, index) => {
         const round = index + 1
         const cursor = round === cursorRound
+        const invalid = cursor && refused
         return (
-          <td key={round} data-col={round}>
-            <input
-              {...handlers}
-              data-player={player.id}
-              data-round={round}
-              aria-label={`${name}, round ${round}`}
-              aria-invalid={(cursor && refused) || undefined}
-              aria-describedby={cursor && refused ? 'refused' : undefined}
-              type="text"
-              inputMode={inputMode}
-              readOnly={locked}
-              autoComplete="off"
-              enterKeyHint="next"
-              placeholder=" "
-              tabIndex={round === tabRound ? 0 : -1}
-              value={text}
-              // The click that brought the focus would otherwise undo the selection.
-              onMouseUp={(event) => event.preventDefault()}
-              className={`grid-box score w-(--round) ${text.length > 4 ? 'font-stretch-[75%]' : ''}`}
-            />
-          </td>
+          <ScoreCell
+            key={round}
+            {...handlers}
+            data-player={player.id}
+            data-round={round}
+            aria-label={`${name}, round ${round}`}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? 'refused' : best ? 'best-score' : undefined}
+            inputMode={inputMode}
+            readOnly={locked}
+            tabIndex={round === tabRound ? 0 : -1}
+            data-typing={(cursor && typing) || undefined}
+            value={text}
+            filled={filled}
+            best={best}
+            open={cursor && !locked}
+          />
         )
       })}
-      <td data-col="total" className="sticky right-0 z-10 bg-field">
-        <div
-          data-total
-          className={`grid-box flex min-w-(--total) items-center justify-end px-2 text-lg font-extrabold tabular-nums ${formatScore(total).length > 6 ? 'max-md:font-stretch-[75%]' : ''}`}
-        >
-          {/* A settled score rolls in. */}
-          <Figure value={total}>{formatScore(total)}</Figure>
+      <td data-part="total" data-col="total" className="total">
+        <div data-total className="total-figure" data-long={shownTotal.length > 5 || undefined}>
+          <Flap value={shownTotal} set="end" />
+        </div>
+        <div data-distance className="distance">
+          {distance !== null &&
+            (leader ? (
+              ended ? (
+                'Champion'
+              ) : (
+                'Leader'
+              )
+            ) : (
+              <>
+                <Flap value={formatScore(distance)} set="end" /> behind
+              </>
+            ))}
         </div>
       </td>
     </tr>

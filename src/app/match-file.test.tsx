@@ -1,17 +1,10 @@
 // @vitest-environment jsdom
-// Export, import, and the rest of what the Match and Display panels do with the match and the page.
+// Export, import, and the rest of what the cards of the bar do with the match and the page.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The controls, without the motion: jsdom has none of the styles that it reads.
 vi.mock('@/motion/use-motion', () => ({ useMotion: () => null }))
-
-HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
-  this.open = true
-}
-HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-  this.open = false
-}
 
 /** Every file that the page handed to the browser to save. */
 let saved: { name: string; blob: Blob }[]
@@ -47,8 +40,6 @@ async function open() {
   await click(screen.getByRole('button', { name: 'Table' }))
 }
 
-const match = () => within(document.getElementById('panel-match')!)
-const display = () => within(document.getElementById('panel-display')!)
 const click = (element: HTMLElement, detail = 1) =>
   act(async () => {
     element.focus()
@@ -60,9 +51,14 @@ const press = async (element: HTMLElement, detail = 1) => {
   await click(element, detail)
   await painted()
 }
-const inMatch = (name: string) => match().getByRole('button', { name })
-const dialog = () => screen.getByRole('dialog', { name: /\?/ })
-const inDialog = (name: string) => within(dialog()).getByRole('button', { name })
+/** What a card holds, which is opened for it. */
+async function card(name: 'Match' | 'Settings') {
+  if (!screen.queryByRole('dialog', { name })) {
+    await click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
+  }
+  return within(screen.getByRole('dialog', { name }))
+}
+const inMatch = async (name: string) => (await card('Match')).getByRole('button', { name })
 const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of player 1' })
 const score = (player: string, round: number) =>
   screen.getByRole<HTMLInputElement>('textbox', { name: `${player}, round ${round}` })
@@ -72,7 +68,9 @@ const type = (input: HTMLInputElement, value: string) =>
     fireEvent.change(input, { target: { value } })
   })
 const stored = () => JSON.parse(localStorage.getItem('salip.match')!)
-const message = () => document.querySelector('.message')
+const message = () => document.querySelector('.message:not([data-leaving])')
+const inMessage = (name: string) =>
+  within(message() as HTMLElement).getByRole('button', { name, hidden: true })
 
 /** Choose a file in the chooser that Import CSV opens, and wait until it has been read. */
 async function choose(content: string, name = 'match.csv') {
@@ -100,7 +98,7 @@ describe('Export CSV', () => {
     await open()
     await type(score('Player 2', 1), '9')
 
-    await press(inMatch('Export CSV'))
+    await press(await inMatch('Export CSV'))
     vi.useRealTimers()
 
     expect(saved.map((file) => file.name)).toEqual(['salip-2026-12-22.csv'])
@@ -111,43 +109,27 @@ describe('Export CSV', () => {
 })
 
 describe('Import CSV', () => {
-  it('asks before it replaces the match, offers an export, and then gives the match back', async () => {
+  it('replaces the match at once, and Undo gives the match back', async () => {
     await open()
     await type(score('Player 1', 1), '3')
 
     await choose(file())
 
-    expect(dialog().textContent).toContain(
-      'Replace this match with the one in the file? The scores of this one are lost.',
-    )
-    expect(document.activeElement?.textContent).toBe('Keep')
-    // The export leaves the question standing.
-    await click(inDialog('Export first'))
-    expect(saved).toHaveLength(1)
-    expect(dialog()).toBeTruthy()
-    expect(stored().winRule).toBe('highest')
-
-    await press(inDialog('Replace match'))
-
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(stored()).toMatchObject({ winRule: 'lowest', roundCount: 1 })
     expect(score('Sari', 1).value).toBe('7')
     expect(score('Tono', 1).value).toBe('9')
-  })
+    expect(message()!.textContent).toContain('The match in the file replaced this one.')
 
-  it('keeps the match on Keep', async () => {
-    await open()
+    await press(inMessage('Undo'))
 
-    await choose(file())
-    expect(dialog().textContent).toContain('The players of this one are lost.')
-    await press(inDialog('Keep'))
-
-    expect(localStorage.getItem('salip.match')).toBeNull()
+    expect(stored().winRule).toBe('highest')
+    expect(score('Player 1', 1).value).toBe('3')
   })
 
   it('brings an ended match back ended, with its last picture', async () => {
     await open()
     await choose(file('Ended'))
-    await press(inDialog('Replace match'))
 
     expect(stored().status).toBe('ended')
     await press(screen.getByRole('button', { name: 'Scoreboard' }))
@@ -162,7 +144,6 @@ describe('Import CSV', () => {
 
     await choose(file('Live', 'abc'))
 
-    expect(screen.queryByRole('dialog', { name: /\?/ })).toBeNull()
     expect(message()!.textContent).toBe('Row 6: "abc" is not a score. Nothing was changed.')
     expect(stored().players[0].scores[0]).toBe(3)
   })
@@ -174,37 +155,35 @@ describe('Import CSV', () => {
 
     await choose(file())
 
-    expect(message()).toBeNull()
+    expect(message()!.textContent).toContain('The match in the file replaced this one.')
   })
 })
 
 describe('a new match', () => {
-  it('offers an export first', async () => {
-    await open()
-
-    await press(inMatch('New match'))
-    await click(inDialog('Export first'))
-
-    expect(saved).toHaveLength(1)
-    expect(dialog()).toBeTruthy()
-  })
-
-  it('leaves the focus on the first name when it was started by keyboard', async () => {
+  it('leaves the focus on the first name of an empty match started by keyboard', async () => {
     await open()
     await type(score('Player 1', 1), '3')
 
-    await press(inMatch('New match'), 0)
-    await press(inDialog('Empty match'), 0)
+    await press(await inMatch('Empty'), 0)
 
     expect(document.activeElement).toBe(nameField())
+  })
+
+  it('leaves it on the first score with the same players', async () => {
+    await open()
+    await type(score('Player 1', 1), '3')
+
+    await press(await inMatch('Same players'), 0)
+
+    expect(document.activeElement).toBe(score('Player 1', 1))
+    expect(score('Player 1', 1).value).toBe('')
   })
 
   it('opens no keyboard under a finger', async () => {
     await open()
     await type(score('Player 1', 1), '3')
 
-    await press(inMatch('New match'))
-    await press(inDialog('Empty match'))
+    await press(await inMatch('Empty'))
 
     expect(document.activeElement).not.toBe(nameField())
   })
@@ -253,13 +232,13 @@ describe('the Safari note beside the export', () => {
 
     await open()
 
-    expect(match().getByText(NOTE)).toBeTruthy()
+    expect((await card('Match')).getByText(NOTE)).toBeTruthy()
   })
 
   it('is not there elsewhere, nor in the application on the home screen', async () => {
     vendor('Google Inc.')
     await open()
-    expect(match().queryByText(NOTE)).toBeNull()
+    expect((await card('Match')).queryByText(NOTE)).toBeNull()
 
     cleanup()
     vi.resetModules()
@@ -267,7 +246,7 @@ describe('the Safari note beside the export', () => {
     Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
     await open()
 
-    expect(match().queryByText(NOTE)).toBeNull()
+    expect((await card('Match')).queryByText(NOTE)).toBeNull()
     delete (navigator as { standalone?: boolean }).standalone
     vendor('Google Inc.')
   })
@@ -276,7 +255,8 @@ describe('the Safari note beside the export', () => {
 describe('the theme choice', () => {
   it('shows the mode that is on, and changes it at once', async () => {
     await open()
-    const choice = (name: string) => display().getByRole<HTMLInputElement>('radio', { name })
+    const settings = await card('Settings')
+    const choice = (name: string) => settings.getByRole<HTMLInputElement>('radio', { name })
     const chosen = () => ['Dark', 'Light'].filter((name) => choice(name).checked)
     expect(chosen()).toEqual(['Light'])
 
@@ -308,12 +288,4 @@ describe('fullscreen', () => {
     expect(enter()).not.toBeNull()
   })
 
-  it('is left beside the toggle when the Display panel entered it', async () => {
-    await open()
-
-    await click(display().getByRole('button', { name: 'Fullscreen' }))
-    await click(exit()!)
-
-    expect(exit()).toBeNull()
-  })
 })

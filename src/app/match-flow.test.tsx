@@ -6,13 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // The controls, without the motion: jsdom has none of the styles that it reads.
 vi.mock('@/motion/use-motion', () => ({ useMotion: () => null }))
 
-HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
-  this.open = true
-}
-HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-  this.open = false
-}
-
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
@@ -31,9 +24,6 @@ async function open() {
 const goTo = (name: 'Scoreboard' | 'Table') =>
   click(within(screen.getByRole('navigation', { name: 'Windows' })).getByRole('button', { name }))
 const inView = () => (screen.queryByRole('main', { name: 'Scoreboard' }) ? 'Scoreboard' : 'Table')
-/** A control of the Match panel. */
-const control = (name: string, role: 'button' | 'radio' = 'button') =>
-  within(document.getElementById('panel-match')!).getByRole<HTMLButtonElement>(role, { name })
 const click = (element: HTMLElement) =>
   act(async () => {
     element.focus()
@@ -45,8 +35,23 @@ const press = async (element: HTMLElement) => {
   await click(element)
   await painted()
 }
-const dialog = () => screen.getByRole('dialog', { name: /\?/ })
-const answer = (name: string) => press(within(dialog()).getByRole('button', { name }))
+const main = () => document.querySelector<HTMLButtonElement>('.bar-actions .main-button')
+/** The question that "End match" opens. */
+const question = () => screen.getByRole('dialog', { name: 'End match' })
+const answer = (name: string) => press(within(question()).getByRole('button', { name }))
+/** A control of the Match card, which is opened for it. */
+async function control(name: string, role: 'button' | 'radio' = 'button') {
+  if (!screen.queryByRole('dialog', { name: 'Match' })) {
+    await click(screen.getByRole('button', { name: /^Match/ }))
+  }
+  return within(screen.getByRole('dialog', { name: 'Match' })).getByRole<HTMLButtonElement>(role, {
+    name,
+  })
+}
+async function end() {
+  await press(main()!)
+  await answer('End match')
+}
 const score = (player: string, round: number) =>
   screen.getByRole<HTMLInputElement>('textbox', { name: `${player}, round ${round}` })
 const type = (input: HTMLInputElement, value: string) =>
@@ -65,27 +70,26 @@ const blocks = () =>
 describe('ending a match', () => {
   it('waits for a score', async () => {
     await open()
-    expect(control('End match').disabled).toBe(true)
+    expect(main()).toBeNull()
 
     await type(score('Player 1', 1), '0')
 
-    expect(control('End match').disabled).toBe(false)
+    expect(main()!.textContent).toBe('End match')
   })
 
   it('settles what is being typed, asks, and goes to the Scoreboard', async () => {
     await open()
     await type(score('Player 2', 1), '9')
 
-    await press(control('End match'))
+    await press(main()!)
 
-    expect(dialog().textContent).toContain('End the match? Scores are locked, and you can reopen it.')
+    expect(question().textContent).toContain('End the match? Scores are locked, and you can reopen it.')
     expect(document.activeElement?.textContent).toBe('Keep playing')
     await answer('Keep playing')
     expect(stored().status).toBe('live')
     expect(inView()).toBe('Table')
 
-    await press(control('End match'))
-    await answer('End match')
+    await end()
 
     expect(stored().status).toBe('ended')
     expect(inView()).toBe('Scoreboard')
@@ -93,17 +97,16 @@ describe('ending a match', () => {
     expect(screen.getByTestId('board-announcement').textContent).toBe(
       'Final. Player 2 wins with 9. Player 1 0.',
     )
-    expect(screen.queryAllByRole('button', { name: 'End match' })).toEqual([])
   })
 
   it('closes its question before it starts on the end, so that the press is answered at once', async () => {
     await open()
     await type(score('Player 1', 1), '4')
-    await press(control('End match'))
+    await press(main()!)
 
-    await click(within(dialog()).getByRole('button', { name: 'End match' }))
+    await click(within(question()).getByRole('button', { name: 'End match' }))
 
-    expect(document.querySelector('dialog.dialog')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(stored().status).toBe('live')
     await painted()
     expect(stored().status).toBe('ended')
@@ -112,15 +115,13 @@ describe('ending a match', () => {
   it('is taken back with Reopen', async () => {
     await open()
     await type(score('Player 1', 1), '4')
-    await press(control('End match'))
-    await answer('End match')
-
+    await end()
     await goTo('Table')
 
-    await press(control('Reopen'))
+    await press(await control('Reopen'))
 
     expect(stored().status).toBe('live')
-    expect(control('End match').disabled).toBe(false)
+    expect(main()!.textContent).toBe('End match')
     await goTo('Scoreboard')
     expect(blocks()).toEqual(['Player 1 4', 'Player 2 0'])
   })
@@ -135,18 +136,14 @@ describe('a new match', () => {
       })
     })
     await type(score('Dina', 1), '9')
-    await press(control('End match'))
-    await answer('End match')
+    await end()
     await goTo('Table')
   }
 
   it('keeps the players in the order in which they stood, without their scores', async () => {
     await ended()
 
-    await press(control('New match'))
-    expect(dialog().textContent).toContain('Start a new match? The scores of this one are lost.')
-    expect(document.activeElement?.textContent).toBe('Keep')
-    await answer('Same players')
+    await press(await control('Same players'))
 
     expect(stored()).toMatchObject({ status: 'live', roundCount: 10 })
     expect(stored().players.map((player: { name: string }) => player.name)).toEqual(['Dina', ''])
@@ -157,32 +154,21 @@ describe('a new match', () => {
   it('can be empty', async () => {
     await ended()
 
-    await press(control('New match'))
-    await answer('Empty match')
+    await press(await control('Empty'))
 
     await goTo('Scoreboard')
     expect(blocks()).toEqual(['Player 1 0', 'Player 2 0'])
   })
 
-  it('does not ask to lose scores where there are none', async () => {
-    await open()
-
-    await press(control('New match'))
-
-    expect(dialog().textContent).toContain('Start a new match? The players of this one are lost.')
-  })
-
   it('leaves the win rule locked while the match is ended, and keeps it', async () => {
     await open()
-    await press(control('Lowest wins', 'radio'))
+    await press(await control('Lowest wins', 'radio'))
     await type(score('Player 1', 1), '1')
-    await press(control('End match'))
-    await answer('End match')
+    await end()
     await goTo('Table')
 
-    expect(control('Highest wins', 'radio').matches(':disabled')).toBe(true)
-    await press(control('New match'))
-    await answer('Empty match')
+    expect((await control('Highest wins', 'radio')).matches(':disabled')).toBe(true)
+    await press(await control('Empty'))
 
     expect(stored().winRule).toBe('lowest')
   })

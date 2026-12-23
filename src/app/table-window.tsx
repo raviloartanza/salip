@@ -1,111 +1,92 @@
 'use client'
 
+import { useCallback, useEffect } from 'react'
+import type { Snapshot } from '@/match/model'
 import type { MatchStore } from '@/store/store'
-import { MatchPanel } from '@/table/match-panel'
-import { TablePanel } from '@/table/table-panel'
+import { Board } from '@/table/board'
 import type { Said } from '@/ui/message'
-import type { PanelName } from '@/ui/panel'
-import { Tabs } from '@/ui/tabs'
-import { DisplayPanel } from './display-panel'
+import { useAfterRound } from './after-round'
+import { Bar } from './bar'
 import { exportNote } from './export-note'
 import { useShare, useShareNews } from './use-share'
-import { useTabbed } from './use-tabbed'
 
-/**
- * Where the match is edited and the application is set, with every control there is: three panels,
- * all in view on a laptop, and one at a time under tabs where the screen is narrower.
- */
+/** Where the match is edited and the application is set: the bar, and under it the board. */
 export function TableWindow({
   store,
-  panel,
-  onPanel,
+  shown,
+  onRound,
   onNewMatch,
   onEnd,
   onReopen,
   onExport,
   onImport,
-  onFullscreen,
   say,
 }: {
   store: MatchStore
-  /** The one that is open where there are tabs. */
-  panel: PanelName
-  onPanel: (panel: PanelName) => void
-  /** Each of these two asks, where something is lost, and then does it. */
-  onNewMatch: () => void
+  /** It is the window in view. */
+  shown: boolean
+  /** Shows the Scoreboard after a round, with what it showed before. */
+  onRound: (before: Snapshot) => void
+  onNewMatch: (samePlayers: boolean, byKeyboard: boolean) => void
   onEnd: () => void
   onReopen: () => void
   onExport: () => void
   /** Opens the file chooser. */
   onImport: () => void
-  onFullscreen: () => void
   say: (said: Said) => void
 }) {
-  const tabbed = useTabbed()
   const share = useShare(store)
-  const news = useShareNews(share.state)
+  const words = useShareNews(share.state)
+  const [afterRound, setAfterRound] = useAfterRound()
 
-  const open = (next: PanelName) => {
-    // A score left behind settles, also where a press gives a tab no focus, as on an iPhone.
-    const focused = document.activeElement
-    if (document.getElementById(`panel-${panel}`)?.contains(focused)) {
-      ;(focused as HTMLElement).blur()
+  // Ctrl or Cmd with Z takes back the last change.
+  useEffect(() => {
+    if (!shown) return
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+      if (event.key.toLowerCase() !== 'z') return
+      // A value that is being typed has the browser's own.
+      if ((event.target as Element).closest?.('[data-typing]')) return
+      event.preventDefault()
+      store.undo()
     }
-    onPanel(next)
-  }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shown, store])
 
-  async function copy(link: string) {
-    try {
-      await navigator.clipboard.writeText(link)
-      say({ text: 'Link copied.' })
-    } catch {
-      say({ text: 'The link could not be copied. Select it and copy it by hand.', failed: true })
-    }
-  }
+  const copy = useCallback(
+    async (link: string) => {
+      try {
+        await navigator.clipboard.writeText(link)
+        say({ text: 'Link copied.' })
+      } catch {
+        say({ text: 'The link could not be copied. Select it and copy it by hand.', failed: true })
+      }
+    },
+    [say],
+  )
 
   return (
     <>
-      {tabbed && (
-        <Tabs
-          label="Panels"
-          selected={panel}
-          onSelect={open}
-          tabs={[
-            { name: 'table', label: 'Table' },
-            { name: 'match', label: 'Match' },
-            { name: 'display', label: 'Display', note: news.note, hollow: news.hollow },
-          ]}
+      <main className="station" aria-label="Table">
+        <Bar
+          store={store}
+          say={say}
+          share={{ state: share.state, onStart: share.start, onStop: share.stop, onCopy: copy }}
+          afterRound={afterRound}
+          onAfterRound={setAfterRound}
+          onNewMatch={onNewMatch}
+          onEnd={onEnd}
+          onReopen={onReopen}
+          onExport={onExport}
+          onImport={onImport}
+          exportNote={exportNote()}
         />
-      )}
-      <main className="panels">
-        <TablePanel store={store} shown={panel === 'table'} tabbed={tabbed} />
-        {/* One column beside the Table on a laptop, and no box of its own below it. */}
-        <div className="side">
-          <MatchPanel
-            store={store}
-            shown={panel === 'match'}
-            tabbed={tabbed}
-            onNewMatch={onNewMatch}
-            onEnd={onEnd}
-            onReopen={onReopen}
-            onExport={onExport}
-            onImport={onImport}
-            exportNote={exportNote()}
-          />
-          <DisplayPanel
-            shown={panel === 'display'}
-            tabbed={tabbed}
-            onFullscreen={onFullscreen}
-            state={share.state}
-            onStart={share.start}
-            onStop={share.stop}
-            onCopy={copy}
-          />
-        </div>
+        <Board store={store} shown={shown} onRound={afterRound ? onRound : undefined} say={say} />
       </main>
-      {/* Outside the panels: it is heard with its panel out of view. */}
+      {/* Heard with its card closed too. */}
       <p data-testid="share-announcement" role="status" className="sr-only">
-        {news.words}
+        {words}
       </p>
     </>
   )

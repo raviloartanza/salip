@@ -1,10 +1,10 @@
-// What the Display panel says in each state of a share (DESIGN.md, Interface Components).
+// What the Share card says in each state of a share (DESIGN.md, Interface Components).
 import { Copy } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { useLeaving } from '@/motion/leave'
 import { formatShareId } from '@/share/id'
 import type { ShareState } from '@/share/operator'
-import { Button, MainButton } from '@/ui/button'
+import { Button } from '@/ui/button'
 import { QrCode } from '@/ui/qr-code'
 
 const REFUSED = {
@@ -19,7 +19,7 @@ export type ShareProps = {
   onCopy: (link: string) => void
 }
 
-export function SharePanel({ state, onStart, onStop, onCopy }: ShareProps) {
+export function ShareCard({ state, onStart, onStop, onCopy }: ShareProps) {
   const running = state.status === 'live' || state.status === 'reconnecting' ? state : null
   const starting = state.status === 'starting'
   const offered = state.status === 'off' || state.status === 'refused' || starting
@@ -55,19 +55,17 @@ export function SharePanel({ state, onStart, onStop, onCopy }: ShareProps) {
   }
 
   return (
-    <div ref={share} className="share flex flex-col items-stretch gap-3">
-      <h3 className="font-bold">Share</h3>
+    <div ref={share} className="share">
       {state.status === 'refused' ? (
-        <p role="alert" className="text-accent-text">
+        <p role="alert" className="share-refused">
           {REFUSED[state.reason]}
         </p>
       ) : (
         offered && <p>Let others watch the Scoreboard, live, on their own screens.</p>
       )}
       {running && (
-        // On one line where both fit, so that all of the Display panel stays in view.
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="share-state text-sm" data-state={state.status}>
+        <div className="card-row">
+          <p className="share-state" data-state={state.status}>
             {state.status === 'live' ? 'Live' : 'Reconnecting'}
           </p>
           <p>
@@ -93,38 +91,35 @@ export function SharePanel({ state, onStart, onStop, onCopy }: ShareProps) {
             </div>
           )}
           {link && (
-            <div className="flex flex-col items-start gap-2">
+            <div className="share-actions">
               {/* Shown without the scheme, which nobody types, and broken only before the path. */}
               <p data-testid="share-link" className="share-link">
                 {location.host}
                 <wbr />
                 <span className="whitespace-nowrap">{path}</span>
               </p>
-              <MainButton ref={copy} onClick={() => onCopy(link)}>
-                <span className="flex items-center gap-2">
-                  <Copy aria-hidden size={20} />
-                  Copy link
-                </span>
-              </MainButton>
-              <div className="flex flex-col items-start gap-2 border-t-2 pt-2">
-                <Button onClick={end}>Stop sharing</Button>
-                <p className="text-sm">Stopping ends this link for good.</p>
-              </div>
+              <Button ref={copy} icon={<Copy aria-hidden size={20} />} onClick={() => onCopy(link)}>
+                Copy link
+              </Button>
+              <Button lesser onClick={end}>
+                Stop sharing
+              </Button>
+              <p className="card-note">Stopping ends this link for good.</p>
             </div>
           )}
         </div>
       )}
       {offered && (
-        <div className="flex flex-wrap gap-3">
+        <div className="card-row">
           {/* The same button while it works, so that the focus stays on it. */}
-          <MainButton
-            ref={start}
-            onClick={starting ? undefined : begin}
-            aria-disabled={starting}
-          >
+          <Button ref={start} onClick={starting ? undefined : begin} aria-disabled={starting}>
             {starting ? 'Starting…' : 'Start sharing'}
-          </MainButton>
-          {starting && <Button onClick={end}>Cancel</Button>}
+          </Button>
+          {starting && (
+            <Button lesser onClick={end}>
+              Cancel
+            </Button>
+          )}
         </div>
       )}
     </div>

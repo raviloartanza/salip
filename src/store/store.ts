@@ -33,6 +33,8 @@ export type StoreState = {
   setAside: boolean
   /** There is a change that Undo can take back. */
   canUndo: boolean
+  /** How often one was taken back: what is being written then starts over. */
+  undos: number
 }
 
 export type MatchStore = {
@@ -93,6 +95,7 @@ export function createStore({
       saved: true,
       setAside,
       canUndo: false,
+      undos: 0,
     }
   }
 
@@ -163,7 +166,13 @@ export function createStore({
   }
 
   function apply(kind: Exclude<Kind, 'settle'>, match: Match) {
-    const next = { ...state, match, saved: save(match), canUndo: steps.length > 0 }
+    const next = {
+      ...state,
+      match,
+      saved: save(match),
+      canUndo: steps.length > 0,
+      undos: state.undos + (kind === 'undo' ? 1 : 0),
+    }
     // A score waits for its settle. What is taken back settles at once, and counts as one.
     publish(kind === 'score' ? next : renewed(next, kind === 'undo'))
     channel?.postMessage({ kind, match })
@@ -186,7 +195,12 @@ export function createStore({
         editing = null
       }
       // The sender has saved it already.
-      const next = { ...state, match, canUndo: steps.length > 0 }
+      const next = {
+        ...state,
+        match,
+        canUndo: steps.length > 0,
+        undos: state.undos + (kind === 'undo' ? 1 : 0),
+      }
       publish(kind === 'score' ? next : renewed(next, kind === 'settle' || kind === 'undo'))
     }
   }

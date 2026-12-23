@@ -1,68 +1,83 @@
+'use client'
+
 import { ArrowRight } from 'lucide-react'
-import type { ComponentProps, ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useState } from 'react'
 
 type Props = ComponentProps<'button'>
 
 const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(' ')
 
 /**
- * What a plain button says, and its fill: the same again on a block of the text's colour, which
- * travels over it from the left, so that the type changes exactly where the block is. The words are
- * on the page once: the fill draws them from an attribute.
+ * A button in a card: an ink block, or beside it the lesser one, which has no block and a rule under
+ * its word.
  */
-function PlainLabel({ icon, children }: { icon?: ReactNode; children: string }) {
-  return (
-    <>
-      <span className="plain-label">
-        {icon}
-        {children}
-      </span>
-      <span aria-hidden className="plain-fill">
-        {icon}
-        <span data-ch={children} />
-      </span>
-    </>
-  )
-}
-
-/** Square, with an outline. */
 export function Button({
   icon,
   children,
+  lesser = false,
   className,
   ...props
-}: Omit<Props, 'children'> & { icon?: ReactNode; children: string }) {
+}: Omit<Props, 'children'> & { icon?: ReactNode; lesser?: boolean; children: string }) {
   return (
-    <button type="button" {...props} className={join('plain-button', className)}>
-      <PlainLabel icon={icon}>{children}</PlainLabel>
+    <button
+      type="button"
+      {...props}
+      data-lesser={lesser || undefined}
+      className={join('card-button', className)}
+    >
+      {icon}
+      {/* Room is kept for the letters at the width they take under the pointer. */}
+      <span className="wide-label" data-wide-as={children}>
+        <span>{children}</span>
+      </span>
     </button>
   )
 }
 
-/**
- * What a main button says. Where it is text, room is kept for its letters at the width they take
- * under the pointer, so that nothing beside it moves.
- */
-export function MainLabel({ children }: { children: ReactNode }) {
+/** When the word changes, the old one leaves upwards and the new one comes from below. */
+function MainLabel({ children }: { children: string }) {
+  const [said, setSaid] = useState({ text: children, before: null as string | null })
+  if (said.text !== children) setSaid({ text: children, before: said.text })
+
   return (
-    <span className="main-label" data-wide-as={typeof children === 'string' ? children : undefined}>
-      <span>{children}</span>
+    <span className="wide-label main-label" data-wide-as={children}>
+      <span key={children} className={said.before === null ? undefined : 'main-arriving'}>
+        {children}
+      </span>
+      {said.before !== null && (
+        <span
+          aria-hidden
+          className="main-leaving"
+          data-ch={said.before}
+          onAnimationEnd={() => setSaid({ text: children, before: null })}
+        />
+      )}
     </span>
   )
 }
 
-/** The accent block, an arrow at its right end. One per panel. */
-export function MainButton({ className, children, ...props }: Props) {
+/** The accent block, an arrow at its right end: the one main action. */
+export function MainButton({
+  className,
+  children,
+  lesser = false,
+  ...props
+}: Omit<Props, 'children'> & { children: string; lesser?: boolean }) {
   return (
-    <button type="button" {...props} className={join('main-button', className)}>
+    <button
+      type="button"
+      {...props}
+      data-lesser={lesser || undefined}
+      className={join('main-button', className)}
+    >
       <MainLabel>{children}</MainLabel>
       <ArrowRight aria-hidden size={20} className="shrink-0" />
     </button>
   )
 }
 
-/** Which way the icon of a button shifts: the way of what the button does. */
-type Nudge = 'up' | 'down' | 'left' | 'right'
+/** Which way the icon of a button moves: the way of what the button does. */
+type Nudge = 'up' | 'down' | 'left' | 'back'
 
 /** An icon alone: the name is for those who cannot see it, and for the tooltip. */
 export function IconButton({
@@ -80,29 +95,5 @@ export function IconButton({
       {...props}
       className={join('icon-button', className)}
     />
-  )
-}
-
-/**
- * One button that is the main one of its panel at some times and a plain one at others: it stays the
- * same button, so that the focus stays on it.
- */
-export function TurnButton({
-  main,
-  children,
-  className,
-  ...props
-}: Omit<Props, 'children'> & { main: boolean; children: string }) {
-  return (
-    <button type="button" {...props} className={join(main ? 'main-button' : 'plain-button', className)}>
-      {main ? (
-        <>
-          <MainLabel>{children}</MainLabel>
-          <ArrowRight aria-hidden size={20} className="shrink-0" />
-        </>
-      ) : (
-        <PlainLabel>{children}</PlainLabel>
-      )}
-    </button>
   )
 }

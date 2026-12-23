@@ -3,7 +3,7 @@
 import { Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { LIMITS } from '@/match/model'
-import { useRoll } from '@/motion/roll'
+import { useFlap } from '@/motion/flap'
 import { IconButton } from '@/ui/button'
 
 /** Minus, the number of rounds, plus. The number can be typed, and counts when the field is left. */
@@ -17,8 +17,11 @@ export function RoundStepper({
   disabled?: boolean
 }) {
   const [typed, setTyped] = useState<string | null>(null)
-  // The figure rolls over the field, which gives way to it as soon as it is touched.
-  const { figures, rolling, end } = useRoll(count)
+  // The figure falls over the field, which gives way to it while a number is being typed.
+  const { box, figures, falling } = useFlap<HTMLSpanElement>(String(count), {
+    held: typed !== null,
+    whole: true,
+  })
 
   const commit = () => {
     setTyped(null)
@@ -40,7 +43,7 @@ export function RoundStepper({
         >
           <Minus aria-hidden size={20} />
         </IconButton>
-        <span className="stepper-figure" data-rolling={(rolling && typed === null) || undefined}>
+        <span ref={box} className="stepper-figure flap" data-falling={falling || undefined}>
           <input
             aria-label="Number of rounds"
             type="text"
@@ -48,16 +51,18 @@ export function RoundStepper({
             autoComplete="off"
             maxLength={3}
             value={typed ?? String(count)}
-            onFocus={(event) => {
-              end()
-              event.currentTarget.select()
-            }}
+            data-typing={typed !== null || undefined}
+            onFocus={(event) => event.currentTarget.select()}
             onMouseUp={(event) => event.preventDefault()}
             onChange={(event) => setTyped(event.target.value)}
             onBlur={commit}
             onKeyDown={(event) => {
               if (event.key === 'Enter') commit()
-              if (event.key === 'Escape') setTyped(null)
+              if (event.key === 'Escape' && typed !== null) {
+                // The card stays: the key has taken the edit back.
+                event.preventDefault()
+                setTyped(null)
+              }
             }}
           />
           {figures}

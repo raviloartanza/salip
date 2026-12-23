@@ -5,13 +5,18 @@ import { useEffect, useRef } from 'react'
 import { useLeaving } from '@/motion/leave'
 import { IconButton } from './button'
 
-export type Said = { text: string; failed?: boolean }
+export type Said = {
+  text: string
+  failed?: boolean
+  /** What can be done about it, as taking back what was removed. */
+  action?: { label: string; run: () => void }
+}
 
 const SHOWN_MS = 5000
 
 /**
- * A block at the bottom left: what succeeded leaves by itself, what failed stays until it is dismissed. It
- * is a popover, so that it lies above an open panel too.
+ * A block at the bottom left: what succeeded leaves by itself, what failed stays until it is
+ * dismissed. It is a popover, so that it lies above an open card too.
  */
 export function Message({ message, onDismiss }: { message: Said | null; onDismiss: () => void }) {
   const block = useRef<HTMLDivElement>(null)
@@ -43,6 +48,18 @@ export function Message({ message, onDismiss }: { message: Said | null; onDismis
           aria-hidden={leaving || undefined}
         >
           <p>{shown.text}</p>
+          {shown.action && (
+            <button
+              type="button"
+              className="message-action"
+              onClick={() => {
+                shown.action!.run()
+                onDismiss()
+              }}
+            >
+              {shown.action.label}
+            </button>
+          )}
           {shown.failed && (
             <IconButton label="Dismiss" nudge="left" onClick={onDismiss}>
               <X aria-hidden size={20} />

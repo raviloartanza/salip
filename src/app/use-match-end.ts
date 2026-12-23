@@ -1,35 +1,27 @@
-// How a match ends and the next one takes its place, from the application's controls (PRD, FR-15
-// to FR-17 and FR-19).
-import { useCallback, useEffect, useState } from 'react'
+// How a match ends and another takes its place, from the application's controls (PRD, FR-15 to
+// FR-17 and FR-19). Only the end asks first, where it was pressed: Undo takes back the others.
+import { type RefObject, useCallback, useEffect } from 'react'
 import { flushSync } from 'react-dom'
-import { endMatch, hasScore, newMatch, reopenMatch } from '@/match/match'
+import { endMatch, newMatch, reopenMatch } from '@/match/match'
 import type { Match } from '@/match/model'
 import type { Memory } from '@/scoreboard/memory'
 import { type MatchStore, newId } from '@/store/store'
-import type { Question } from '@/ui/confirm-dialog'
+import type { Said } from '@/ui/message'
 import { afterPaint } from './after-paint'
 
-/** `exportFirst` offers to save the match that the answer throws away. */
-export type MatchQuestion = Question & { exportFirst?: boolean }
-
 /** A browser that gives a button no focus on a click leaves it where the typing is. */
-function leaveField() {
+export function leaveField() {
   const focused = document.activeElement
   if (focused instanceof HTMLInputElement) focused.blur()
 }
-
-/** What a match that is replaced takes with it. */
-const lost = (match: Match) => (hasScore(match) ? 'The scores' : 'The players')
 
 export function useMatchEnd(
   store: MatchStore,
   memory: Memory,
   showScoreboard: () => void,
-  showTable: () => void,
-  focusName: () => void,
+  table: RefObject<HTMLElement | null>,
+  say: (said: Said) => void,
 ) {
-  const [question, setQuestion] = useState<MatchQuestion | null>(null)
-
   // A Scoreboard that comes into view after the end plays the finale, as one that saw it would: it
   // is told what was there just before.
   useEffect(() => {
@@ -41,67 +33,51 @@ export function useMatchEnd(
     })
   }, [store, memory])
 
-  const askToEnd = useCallback(() => {
-    // Whatever is still being typed settles first.
-    leaveField()
-    store.settle()
-    setQuestion({
-      sentence: 'End the match? Scores are locked, and you can reopen it.',
-      keep: 'Keep playing',
-      action: 'End match',
-      act: () =>
-        afterPaint(() => {
-          store.change(endMatch)
-          showScoreboard()
-        }),
-    })
-  }, [store, showScoreboard])
-
-  const askForNew = useCallback(() => {
-    leaveField()
-    store.settle()
-    const start = (order: string[] | null, byKeyboard: boolean) =>
+  const end = useCallback(
+    () =>
       afterPaint(() => {
-        // Drawn at once: the field that takes the focus belongs to a player of the new match.
+        store.change(endMatch)
+        showScoreboard()
+      }),
+    [store, showScoreboard],
+  )
+
+  const replaced = useCallback(
+    (text: string) => say({ text, action: { label: 'Undo', run: () => store.undo() } }),
+    [store, say],
+  )
+
+  /** With the same players, in the order in which they stand, or empty. */
+  const start = useCallback(
+    (samePlayers: boolean, byKeyboard: boolean) => {
+      leaveField()
+      store.settle()
+      const order = samePlayers ? store.getState().snapshot.standings.map((row) => row.id) : null
+      afterPaint(() => {
+        // Drawn at once: the field that takes the focus belongs to the new match.
         flushSync(() => store.change((now) => newMatch(now, newId, order)))
-        showTable()
+        replaced(samePlayers ? 'New match with the same players.' : 'New, empty match.')
         // What was pressed may have gone with the old match. A finger gets no keyboard opened.
-        if (byKeyboard) focusName()
+        if (!byKeyboard) return
+        const next = samePlayers ? 'tbody input[data-round="1"]' : '[data-name]'
+        table.current?.querySelector<HTMLInputElement>(next)?.focus()
       })
-    setQuestion({
-      sentence: `Start a new match? ${lost(store.getState().match)} of this one are lost.`,
-      action: 'Same players',
-      // In the order in which they stand on the Table.
-      act: (byKeyboard) =>
-        start(store.getState().snapshot.standings.map((row) => row.id), byKeyboard),
-      other: { action: 'Empty match', act: (byKeyboard) => start(null, byKeyboard) },
-      exportFirst: true,
-    })
-  }, [store, showTable, focusName])
+    },
+    [store, table, replaced],
+  )
 
   /** `imported` has been read and checked whole. */
-  const askToImport = useCallback(
+  const replace = useCallback(
     (imported: Match) => {
       leaveField()
       store.settle()
-      setQuestion({
-        sentence: `Replace this match with the one in the file? ${lost(store.getState().match)} of this one are lost.`,
-        action: 'Replace match',
-        act: () =>
-          afterPaint(() => {
-            store.change(() => imported)
-            showTable()
-          }),
-        exportFirst: true,
-      })
+      store.change(() => imported)
+      replaced('The match in the file replaced this one.')
     },
-    [store, showTable],
+    [store, replaced],
   )
 
-  /** Nothing is lost by it, so it asks nothing. */
   const reopen = useCallback(() => afterPaint(() => store.change(reopenMatch)), [store])
 
-  const close = useCallback(() => setQuestion(null), [])
-
-  return { question, close, askToEnd, askForNew, askToImport, reopen }
+  return { end, start, replace, reopen }
 }

@@ -8,7 +8,7 @@ import type { MatchStore } from '@/store/store'
 let share: Share | undefined
 /**
  * The one share of this page. Making it is what takes a running share up again after a reload, so
- * it is made as soon as the application loads, not when the panel is opened.
+ * it is made as soon as the application loads, not when its card is opened.
  */
 const theShare = () => (share ??= createShare())
 
@@ -41,17 +41,14 @@ export function useShare(store: MatchStore) {
   }
 }
 
-/** What a screen reader hears when the state of the share changes, its panel in view or not. */
+/** What a screen reader hears when the state of the share changes. */
 const ANNOUNCED: Partial<Record<ShareState['status'], string>> = {
   live: 'Sharing is live.',
   reconnecting: 'Sharing is reconnecting.',
   stopping: 'Sharing is stopping.',
 }
 
-/**
- * What a share says of itself outside its panel: `words` when its state changes, and `note` for as
- * long as it runs, which the tab of its panel carries.
- */
+/** What a share says of itself when its state changes, its card open or not. */
 export function useShareNews({ status }: ShareState) {
   const [spoken, setSpoken] = useState({ status, words: '' })
   if (spoken.status !== status) {
@@ -59,5 +56,5 @@ export function useShareNews({ status }: ShareState) {
     const words = ANNOUNCED[status] ?? (ANNOUNCED[spoken.status] && 'Sharing stopped.')
     setSpoken({ status, words: words ?? '' })
   }
-  return { words: spoken.words, note: ANNOUNCED[status], hollow: status !== 'live' }
+  return spoken.words
 }

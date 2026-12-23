@@ -44,7 +44,7 @@ const type = (input: HTMLInputElement, value: string) =>
     fireEvent.change(input, { target: { value } })
   })
 /** The Table is there all along, and takes no input while it is away. */
-const tableAway = () => document.getElementById('panel-table')!.closest('.window')!.hasAttribute('inert')
+const tableAway = () => document.querySelector('.station')!.closest('.window')!.hasAttribute('inert')
 const together = () => toggle().closest('.dock')!.hasAttribute('data-rest')
 const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
 const current = () =>
@@ -152,7 +152,7 @@ describe('a running share', () => {
     const server = fakeServer()
     vi.stubGlobal('fetch', server.fetch)
     const share = (name: string) => screen.getByRole('button', { name, hidden: true })
-    const live = () => screen.getByText('Live')
+    const live = () => screen.getByRole('button', { name: /^Share Live/, hidden: true })
     await open()
     await goTo('Table')
     await act(async () => {
@@ -160,6 +160,7 @@ describe('a running share', () => {
         target: { value: 'Raka' },
       })
     })
+    await click(screen.getByRole('button', { name: /^Share/, hidden: true }))
     await click(share('Start sharing'))
     await vi.waitFor(() => expect(live()).toBeTruthy())
 

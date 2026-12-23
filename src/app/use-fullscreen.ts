@@ -48,8 +48,8 @@ export function useFullscreen() {
   useEffect(() => {
     if (!clean) return
     const onKey = (event: KeyboardEvent) => {
-      // A field takes its edit back with it, and a dialog or a popover closes.
-      const taken = (event.target as Element).closest?.('input, dialog, [popover]')
+      // A field takes its edit back with it, and a card or a popover closes.
+      const taken = (event.target as Element).closest?.('input, [role="dialog"], [popover]')
       if (event.key === 'Escape' && !taken) setClean(false)
     }
     window.addEventListener('keydown', onKey)
