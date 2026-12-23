@@ -15,9 +15,14 @@ export const button = (page: Page, name: string) => page.getByRole('button', { n
 
 export type Part = 'Match' | 'Share' | 'Settings'
 
+const PARTS: Record<Part, RegExp> = {
+  Match: /^Match /,
+  Share: /^Share /,
+  Settings: /^Settings /,
+}
+
 /** A part of the bar: its name, and the value it shows. */
-export const part = (page: Page, name: Part) =>
-  page.getByRole('button', { name: new RegExp(`^${name} `) })
+export const part = (page: Page, name: Part) => page.getByRole('button', { name: PARTS[name] })
 
 export const card = (page: Page, name: Part) => page.getByRole('dialog', { name, exact: true })
 

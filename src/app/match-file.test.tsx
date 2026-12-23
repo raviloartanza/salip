@@ -54,7 +54,7 @@ const press = async (element: HTMLElement, detail = 1) => {
 /** What a card holds, which is opened for it. */
 async function card(name: 'Match' | 'Settings') {
   if (!screen.queryByRole('dialog', { name })) {
-    await click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
+    await click(screen.getByRole('button', { name: (said) => said.startsWith(name) }))
   }
   return within(screen.getByRole('dialog', { name }))
 }

@@ -33,7 +33,8 @@ async function open({ callsScoreboard = false } = {}) {
   await press('Table')
 }
 
-const part = (name: 'Match' | 'Share' | 'Settings') => button(new RegExp(`^${name}`))
+const PARTS = { Match: /^Match/, Share: /^Share/, Settings: /^Settings/ }
+const part = (name: keyof typeof PARTS) => button(PARTS[name])
 const card = (name: string) => within(screen.getByRole('dialog', { name }))
 const openCard = async (name: 'Match' | 'Share' | 'Settings') => {
   await click(part(name))
