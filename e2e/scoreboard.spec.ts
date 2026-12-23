@@ -1,196 +1,118 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import {
   act,
+  button,
+  columns,
+  covered,
   enter,
   errorsOf,
-  laneList,
-  lanes,
   leaveScores,
-  moved,
-  played,
+  openTable,
   ready,
-  record,
-  still,
+  seed,
+  standings,
+  stir,
+  storedMatch,
+  toTable,
+  toWindow,
   visit,
 } from './support'
 
-/** A stored match of players named after their scores, round by round. */
-const stored = (rows: Record<string, number[]>) =>
-  JSON.stringify({
-    version: 1,
-    name: 'Friday final',
-    winRule: 'highest',
-    status: 'live',
-    roundCount: 20,
-    players: Object.entries(rows).map(([name, scores]) => ({
-      id: name,
-      name,
-      scores: Array.from({ length: 20 }, (_, round) => scores[round] ?? null),
-    })),
-  })
-
-const seed = (page: Page, rows: Record<string, number[]>) =>
-  page.addInitScript((match) => {
-    if (!localStorage.getItem('salip.match')) localStorage.setItem('salip.match', match)
-  }, stored(rows))
-
-/** What the motion may have left on a lane. Nothing, once it has ended. */
-const leftovers = (page: Page) =>
-  laneList(page).evaluateAll((all) =>
-    all
-      .flatMap((lane) => [lane, ...lane.querySelectorAll<HTMLElement>('*')])
-      .map((element) => element.getAttribute('style') ?? '')
-      .filter((style) => /transform|clip-path|z-index|--(room|top|h|back|foot|grow|wipe):/.test(style)),
+const boxes = (page: Page) =>
+  columns(page).evaluateAll((all) =>
+    all.map((column) => {
+      const { left, right, width } = column.getBoundingClientRect()
+      return { left, right, width }
+    }),
   )
 
-/** A second tab on the Table, which is how a settle reaches a Scoreboard that stays in view. */
-async function operator(context: BrowserContext) {
-  const page = await context.newPage()
-  await visit(page)
-  return page
-}
+/** The colour of a column against the page's: the accent for a leader. */
+const painted = (page: Page) =>
+  columns(page).evaluateAll((all) => all.map((column) => getComputedStyle(column).backgroundColor))
 
-const ROUND_1 = { Raka: [20], Dina: [10], Bimo: [5] }
+const scoreboard = (page: Page) => page.getByRole('main', { name: 'Scoreboard' })
+const navbar = (page: Page) => page.getByRole('navigation', { name: 'Windows' })
 
-test('plays a round entered on the Table once the Scoreboard is shown', async ({ page }) => {
+const EIGHT: [string, number][] = [
+  ['Dina', 80],
+  ['Raka', 70],
+  ['Bimo', 60],
+  ['Sari', 50],
+  ['Tono', 40],
+  ['Wulan', 30],
+  ['Agus', 20],
+  ['Maya', 10],
+]
+
+const THREE: [string, number][] = [
+  ['Raka', 20],
+  ['Dina', 10],
+  ['Bimo', 5],
+]
+
+test('draws the standings as columns, the leader first and wider', async ({ page }) => {
   const errors = errorsOf(page)
-  await record(page)
-  await seed(page, ROUND_1)
+  await seed(page, THREE)
   await visit(page)
 
-  await act(page, 'button', 'Scoreboard')
-  await expect.poll(() => lanes(page)).toEqual(['1 Raka 20', '2 Dina 10', '3 Bimo 5'])
-  await expect(page.getByRole('heading', { name: 'Friday final' })).toBeVisible()
-  await expect(page.getByText('Round 01/20')).toBeVisible()
-  await still(page)
-  expect(await played(page)).toEqual(['enter'])
-  await expect(page).toHaveURL(/#scoreboard$/)
-
-  await act(page, 'button', 'Table')
-  await still(page)
-  await enter(page, 'Dina', 2, 30)
-  // Switching leaves the score, which settles the round.
-  await act(page, 'button', 'Scoreboard')
-
-  await expect.poll(() => played(page)).toContain('settle')
-  await still(page)
-  expect(await lanes(page)).toEqual(['1 Dina 40', '2 Raka 20', '3 Bimo 5'])
-  const tops = await laneList(page).evaluateAll((all) =>
-    all.map((lane) => lane.getBoundingClientRect().top),
-  )
-  expect(tops).toEqual([...tops].sort((a, b) => a - b))
-  await expect(laneList(page).first()).toContainText('Leader')
-  await expect(laneList(page).first()).toHaveAttribute('data-wide')
-  await expect(laneList(page).nth(1)).not.toHaveAttribute('data-wide')
-  expect(await leftovers(page)).toEqual([])
-  expect(errors).toEqual([])
-})
-
-test('plays what another tab settles, announces it, and ends right when two come at once', async ({
-  page,
-  context,
-}) => {
-  const errors = errorsOf(page)
-  await record(page)
-  await seed(page, ROUND_1)
-  await visit(page, '/#scoreboard')
-  await still(page)
-  const table = await operator(context)
-
-  await enter(table, 'Bimo', 2, 50)
-  await leaveScores(table)
-
-  await expect(page.getByTestId('board-announcement')).toHaveText(
-    'Round 2. Bimo leads with 55. Raka 20. Dina 10.',
-  )
-  await expect.poll(() => played(page)).toContain('settle')
-  await still(page)
-  expect(await lanes(page)).toEqual(['1 Bimo 55', '2 Raka 20', '3 Dina 10'])
-  expect(await moved(page)).toBeGreaterThan(0)
-
-  // Two settles, the second while the first still plays.
-  await enter(table, 'Dina', 2, 60)
-  await leaveScores(table)
-  await enter(table, 'Raka', 2, 80)
-  await leaveScores(table)
-
-  await expect.poll(() => lanes(page)).toEqual(['1 Raka 100', '2 Dina 70', '3 Bimo 55'])
-  await still(page)
-  expect(await lanes(page)).toEqual(['1 Raka 100', '2 Dina 70', '3 Bimo 55'])
-  expect(await leftovers(page)).toEqual([])
-  expect(errors).toEqual([])
-})
-
-test('leaves the right standings when the panel is left in the middle of a settle', async ({
-  page,
-}) => {
-  const errors = errorsOf(page)
-  await seed(page, ROUND_1)
-  await visit(page, '/#scoreboard')
-  await still(page)
-  await act(page, 'button', 'Table')
-  await still(page)
-  await enter(page, 'Bimo', 2, 50)
-
-  await act(page, 'button', 'Scoreboard')
-  await act(page, 'button', 'Table')
-  await act(page, 'button', 'Scoreboard')
-
-  await still(page)
-  await expect.poll(() => lanes(page)).toEqual(['1 Bimo 55', '2 Raka 20', '3 Dina 10'])
-  expect(await leftovers(page)).toEqual([])
-  expect(errors).toEqual([])
-})
-
-test('draws every lane at the length of its gap, and the leader to both edges', async ({ page }) => {
-  await seed(page, { Raka: [100], Dina: [50], Bimo: [0] })
-  await visit(page, '/#scoreboard')
-  await still(page)
-  const width = page.viewportSize()!.width
-  const shortest = { laptop: 0.58, tablet: 0.62, phone: 0.78 }[test.info().project.name]!
-
-  const [leader, middle, last] = await laneList(page).evaluateAll((all) =>
-    all.map((lane) => ({
-      left: lane.getBoundingClientRect().left,
-      width: lane.clientWidth,
-      length: lane.querySelector<HTMLElement>('.lane-content')!.offsetWidth,
-    })),
-  )
-
+  expect(await standings(page)).toEqual(['1 Raka 20', '2 Dina 10', '3 Bimo 5'])
+  const [leader, second, third] = await boxes(page)
   expect(leader.left).toBe(0)
-  expect(leader.width).toBe(width)
-  expect(leader.length).toBeGreaterThanOrEqual(width)
-  expect(last.length / last.width).toBeCloseTo(shortest, 2)
-  expect(middle.length / middle.width).toBeCloseTo((1 + shortest) / 2, 2)
+  expect(third.right).toBeCloseTo(page.viewportSize()!.width, 0)
+  expect(leader.width / second.width).toBeCloseTo(1.75, 1)
+  expect(third.width).toBeCloseTo(second.width, 0)
+  const [accent, plain, other] = await painted(page)
+  expect(accent).not.toBe(plain)
+  expect(other).toBe(plain)
+  await expect(columns(page).first()).toContainText('Leader')
+  await expect(page.getByRole('list', { name: 'Standings' })).toBeVisible()
+  await expect(page.getByRole('table')).toBeHidden()
+  expect(errors).toEqual([])
 })
 
-test('shows a tie as one rank, with a lane of the leader for each', async ({ page }) => {
-  await seed(page, { Raka: [20], Dina: [20], Bimo: [5] })
-  await visit(page, '/#scoreboard')
-  await still(page)
-
-  expect(await lanes(page)).toEqual(['1 Raka 20', '1 Dina 20', '3 Bimo 5'])
-  await expect(page.locator('.lane[data-wide]')).toHaveCount(2)
-})
-
-test('shows 16 players without scrolling', async ({ page }) => {
-  const errors = errorsOf(page)
-  await seed(
-    page,
-    Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`Team ${i + 1}`, [160 - i * 10]])),
-  )
-  await visit(page, '/#scoreboard')
-  await still(page)
-  const { height } = page.viewportSize()!
-
-  await expect(laneList(page)).toHaveCount(16)
-  for (const lane of await laneList(page).all()) await expect(lane).toBeInViewport({ ratio: 1 })
-  const scrolls = await page.evaluate(() => [
-    document.documentElement.scrollHeight,
-    document.querySelector('.lanes-list')!.scrollHeight -
-      document.querySelector('.lanes-list')!.clientHeight,
+test('shows a tie as one rank, with a wide column for each', async ({ page }) => {
+  await seed(page, [
+    ['Raka', 20],
+    ['Dina', 20],
+    ['Bimo', 5],
   ])
-  expect(scrolls).toEqual([height, 0])
+  await visit(page)
+
+  expect(await standings(page)).toEqual(['1 Raka 20', '1 Dina 20', '3 Bimo 5'])
+  const [first, second, last] = await boxes(page)
+  expect(first.width).toBeCloseTo(second.width, 0)
+  expect(first.width / last.width).toBeCloseTo(1.75, 1)
+  await expect(page.locator('.column[data-lead]')).toHaveCount(2)
+})
+
+test('keeps the columns equal when everybody leads', async ({ page }) => {
+  await seed(page, [
+    ['Raka', 7],
+    ['Dina', 7],
+  ])
+  await visit(page)
+
+  const [first, second] = await boxes(page)
+  expect(first.width).toBeCloseTo(second.width, 0)
+  await expect(page.locator('.column[data-lead]')).toHaveCount(2)
+})
+
+test('shows 8 players without scrolling, the navbar clear of them', async ({ page }) => {
+  const errors = errorsOf(page)
+  await seed(page, EIGHT)
+  await visit(page)
+  const { width, height } = page.viewportSize()!
+
+  await expect(columns(page)).toHaveCount(8)
+  for (const column of await columns(page).all()) await expect(column).toBeInViewport({ ratio: 1 })
+  const sizes = await page.evaluate(() => {
+    const list = document.querySelector('[data-columns]')!
+    const { scrollWidth, scrollHeight } = document.documentElement
+    return [scrollWidth, scrollHeight, list.scrollWidth - list.clientWidth]
+  })
+  expect(sizes).toEqual([width, height, 0])
+  await stir(page)
+  expect(await covered(page)).toEqual([])
   expect(errors).toEqual([])
 })
 
@@ -198,127 +120,146 @@ test('keeps totals readable across a room for 8 players on a laptop', async ({ p
   test.skip(test.info().project.name !== 'laptop', 'NFR-07 is about a laptop')
   await seed(
     page,
-    Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`Team ${i + 1}`, [80 - i * 10]])),
+    EIGHT.map(([name], i): [string, number] => [name, i === 7 ? -999 : 9999 - i]),
   )
-  await visit(page, '/#scoreboard')
-  await still(page)
-
-  const sizes = await page
-    .locator('.lane [data-total]')
-    .evaluateAll((all) => all.map((total) => parseFloat(getComputedStyle(total).fontSize)))
-
-  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(56)
-})
-
-test('keeps the chosen panel through a reload and the back button', async ({ page }) => {
-  await seed(page, ROUND_1)
   await visit(page)
-  await act(page, 'button', 'Scoreboard')
-  await still(page)
 
-  await page.reload()
-  await ready(page)
+  // The height of a figure as it is drawn, not of its line.
+  const heights = await page.locator('.column [data-total]').evaluateAll((all) =>
+    all.map((total) => {
+      const style = getComputedStyle(total)
+      const context = document.createElement('canvas').getContext('2d')!
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      return context.measureText('0').actualBoundingBoxAscent
+    }),
+  )
 
-  await expect(page.getByRole('main', { name: 'Scoreboard' })).toBeVisible()
-  await expect(page.getByRole('table')).toBeHidden()
-
-  await page.goBack()
-
-  await expect(page.getByRole('table')).toBeVisible()
-  await expect(page.getByRole('main', { name: 'Scoreboard' })).toBeHidden()
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(48)
 })
 
-test('moves nothing once reduced motion is asked for, also while the page is open', async ({
-  page,
-  context,
-}) => {
-  await record(page)
-  await seed(page, ROUND_1)
-  await visit(page, '/#scoreboard')
-  await still(page)
-  const stripes = () =>
-    page.evaluate(
-      () =>
-        document.getAnimations().filter((animation) => {
-          const effect = animation.effect as KeyframeEffect
-          return effect.target?.classList.contains('lane-stripes')
-        }).length,
-    )
-  // The stripes stand still on a phone in any case.
-  if (test.info().project.name !== 'phone') expect(await stripes()).toBeGreaterThan(0)
-  const table = await operator(context)
-
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  const before = await moved(page)
-  await expect.poll(stripes).toBe(0)
-  await enter(table, 'Bimo', 2, 50)
-  await leaveScores(table)
-
-  await expect.poll(() => lanes(page)).toEqual(['1 Bimo 55', '2 Raka 20', '3 Dina 10'])
-  await still(page)
-  expect(await moved(page)).toBe(before)
-
-  // Switching panels only fades.
-  await act(page, 'button', 'Table')
-  await expect(page.locator('[data-slab]:visible')).toHaveCount(0)
-  await still(page)
-  await expect(page.getByRole('table')).toBeVisible()
-})
-
-test('shows the Scoreboard at once when the switch comes before the motion', async ({ page }) => {
+test('follows what another tab settles, at once, and announces it', async ({ page, context }) => {
   const errors = errorsOf(page)
-  await seed(page, ROUND_1)
-  // The browser is never idle, so the motion is fetched only when the Scoreboard asks for it.
-  await page.addInitScript(() => void (window.requestIdleCallback = () => 0))
+  await seed(page, THREE)
   await visit(page)
-  // What is asked for from here on never arrives.
-  await page.route('**/_next/static/**/*.js', () => {})
+  const operator = await context.newPage()
+  await openTable(operator)
 
-  await act(page, 'button', 'Scoreboard')
+  await enter(operator, 'Bimo', 2, 50)
+  await leaveScores(operator)
 
-  await expect(page.locator('[data-slab]')).toHaveCount(0)
-  await expect(page.getByRole('main', { name: 'Scoreboard' })).toBeVisible()
-  await expect.poll(() => lanes(page)).toEqual(['1 Raka 20', '2 Dina 10', '3 Bimo 5'])
-  await still(page)
+  await expect(page.getByTestId('board-announcement')).toHaveText(
+    'Bimo leads with 55. Raka 20. Dina 10.',
+  )
+  expect(await standings(page)).toEqual(['1 Bimo 55', '2 Raka 20', '3 Dina 10'])
   expect(errors).toEqual([])
 })
 
-test('draws the header of a first visit to the Scoreboard before the application has loaded', async ({
+test('opens on the Scoreboard and stays in the window that was in view', async ({ page }) => {
+  const errors = errorsOf(page)
+  await seed(page, THREE)
+  await visit(page)
+  await expect(scoreboard(page)).toBeVisible()
+  await expect(button(page, 'Scoreboard')).toHaveAttribute('aria-current', 'true')
+
+  await toWindow(page, 'Table')
+  await expect(page.getByRole('table')).toBeVisible()
+  await expect(scoreboard(page)).toBeHidden()
+  await page.reload()
+  await ready(page)
+  await expect(page.getByRole('table')).toBeVisible()
+
+  await toWindow(page, 'Scoreboard')
+  await page.reload()
+  await ready(page)
+  await expect(scoreboard(page)).toBeVisible()
+  await expect(page.getByRole('table')).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('the navbar leaves the Scoreboard after 3 seconds and returns, and stays on the Table', async ({
+  page,
+}) => {
+  await seed(page, THREE)
+  await visit(page)
+
+  await expect(navbar(page)).not.toBeInViewport({ timeout: 6000 })
+  await stir(page)
+  await expect(navbar(page)).toBeInViewport()
+  await expect(navbar(page)).not.toBeInViewport({ timeout: 6000 })
+  // The focus brings it up and keeps it there.
+  await page.keyboard.press('Tab')
+  await expect(button(page, 'Scoreboard')).toBeFocused()
+  await page.waitForTimeout(3600)
+  await expect(navbar(page)).toBeInViewport()
+
+  await act(page, 'button', 'Table')
+  await page.waitForTimeout(3600)
+  await expect(navbar(page)).toBeInViewport()
+})
+
+test('offers "Enter scores" until the match holds a score', async ({ page }) => {
+  await visit(page)
+
+  expect(await standings(page)).toEqual(['- Player 1 0', '- Player 2 0'])
+  await expect(navbar(page)).toHaveCount(0)
+  const [first, second] = await boxes(page)
+  expect(first.width).toBeCloseTo(second.width, 0)
+  expect(await covered(page)).toEqual([])
+  // It stays, unlike the navbar.
+  await page.waitForTimeout(3600)
+  await expect(button(page, 'Enter scores')).toBeInViewport()
+
+  await toTable(page)
+  await enter(page, 'Player 2', 1, 5)
+  await toWindow(page, 'Scoreboard')
+
+  await expect(button(page, 'Enter scores')).toHaveCount(0)
+  await expect(navbar(page)).toBeVisible()
+  await expect.poll(() => standings(page)).toEqual(['1 Player 2 5', '2 Player 1 0'])
+})
+
+test('draws the first visit before the application has loaded, but not where something else belongs', async ({
   page,
 }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort())
 
-  await page.goto('/#scoreboard')
+  await page.goto('/')
+  await expect(page.getByText('Player 1', { exact: true })).toBeVisible()
+  await expect(button(page, 'Enter scores')).toBeVisible()
 
-  await expect(page.getByText('Untitled match', { exact: true })).toBeVisible()
-  await expect(page.getByText('Name the match and players, then enter round 1.')).toBeHidden()
-
-  // A stored match is another one, so nothing stands in for it.
-  await page.evaluate(() => localStorage.setItem('salip.match', '{}'))
+  // The Table was in view, so the first visit does not stand in for it.
+  await page.evaluate(() => sessionStorage.setItem('salip.window', 'table'))
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Salip' })).toBeAttached()
-  await expect(page.getByText('Untitled match', { exact: true })).toBeHidden()
+  await expect(page.getByText('Player 1', { exact: true })).toBeHidden()
+
+  // Nor for a stored match, which is another one.
+  await page.evaluate((match) => {
+    sessionStorage.clear()
+    localStorage.setItem('salip.match', match)
+  }, storedMatch(THREE))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Salip' })).toBeAttached()
+  await expect(page.getByText('Player 1', { exact: true })).toBeHidden()
 })
 
-test('scrolls rather than shrinking the lanes when zoomed past what fits', async ({ page }) => {
-  test.skip(test.info().project.name !== 'laptop', 'A laptop zoomed to 200 percent')
-  // Zoomed to 200 percent, a 1440 by 900 screen is this many CSS pixels.
-  await page.setViewportSize({ width: 720, height: 450 })
-  await seed(
-    page,
-    Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`Team ${i + 1}`, [160 - i * 10]])),
-  )
-  await visit(page, '/#scoreboard')
-  await still(page)
+test('scrolls sideways rather than squeezing the columns when zoomed past what fits', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== 'phone', 'A phone zoomed to 200 percent')
+  // Zoomed to 200 percent, a 390 by 844 screen is this many CSS pixels.
+  await page.setViewportSize({ width: 195, height: 422 })
+  await seed(page, EIGHT)
+  await visit(page)
 
   const [smallest, hidden] = await page
-    .locator('.lanes-list')
+    .locator('[data-columns]')
     .evaluate((list) => [
-      Math.min(...[...list.children].map((lane) => lane.clientHeight)),
-      list.scrollHeight - list.clientHeight,
+      Math.min(...[...list.children].map((column) => column.getBoundingClientRect().width)),
+      list.scrollWidth - list.clientWidth,
     ])
   expect(smallest).toBeGreaterThanOrEqual(32)
   expect(hidden).toBeGreaterThan(0)
-  await laneList(page).last().scrollIntoViewIfNeeded()
-  await expect(laneList(page).last()).toBeInViewport({ ratio: 1 })
+  await columns(page).last().scrollIntoViewIfNeeded()
+  await expect(columns(page).last()).toBeInViewport({ ratio: 1 })
 })

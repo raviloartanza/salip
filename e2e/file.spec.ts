@@ -2,19 +2,17 @@ import { readFile } from 'node:fs/promises'
 import { expect, type Page, test } from '@playwright/test'
 import {
   act,
+  button,
   enter,
   errorsOf,
   leaveScores,
-  played,
-  record,
+  openTable,
   rows,
-  still,
+  toWindow,
   visit,
 } from './support'
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const dialog = (page: Page) => page.getByRole('dialog').filter({ hasText: '?' })
-const matchName = (page: Page) => page.getByRole('textbox', { name: 'Match name' })
 
 async function fromMenu(page: Page, name: string) {
   await act(page, 'button', 'Menu')
@@ -43,8 +41,7 @@ test('exports a match, starts a new one, imports the file, and finds the same ma
   page,
 }) => {
   const errors = errorsOf(page)
-  await visit(page)
-  await matchName(page).fill('Friday final')
+  await openTable(page)
   await page.getByRole('textbox', { name: 'Name of player 1' }).fill('=Raka, the "fast"')
   await page.getByRole('textbox', { name: 'Name of player 2' }).fill('Дина 日本')
   await enter(page, '=Raka, the "fast"', 1, -20)
@@ -54,12 +51,12 @@ test('exports a match, starts a new one, imports the file, and finds the same ma
   expect(before).toEqual(['1 Дина 日本 35', '2 =Raka, the "fast" −20'])
 
   const file = await exported(page, () => fromMenu(page, 'Export CSV'))
-  expect(file.name).toMatch(/^Friday final \d{4}-\d{2}-\d{2}\.csv$/)
+  expect(file.name).toMatch(/^salip-\d{4}-\d{2}-\d{2}\.csv$/)
   expect(file.text).toBe(
-    '\uFEFFSalip match,1\r\nMatch name,Friday final\r\nWin rule,Highest wins\r\nStatus,Live\r\n\r\n' +
-      `Rank,Player,${Array.from({ length: 20 }, (_, i) => `Round ${i + 1}`)},Total\r\n` +
-      `1,Дина 日本,35${','.repeat(19)},35\r\n` +
-      `2,"'=Raka, the ""fast""",-20${','.repeat(19)},-20\r\n`,
+    '\uFEFFSalip match,1\r\nWin rule,Highest wins\r\nStatus,Live\r\n\r\n' +
+      `Rank,Player,${Array.from({ length: 5 }, (_, i) => `Round ${i + 1}`)},Total\r\n` +
+      `1,Дина 日本,35${','.repeat(4)},35\r\n` +
+      `2,"'=Raka, the ""fast""",-20${','.repeat(4)},-20\r\n`,
   )
 
   await fromMenu(page, 'New match')
@@ -70,12 +67,11 @@ test('exports a match, starts a new one, imports the file, and finds the same ma
 
   await choose(page, file.text)
   await expect(dialog(page)).toContainText(
-    'Replace this match with "Friday final"? The name and players of this one are lost.',
+    'Replace this match with the one in the file? The players of this one are lost.',
   )
   await expect(button(page, 'Keep')).toBeFocused()
   await dialog(page).getByRole('button', { name: 'Replace match' }).click()
 
-  await expect(matchName(page)).toHaveValue('Friday final')
   await expect.poll(() => rows(page)).toEqual(before)
   await page.reload()
   await expect.poll(() => rows(page)).toEqual(before)
@@ -84,17 +80,17 @@ test('exports a match, starts a new one, imports the file, and finds the same ma
 
 test('changes nothing for a file with an error, and names it with its row', async ({ page }) => {
   const errors = errorsOf(page)
-  await visit(page)
+  await openTable(page)
   await enter(page, 'Player 1', 1, 4)
   await leaveScores(page)
 
   await choose(
     page,
-    'Salip match;1\nMatch name;x\nWin rule;Highest wins\nStatus;Live\n;\nRank;Player;Round 1;Total\n1;Sari;abc;0\n2;Tono;1;x\n3;Bimo;z;0',
+    'Salip match;1\nWin rule;Highest wins\nStatus;Live\n;\nRank;Player;Round 1;Total\n1;Sari;abc;0\n2;Tono;1;x\n3;Bimo;z;0',
   )
 
   const message = page.locator('.message')
-  await expect(message).toContainText('Row 7: "abc" is not a score. 1 more error. Nothing was changed.')
+  await expect(message).toContainText('Row 6: "abc" is not a score. 1 more error. Nothing was changed.')
   await expect(dialog(page)).toHaveCount(0)
   expect(await rows(page)).toEqual(['1 Player 1 4', '2 Player 2 0'])
   // It stays until it is dismissed.
@@ -105,23 +101,19 @@ test('changes nothing for a file with an error, and names it with its row', asyn
   expect(errors).toEqual([])
 })
 
-test('brings an ended match back ended, with its last picture and no finale', async ({ page }) => {
+test('brings an ended match back ended, with its last picture', async ({ page }) => {
   const errors = errorsOf(page)
-  await record(page)
-  await visit(page, '/#scoreboard')
-  await still(page)
+  await openTable(page)
 
   await choose(
     page,
-    'Salip match,1\nMatch name,Final\nWin rule,Lowest wins\nStatus,Ended\n\nRank,Player,Round 1,Total\n1,Sari,3,3\n2,Tono,9,9',
+    'Salip match,1\nWin rule,Lowest wins\nStatus,Ended\n\nRank,Player,Round 1,Total\n1,Sari,3,3\n2,Tono,9,9',
   )
   await dialog(page).getByRole('button', { name: 'Replace match' }).click()
-
-  await expect(page.locator('[data-champion]')).toContainText('Sari')
-  await still(page)
-  expect(await played(page)).not.toContain('finale')
-  await expect(page.getByTestId('board-announcement')).toHaveText('')
   await expect(button(page, 'Reopen')).toBeVisible()
+
+  await toWindow(page, 'Scoreboard')
+  await expect(page.getByRole('list', { name: 'Champion' })).toContainText('Sari')
   expect(errors).toEqual([])
 })
 
@@ -129,7 +121,7 @@ test.describe('where decimals are written with a comma', () => {
   test.use({ locale: 'id-ID' })
 
   test('separates the fields with a semicolon', async ({ page }) => {
-    await visit(page)
+    await openTable(page)
 
     const file = await exported(page, () => fromMenu(page, 'Export CSV'))
 
@@ -141,7 +133,7 @@ test('says beside the export, in Safari alone, that Safari may delete the match'
   page,
 }) => {
   const note = page.getByText('Safari may delete the match after 7 days of use without a visit.')
-  await visit(page)
+  await openTable(page)
   await act(page, 'button', 'Menu')
   await expect(button(page, 'Export CSV')).toBeVisible()
   await expect(note).toHaveCount(0)
@@ -149,7 +141,7 @@ test('says beside the export, in Safari alone, that Safari may delete the match'
   await page.addInitScript(() =>
     Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' }),
   )
-  await page.reload()
+  await visit(page)
   await act(page, 'button', 'Menu')
 
   await expect(note).toBeVisible()

@@ -1,32 +1,5 @@
-import { expect, type Page, test } from '@playwright/test'
-import { act, cell, enter, errorsOf, leaveScores, visit } from './support'
-
-/** Where the target brackets and the active cell are, each as left, top, width, height. */
-const places = (page: Page) =>
-  page.evaluate(() =>
-    ['[data-brackets]:not([hidden])', 'td[data-active]'].map((selector) => {
-      const box = document.querySelector(selector)?.getBoundingClientRect()
-      return box ? [box.left, box.top, box.width, box.height].map(Math.round) : null
-    }),
-  )
-
-const onTheActiveCell = async (page: Page) => {
-  const [brackets, active] = await places(page)
-  return active !== null && JSON.stringify(brackets) === JSON.stringify(active)
-}
-
-test('the brackets snap on to the active score and travel with it', async ({ page }) => {
-  await visit(page)
-  await expect(page.locator('[data-brackets]')).toBeHidden()
-
-  await act(page, 'textbox', 'Player 1, round 1')
-  await expect.poll(() => onTheActiveCell(page)).toBe(true)
-  await act(page, 'textbox', 'Player 2, round 2')
-  await expect.poll(() => onTheActiveCell(page)).toBe(true)
-
-  await leaveScores(page)
-  await expect(page.locator('[data-brackets]')).toBeHidden()
-})
+import { expect, test } from '@playwright/test'
+import { cell, enter, errorsOf, leaveScores, openTable } from './support'
 
 test('rows slide to their new order and leave nothing behind', async ({ page }) => {
   const errors = errorsOf(page)
@@ -37,7 +10,7 @@ test('rows slide to their new order and leave nothing behind', async ({ page }) 
       seen.slid ||= document.querySelector('.table-scroll[data-motion]') !== null
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-motion'] })
   })
-  await visit(page)
+  await openTable(page)
   // The motion arrives when the browser is idle.
   await page.waitForLoadState('networkidle')
 

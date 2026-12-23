@@ -1,20 +1,16 @@
 import { expect, type Page, test } from '@playwright/test'
-import { act, enter, errorsOf, laneList, leaveScores, still, visit } from './support'
-
-/** A stored match of these players and totals, won in round 1. */
-const stored = (players: [name: string, total: number][]) =>
-  JSON.stringify({
-    version: 1,
-    name: 'Friday final',
-    winRule: 'highest',
-    status: 'live',
-    roundCount: 20,
-    players: players.map(([name, total], id) => ({
-      id: `p${id}`,
-      name,
-      scores: Array.from({ length: 20 }, (_, round) => (round === 0 ? total : null)),
-    })),
-  })
+import {
+  act,
+  button,
+  columns,
+  enter,
+  errorsOf,
+  leaveScores,
+  openTable,
+  seed,
+  toTable,
+  visit,
+} from './support'
 
 const EIGHT = [
   'Muhammad',
@@ -27,100 +23,96 @@ const EIGHT = [
   'Christof',
 ]
 
-/** The names that do not show whole, and the size of the letters of each against its lane's. */
-const names = (page: Page) =>
-  laneList(page).evaluateAll((lanes) =>
-    lanes.map((lane) => {
-      const name = lane.querySelector<HTMLElement>('[data-name]')!
-      const range = document.createRange()
-      range.selectNodeContents(name)
-      const size = parseFloat(getComputedStyle(name).fontSize)
-      name.style.fontSize = ''
-      const full = parseFloat(getComputedStyle(name).fontSize)
-      name.style.fontSize = `${size}px`
+/** What each column shows of its name and of its total, and the size of each. */
+const texts = (page: Page) =>
+  columns(page).evaluateAll((all) =>
+    all.map((column) => {
+      const part = (of: string) => column.querySelector<HTMLElement>(`[data-${of}]`)!
+      const [name, total] = [part('name'), part('total')]
       return {
         name: name.textContent!,
-        whole: range.getBoundingClientRect().width <= name.getBoundingClientRect().width + 0.01,
-        share: size / full,
+        // A name runs up its column, a total across it.
+        wholeName: name.scrollHeight <= name.clientHeight + 1,
+        wholeTotal: total.scrollWidth <= total.clientWidth + 1,
+        size: parseFloat(getComputedStyle(name).fontSize),
         width: parseFloat(getComputedStyle(name).fontStretch),
-        total: parseFloat(getComputedStyle(lane.querySelector('[data-total]')!).fontSize),
+        lead: column.hasAttribute('data-lead'),
       }
     }),
   )
 
-// One player far ahead, so that every other lane is as short as a lane gets.
-for (const count of [2, 3, 4, 6, 8, 12, 16]) {
-  test(`fits names of 8 letters beside −100 and less, with ${count} players`, async ({ page }) => {
-    const players: [string, number][] = [
+// One player far ahead, and totals of three figures and a minus sign behind.
+for (const count of [2, 3, 5, 8]) {
+  test(`shows names of 8 letters and their totals whole, with ${count} players`, async ({
+    page,
+  }) => {
+    await seed(page, [
       ['Al', 999],
-      ...Array.from({ length: count - 1 }, (_, i): [string, number] => [
-        EIGHT[i % EIGHT.length],
-        -101 - i,
-      ]),
-    ]
-    await page.addInitScript((match) => localStorage.setItem('salip.match', match), stored(players))
-    await visit(page, '/#scoreboard')
-    await still(page)
+      ...Array.from({ length: count - 1 }, (_, i): [string, number] => [EIGHT[i], -101 - i]),
+    ])
+    await visit(page)
 
-    const shown = await names(page)
+    const shown = await texts(page)
 
-    // DESIGN.md promises them whole on a phone; a laptop has room to spare. A tablet in portrait
-    // gives its totals more of the lane, and its widest names end in an ellipsis.
-    if (test.info().project.name !== 'tablet') {
-      expect(shown.filter((lane) => !lane.whole).map((lane) => lane.name)).toEqual([])
-    }
-    for (const lane of shown) expect(lane.share).toBeGreaterThanOrEqual(0.59)
+    expect(shown.filter((column) => !column.wholeName).map((column) => column.name)).toEqual([])
+    expect(shown.filter((column) => !column.wholeTotal).map((column) => column.name)).toEqual([])
+    // The columns of one width share one size of name.
+    expect(new Set(shown.filter((column) => !column.lead).map((column) => column.size)).size).toBe(1)
   })
 }
 
-test('narrows a long name, then makes it smaller, and only then cuts it, never its total', async ({
+test('narrows the longest name and only then cuts it, and shows the largest totals whole', async ({
   page,
 }) => {
   const long = 'W'.repeat(24)
-  await page.addInitScript(
-    (match) => localStorage.setItem('salip.match', match),
-    stored([
-      ['Al', 999],
-      [long, -100],
-      ['Bo', -101],
-    ]),
+  const rounds = Array(100).fill(-99999)
+  await seed(
+    page,
+    [
+      ['a', 0],
+      [long, -1],
+      ['B', -5],
+      ['Christopher Alexander', ...rounds],
+      ['Maya', -10],
+      ['Agus', -11],
+      ['Tono', -12],
+      ['Sari', -13],
+    ],
+    { roundCount: 100 },
   )
-  await visit(page, '/#scoreboard')
-  await still(page)
+  await visit(page)
 
-  const [, longest, short] = await names(page)
+  const shown = await texts(page)
 
-  expect(longest.width).toBe(50)
-  expect(longest.total).toBe(short.total)
-  if (test.info().project.name === 'phone') {
-    expect(longest.whole).toBe(false)
-    expect(longest.share).toBeCloseTo(0.6, 1)
-  }
-  expect(short.share).toBe(1)
+  const of = (name: string) => shown.find((column) => column.name === name)!
+  expect(of(long).width).toBe(62)
+  // Elsewhere the names can still shrink far enough to hold it.
+  if (test.info().project.name === 'laptop') expect(of(long).wholeName).toBe(false)
+  expect(of('B').wholeName).toBe(true)
+  expect(shown.filter((column) => !column.wholeTotal).map((column) => column.name)).toEqual([])
+  await expect(columns(page).last()).toContainText('−9999900')
 })
 
-test('leaves the focus on the match name after a new match by keyboard', async ({ page }) => {
+test('leaves the focus on the first name after a new match by keyboard', async ({ page }) => {
   const errors = errorsOf(page)
-  await visit(page)
+  await openTable(page)
   await enter(page, 'Player 1', 1, 4)
   await leaveScores(page)
   const press = async (name: string) => {
-    const target = page.getByRole('button', { name, exact: true })
-    await target.focus()
+    await button(page, name).last().focus()
     await page.keyboard.press('Enter')
   }
   await press('End match')
   await page.getByRole('dialog').getByRole('button', { name: 'End match' }).focus()
   await page.keyboard.press('Enter')
-  await still(page)
+  await expect(page.getByRole('list', { name: 'Champion' })).toBeVisible()
 
-  // From the last picture, whose button goes with the match.
-  await page.locator('.final-offer button').focus()
-  await page.keyboard.press('Enter')
+  await toTable(page)
+  await press('New match')
   await page.getByRole('dialog').getByRole('button', { name: 'Same players' }).focus()
   await page.keyboard.press('Enter')
 
-  await expect(page.getByRole('textbox', { name: 'Match name' })).toBeFocused()
+  await expect(page.locator('tbody [data-name]').first()).toBeFocused()
   expect(errors).toEqual([])
 })
 

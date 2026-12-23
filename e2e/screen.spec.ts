@@ -1,13 +1,22 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
-import { act, cell, errorsOf, laneList, still, visit } from './support'
+import {
+  act,
+  address,
+  button,
+  cell,
+  columns,
+  covered,
+  errorsOf,
+  openTable,
+  seed,
+  stir,
+  toWindow,
+  visit,
+} from './support'
 
-/** The limits count by address, and every test of every size runs against the one server. */
-const address = () => ({
-  'CF-Connecting-IP': `10.${crypto.getRandomValues(new Uint8Array(3)).join('.')}`,
-})
-
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const isPhone = () => test.info().project.name === 'phone'
+const navbar = (page: Page) => page.getByRole('navigation', { name: 'Windows' })
+const exit = (page: Page) => button(page, 'Exit fullscreen')
 
 /** The mode that is drawn: the colour of the page's background tells dark from light. */
 const lightness = (page: Page) =>
@@ -19,13 +28,9 @@ const lightness = (page: Page) =>
     return (red + green + blue) / 3 > 128 ? 'light' : 'dark'
   })
 
-async function openMenu(page: Page) {
-  await act(page, 'button', 'Menu')
-}
-
-/** From the top bar, and on a phone from the menu. */
+/** From the header of the Table, and on a phone from the menu. */
 async function fillScreen(page: Page) {
-  if (isPhone()) await openMenu(page)
+  if (isPhone()) await act(page, 'button', 'Menu')
   await act(page, 'button', 'Fullscreen')
 }
 
@@ -45,13 +50,13 @@ test('changes the theme mode at once, in other tabs too, and remembers it', asyn
   context,
 }) => {
   const errors = errorsOf(page)
-  await visit(page)
+  await openTable(page)
   const other = await context.newPage()
   await visit(other)
   await page.bringToFront()
   expect(await lightness(page)).toBe('dark')
 
-  await openMenu(page)
+  await act(page, 'button', 'Menu')
   await expect(button(page, 'System')).toHaveAttribute('aria-pressed', 'true')
   await act(page, 'button', 'Light')
 
@@ -61,46 +66,48 @@ test('changes the theme mode at once, in other tabs too, and remembers it', asyn
 
   await page.reload()
   await expect.poll(() => lightness(page)).toBe('light')
-  await openMenu(page)
+  await act(page, 'button', 'Menu')
   await act(page, 'button', 'System')
   expect(await lightness(page)).toBe('dark')
   await expect.poll(() => lightness(other)).toBe('dark')
   expect(errors).toEqual([])
 })
 
-test('fills the screen with a panel, and Exit brings the bars back', async ({ page }) => {
+test('fills the screen, and the navbar holds Exit while it leaves and returns', async ({
+  page,
+}) => {
   const errors = errorsOf(page)
-  await visit(page, '/#scoreboard')
-  await still(page)
-  const matchName = page.getByRole('textbox', { name: 'Match name' })
+  await seed(page, [
+    ['Raka', 20],
+    ['Dina', 10],
+  ])
+  await openTable(page)
 
   await fillScreen(page)
 
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
-  await expect(matchName).toBeHidden()
-  await expect(laneList(page)).toHaveCount(2)
-  const exit = button(page, 'Exit fullscreen')
-  await expect(exit).toHaveCSS('opacity', '1')
-  // It leaves after 3 seconds, and a tap brings it back.
-  await expect(exit).toHaveCSS('opacity', '0', { timeout: 6000 })
-  await page.mouse.click(40, 400)
-  await expect(exit).toHaveCSS('opacity', '1')
-  await exit.click()
+  await expect(exit(page)).toBeInViewport()
+  await toWindow(page, 'Scoreboard')
+  await expect(columns(page)).toHaveCount(2)
+  await expect(navbar(page)).not.toBeInViewport({ timeout: 6000 })
+  await expect(exit(page)).not.toBeInViewport()
+  await stir(page)
+  await expect(exit(page)).toBeInViewport()
+  await act(page, 'button', 'Exit fullscreen')
 
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false)
-  await expect(matchName).toBeVisible()
-  await expect(exit).toHaveCount(0)
+  await expect(exit(page)).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
 test('opens the clean view where the browser has no fullscreen for a page', async ({ page }) => {
   const errors = errorsOf(page)
   await page.addInitScript(withoutFullscreen)
-  await visit(page)
+  await openTable(page)
 
   await fillScreen(page)
 
-  await expect(page.getByRole('textbox', { name: 'Match name' })).toBeHidden()
+  await expect(exit(page)).toBeInViewport()
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false)
   // The Table keeps working, the score pad included.
   await act(page, 'textbox', 'Player 1, round 1')
@@ -113,16 +120,20 @@ test('opens the clean view where the browser has no fullscreen for a page', asyn
   }
   await expect(cell(page, 'Player 1', 1)).toHaveValue('7')
 
-  await button(page, 'Exit fullscreen').dispatchEvent('click')
+  await act(page, 'button', 'Exit fullscreen')
 
-  await expect(page.getByRole('textbox', { name: 'Match name' })).toBeVisible()
+  await expect(exit(page)).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
-/** A share of a first match, and the link to it. */
+/** A share of a match with a score, and the link to it. */
 async function share(page: Page) {
   await page.setExtraHTTPHeaders(address())
-  await visit(page)
+  await seed(page, [
+    ['Raka', 20],
+    ['Dina', 10],
+  ])
+  await openTable(page)
   await act(page, 'button', 'Share')
   await act(page, 'button', 'Start sharing')
   await expect(button(page, 'Share: live')).toBeVisible()
@@ -142,36 +153,23 @@ test('gives a viewer fullscreen and the theme mode, and nothing else', async ({
   const link = await share(page)
   const watching = await viewer(browser)
   await watching.page.goto(link)
-  await expect(laneList(watching.page)).toHaveCount(2)
-  await still(watching.page)
+  await expect(columns(watching.page)).toHaveCount(2)
   await expect(watching.page.getByRole('button')).toHaveCount(2)
   await expect(watching.page.getByRole('link')).toHaveCount(0)
-  // At the end of the header, clear of what it says.
-  const controls = (await watching.page.locator('.shared-controls').boundingBox())!
-  for (const part of ['.board-name', '.board-facts']) {
-    const range = await watching.page.locator(part).evaluate((element) => {
-      const contents = document.createRange()
-      contents.selectNodeContents(element)
-      const { left, right, top, bottom } = contents.getBoundingClientRect()
-      return { left, right, top, bottom }
-    })
-    const clear =
-      range.right <= controls.x ||
-      range.top >= controls.y + controls.height ||
-      range.bottom <= controls.y
-    expect(clear, part).toBe(true)
-  }
+  expect(await covered(watching.page)).toEqual([])
 
+  await stir(watching.page)
   await act(watching.page, 'button', 'Theme')
   await act(watching.page, 'button', 'Light')
   expect(await lightness(watching.page)).toBe('light')
   await watching.page.keyboard.press('Escape')
 
+  await stir(watching.page)
   await act(watching.page, 'button', 'Fullscreen')
   await expect.poll(() => watching.page.evaluate(() => !!document.fullscreenElement)).toBe(true)
-  await expect(watching.page.getByRole('button')).toHaveCount(1)
-  await button(watching.page, 'Exit fullscreen').dispatchEvent('click')
-  await expect(watching.page.getByRole('button')).toHaveCount(2)
+  await stir(watching.page)
+  await act(watching.page, 'button', 'Exit fullscreen')
+  await expect.poll(() => watching.page.evaluate(() => !!document.fullscreenElement)).toBe(false)
   // It is this device's alone.
   expect(await lightness(page)).toBe('dark')
 
@@ -187,9 +185,11 @@ test('gives a way back on the shared page where the browser has no button for it
   const back = page.getByRole('link', { name: 'Back to Salip' })
 
   await page.goto(link)
-  await expect(laneList(page)).toHaveCount(2)
+  await expect(columns(page)).toHaveCount(2)
+  await stir(page)
   await back.click()
-  await expect(page.getByRole('textbox', { name: 'Match name' })).toBeVisible()
+  // The window that was in view.
+  await expect(page.getByRole('table')).toBeVisible()
 
   await page.goto(new URL('/s/zzzzz-zzzzz', link).href)
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible()

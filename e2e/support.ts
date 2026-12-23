@@ -8,6 +8,8 @@ export const act = async (page: Page, role: 'button' | 'textbox' | 'radio', name
   await (isTouch() ? target.tap() : target.click())
 }
 
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
 export const pad = (page: Page) => page.getByRole('group', { name: 'Score pad' })
 
 export const cell = (page: Page, player: string, round: number) =>
@@ -45,6 +47,18 @@ export const rows = (page: Page) =>
     }),
   )
 
+/** The columns of a live Scoreboard, or those of the champions once the match has ended. */
+export const columns = (page: Page) => page.locator('[data-columns] > [data-column]')
+
+/** The columns as they stand, from the left: rank, name, total. */
+export const standings = (page: Page) =>
+  columns(page).evaluateAll((all) =>
+    all.map((column) => {
+      const text = (part: string) => column.querySelector(`[data-${part}]`)!.textContent!
+      return `${text('rank').match(/\d+/)?.[0] ?? '-'} ${text('name')} ${text('total')}`
+    }),
+  )
+
 /** The prerendered first visit takes no input until the application has taken its place. */
 export const ready = (page: Page) => expect(page.locator('[data-preview]')).toHaveCount(0)
 
@@ -52,6 +66,52 @@ export async function visit(page: Page, address = '/') {
   await page.goto(address)
   await ready(page)
 }
+
+/** The navbar leaves the Scoreboard. A movement of the pointer brings it back. */
+export async function stir(page: Page) {
+  await page.mouse.move(8, 8)
+  await page.mouse.move(24, 24)
+}
+
+export async function toWindow(page: Page, name: 'Scoreboard' | 'Table') {
+  await stir(page)
+  await act(page, 'button', name)
+}
+
+/** Until the match holds a score, "Enter scores" stands in the navbar's place. */
+export async function toTable(page: Page) {
+  if (await button(page, 'Enter scores').isVisible()) await act(page, 'button', 'Enter scores')
+  else await toWindow(page, 'Table')
+  await expect(page.getByRole('table')).toBeVisible()
+}
+
+export async function openTable(page: Page) {
+  await visit(page)
+  await toTable(page)
+}
+
+/** A stored match of these players, with their scores from round 1 on. */
+export const storedMatch = (
+  players: [name: string, ...scores: number[]][],
+  { status = 'live', roundCount = 5 } = {},
+) =>
+  JSON.stringify({
+    version: 1,
+    winRule: 'highest',
+    status,
+    roundCount,
+    players: players.map(([name, ...scores]) => ({
+      id: name,
+      name,
+      scores: Array.from({ length: roundCount }, (_, round) => scores[round] ?? null),
+    })),
+  })
+
+/** Open the page with this match stored, and keep what becomes of it over a reload. */
+export const seed = (page: Page, ...match: Parameters<typeof storedMatch>) =>
+  page.addInitScript((stored) => {
+    if (!localStorage.getItem('salip.match')) localStorage.setItem('salip.match', stored)
+  }, storedMatch(...match))
 
 export function errorsOf(page: Page) {
   const errors: string[] = []
@@ -62,44 +122,24 @@ export function errorsOf(page: Page) {
   return errors
 }
 
-export const laneList = (page: Page) => page.locator('.lanes-list > [data-lane]')
-
-/** The lanes as they stand: rank, name, total. */
-export const lanes = (page: Page) =>
-  laneList(page).evaluateAll((all) =>
-    all.map((lane) => {
-      const text = (part: string) => lane.querySelector(`[data-${part}]`)!.textContent!
-      return `${text('rank').match(/\d+/)?.[0] ?? '-'} ${text('name')} ${text('total')}`
-    }),
-  )
-
-/** No motion is running: none of a settle or of Grid start, and no slab of the Shutter. */
-export const still = (page: Page) => expect(page.locator('[data-motion], [data-slab]')).toHaveCount(0)
-
-/** Keep what kinds of motion the page has played, and every lane that was moved. */
-export const record = (page: Page) =>
-  page.addInitScript(() => {
-    const seen = { played: new Set<string>(), moved: 0 }
-    Object.assign(window, { seen })
-    new MutationObserver((changes) => {
-      for (const { target, attributeName } of changes) {
-        const element = target as HTMLElement
-        if (attributeName === 'data-motion' && element.dataset.motion) {
-          seen.played.add(element.dataset.motion)
-        }
-        if (attributeName === 'style' && element.classList.contains('lane')) {
-          if (element.style.transform) seen.moved++
-        }
-      }
-    }).observe(document, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-motion', 'style'],
-    })
+/** The names and totals that the navbar, or the shared page's bar, lies over. */
+export const covered = (page: Page) =>
+  page.evaluate(() => {
+    const bar = document.querySelector('.bar, .bar-dock .main-button')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.column [data-name], .column [data-total]')]
+      .filter((part) => {
+        const text = document.createRange()
+        text.selectNodeContents(part)
+        // A name that is cut reaches past its box, which is what is seen of it.
+        const [drawn, box] = [text.getBoundingClientRect(), part.getBoundingClientRect()]
+        const bottom = Math.min(drawn.bottom, box.bottom)
+        const right = Math.min(drawn.right, box.right)
+        return bottom > bar.top && drawn.top < bar.bottom && right > bar.left && drawn.left < bar.right
+      })
+      .map((part) => part.textContent)
   })
 
-export const played = (page: Page) =>
-  page.evaluate(() => [...(window as unknown as { seen: { played: Set<string> } }).seen.played])
-
-export const moved = (page: Page) =>
-  page.evaluate(() => (window as unknown as { seen: { moved: number } }).seen.moved)
+/** The limits count by address, and every test of every size runs against the one server. */
+export const address = () => ({
+  'CF-Connecting-IP': `10.${crypto.getRandomValues(new Uint8Array(3)).join('.')}`,
+})
