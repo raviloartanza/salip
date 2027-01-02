@@ -15,7 +15,7 @@
 
 ### Logo
 
-Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones. It looks the same after half a turn, and the toggle uses that (Effects, Half turn). Its 45-degree cuts belong to the logo alone. The only other things that ever stand at that angle are the "×" of the cursor and, in the icons, the "×" and the heads of the arrows.
+Supplied by the PO: `salip_black.svg` on light backgrounds, `salip_white.svg` on dark ones. It looks the same after half a turn, and the toggle uses that (Effects, Half turn). Its 45-degree cuts belong to the logo alone; outside the icons, the only other thing that ever stands at that angle is the "×" of the cursor.
 
 Icon background: the accent, `oklch(0.643 0.244 32)`, with `salip_black.svg` on it, in both theme modes.
 
@@ -160,7 +160,7 @@ Every component is made for Salip from the same few things: solid blocks, large 
 | Toggle | Layout and Spacing, The toggle | The accent block slides or follows the hand while the letters gain and lose width and the logo turns |
 | Main button | An accent block, black type, an arrow at its right end | Under the pointer the arrow travels to the edge and the letters widen; pressed, the block gives 2 px. When its word changes, the old one leaves upwards and the new one comes from below |
 | Button in a card | An `ink` block on the card, type in `field`; a second, lesser one beside it has no block and a 2 px rule under its word | Under the pointer the block widens by 4 px to each side and the letters widen; the rule draws from left to right |
-| Icon button | 44 px target, an icon of about 20 px (Icons), always with an accessible name | The icon moves in the direction of its meaning: down for export, up for import, half a turn back for Undo; the arrows of fullscreen turn outwards and inwards |
+| Icon button | 44 px target, an icon of 20 px (Icons), always with an accessible name | The icon moves in the direction of its meaning: down for export, up for import, half a turn back for Undo; the one of fullscreen grows on the way in and shrinks on the way out |
 | Part of the bar | Its name and value; open, it is an accent block | The accent rises from its lower edge; a value that changes flips |
 | Card | `field` with a 2 px `ink` edge, under its part, over the board; on the phone from the bottom edge, as wide as the screen. One is open at a time. A press beside it, Escape, or its part closes it | It unfolds from its part, and its contents step in 30 ms apart; it folds back the same way |
 | Choice (win rule, theme mode) | Words side by side in one `ink` block; the chosen one on the accent | The accent block slides to the choice, and can be dragged like the toggle |
@@ -185,19 +185,7 @@ On a touch screen a press shows the control's own pressed form and never the gre
 
 ### Icons
 
-Drawn for Salip; no icon set is used. All are cut from the bars of the cursor: 3 px thick, square ends, sharp joins, on the grid, the way the signs of a railway station are. What stands for a thing is a solid shape, never an outline. Level and upright edges lie on whole pixels, so an icon is as crisp as the type beside it, and it takes that type's colour.
-
-| Icon | Form |
-| --- | --- |
-| Plus, minus, "×" (more and fewer rounds, close, remove) | The arms of the cursor |
-| Arrow (main button, "Back to Salip") | A shaft and a head of two bars that meet at a right angle in a sharp point |
-| Previous and next round | The head of the arrow alone |
-| Export, import | The arrow down onto a level bar, and up from it |
-| Undo | The arrow to the left, whose shaft turns back below it in two right angles, along the grid and without a curve |
-| Fullscreen | Two solid triangles in opposite corners, pointing outwards; to leave, pointing inwards |
-| Copy | Two solid blocks, the front one parted from the other by a gap of 2 px |
-| Delete, on the score pad | A solid block that ends in a point to the left, with an "×" cut out of it |
-| Light, dark | A solid disc with eight short bars around it, and a solid crescent: the only round forms |
+Every interface icon is Lucide's, as the set draws it (the workspace's `STACK.md`, Quality bar, Icons): 20 px, stroke 2, in the colour of the type around it. In a disabled control the stroke is 1, like the thin word beside it. An icon moves only as a whole.
 
 No logo of another brand is shown.
 
