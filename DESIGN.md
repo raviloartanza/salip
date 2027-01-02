@@ -153,6 +153,11 @@ In fullscreen and in the clean view nothing changes in either window but the bro
 
 ## Interface Components
 
+The PO's two choices for Salip (the workspace's `STACK.md`, Quality bar, Components):
+
+- **Style: drawn from the theme.** Solid blocks, large type, soft corners, and figures that flip like a station board.
+- **Motion: expressive.** It is part of the application's character.
+
 Every component is made for Salip from the same few things: solid blocks, large type, and the bars of the cursor. Each has a form for each state and one motion between them. Blocks, not outlines.
 
 | Component | Form and states | Its motion |
